@@ -4,5 +4,6 @@ program main
     implicit none
 
     print *, 'Pi = ', pi
+    print *, 'rp = ', rp
 
 end program main

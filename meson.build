@@ -4,7 +4,7 @@ project('dynamCO2', 'fortran')
 # compile project
 # -----------------------------------------------------------------------------
 
-# compiler flags
+# compiler flags for debug and release builds
 debug_flags = []
 release_flags = []
 fast_flags = []
@@ -36,14 +36,13 @@ endif
 if get_option('buildtype').startswith('debug')
     extra_flags = debug_flags
 endif
-
 if get_option('buildtype').startswith('release')
     extra_flags = release_flags
 endif
-#add_global_arguments(fflags, language : 'fortran')
 
 # name of executable
-projectexe = 'dynamCO2.exe'
+projectexe = 'dynamCO2_exe'
+libname = 'dynamCO2'
 
 # paths
 src_dir = join_paths(meson.current_source_dir(), 'src')
@@ -52,19 +51,13 @@ inc_dir = join_paths(meson.current_source_dir(), 'include')
 lib_dir = join_paths(meson.current_source_dir(), 'lib')
 test_src_dir = join_paths(meson.current_source_dir(), 'unit_tests')
 
-# paths to third party libraries
-#bin_thirdparty_dir = join_paths(meson.current_source_dir(), 'thirdparty/bin')
-#inc_thirdparty_dir = join_paths(meson.current_source_dir(), 'thirdparty/include')
-#lib_thirdparty_dir = join_paths(meson.current_source_dir(), 'thirdparty/lib')
-#incdir = include_directories('thirdparty/include')
-
 # main fortran file
-#main = [join_paths(src_dir, 'main.f90')]
+main = [join_paths(src_dir, 'main.f90')]
 
 # fortran modules
 fsrcs = [
+        'basis_fns.f90',
         'envir.f90',
-        'main.f90',
         ]
 
 modules = []
@@ -75,84 +68,77 @@ endforeach
 ## find cfgio library
 #cfgio = meson.get_compiler('fortran').find_library('cfgio', dirs: lib_thirdparty_dir)
 #
-## compile shared library for nrm
-#libnrm = shared_library('nrm',
-#        sources: modules,
-#        dependencies: cfgio,
-#        include_directories: incdir,
-#        install: true,
-#        install_dir: lib_dir,
-#        )
-#
-## make executable
-#executable(projectexe, 
-#        sources : main,
-#        link_with: libnrm,
-#        dependencies: cfgio,
-#        include_directories: incdir,
-#        install: true,
-#        install_dir: bin_dir,
-#        )
+# compile shared library for nrm
+mylib = shared_library(libname,
+        sources: modules,
+#dependencies: cfgio,
+#include_directories: incdir,
+        install: true,
+        install_dir: lib_dir,
+        )
 
 # make executable
 executable(projectexe, 
-        sources : modules,
+        sources : main,
+        link_with: mylib,
+#dependencies: cfgio,
+#include_directories: incdir,
         install: true,
         install_dir: bin_dir,
-        fortran_args: extra_flags,
+#fortran_args: extra_flags,
         )
 
+## install fortran *.mod files to inc_dir
+## *.mod files are in directory where shared library mylib
+## is located (in build dir)
+lib_build_dir = meson.current_build_dir()/'lib' + libname + '.so.p'
 
-# install .mod files to inc_dir
-# NB this is a temporary measure until Meson gets specific functionality for
-# intalling Fortran module
-#fobjs = []
+install_subdir(lib_build_dir,
+        install_dir: inc_dir,
+        strip_directory: true,
+        )
+#modfiles = []
+## from source files remove .f90 and add .mod
 #foreach file: fsrcs
-#  fobjs += '@0@.o'.format('_'.join(file.split('/')))
+#    modfiles += lib_build_dir / file.split('.')[0] + '.mod'
 #endforeach
-#message(fobjs)
-#
-#install_subdir(meson.current_build_dir()/'@0@@sha'.format(meson.project_name()),
-#             install_dir: inc_dir,
-#             strip_directory: true,
-#             exclude_files: fobjs)
+##message(modfiles)
 # ============================================================================
 
 # -----------------------------------------------------------------------------
 # unit test - using zofu, see https://github.com/acroucher/zofu.git
 # -----------------------------------------------------------------------------
 # add zofu dependence
- 
 # this does not work - cannot find zofu
 #zofu = dependency('zofu', required: true)
 
-## find zofu 
-#zofu = meson.get_compiler('fortran').find_library('zofu', dirs: lib_thirdparty_dir)
-#zofu_driver = find_program('zofu-driver', dirs: bin_thirdparty_dir)
-#
-## directory with unit tests
-## names of fortran test modules without .f90
-#test_modules = ['test_stringtools', 'test_vib', 'test_vopt']
-#
-## for cycle over all tests
-#foreach name : test_modules
-#    test_src = join_paths(test_src_dir, name + '.f90')
-#    driver_name = name + '_driver.f90'
-#    # create so-called driver for the test using zofu-driver
-#    # drive - fortran program which calls corresponding project and test modules
-#    test_driver = configure_file(
-#            output: driver_name,
-#            command: [zofu_driver, test_src, driver_name])
-#
-#    # create executable for the test
-#    exename = name + '_exe'
-#    test_exe = executable(exename,
-#            [test_driver, test_src],
-#            link_with: libnrm,
-#            dependencies: [zofu, cfgio],
-#            include_directories: incdir)
-#
-#    test(exename, test_exe, timeout: 60)
-#
-#endforeach
+# zofu files are in ~/.local/bin/, ~/.local/lib/, ~/.local/include/
+zofu_inc = '/home/jdvor/.local/include'
+zofu = meson.get_compiler('fortran').find_library('zofu')
+zofu_driver = find_program('zofu-driver')
+
+# names of fortran test modules without .f90
+test_modules = ['test_envir']
+# for cycle over all tests
+foreach name : test_modules
+    test_src = join_paths(test_src_dir, name + '.f90')
+    driver_name = name + '_driver.f90'
+    # create so-called driver for the test using zofu-driver
+    # drive - fortran program which calls corresponding project and test modules
+    test_driver = configure_file(
+            output: driver_name,
+            command: [zofu_driver, test_src, driver_name])
+
+    # create executable for the test
+    exename = name + '_exe'
+    test_exe = executable(exename,
+            [test_driver, test_src],
+            link_with: mylib,
+            dependencies: [zofu],
+            include_directories: zofu_inc,
+            )
+
+    test(exename, test_exe, timeout: 60)
+
+endforeach
 # =============================================================================
