@@ -5,10 +5,23 @@ module basis_fns
 
     contains
 
+    real(rp) function factorial(n)
+        integer, intent(in) :: n
+        real(rp) :: s
+        integer :: i
+
+        s = 1.0_rp
+        do i = 2, n
+            s = s * i
+        end do
+        factorial = s
+
+    end function factorial
+
     ! Calculates normalized Hermite polynomials by recurrent relation,
     ! see Num.Rec.4.5.19. The resulting h_n(x) equals 
-    ! sqrt(2**n*n!/sqrt(pi)) * the usual Hermite H_n(x)
-    ! and is normalized to kroneker delta itegrated with the weigth exp(-x*x)
+    ! 1.0 / sqrt(2**n*n!*sqrt(pi)) * the usual Hermite H_n(x)
+    ! and is normalized to kroneker delta integrated with the weigth exp(-x*x)
     real(rp) function hermite(n, x)
         integer, intent(in) :: n
         real(rp), intent(in) :: x
@@ -30,8 +43,8 @@ module basis_fns
 
     end function hermite
 
-    ! Calculates Laguere polynomials by recurrent relation, see Num.Rec.4.5.12.
-    real(rp) function laguere(n, alpha, x)
+    ! Calculates Laguerre polynomials by recurrent relation, see Num.Rec.4.5.12.
+    real(rp) function laguerre(n, alpha, x)
         integer, intent(in) :: n
         real(rp), intent(in) :: alpha, x
         real(rp) :: h0, h1, hh
@@ -40,17 +53,60 @@ module basis_fns
         h0 = 0.0_rp
         h1 = 1.0_rp
         if (n == 0) then
-            laguere = h1    
+            laguerre = h1    
         else
             do j = 0, n-1
                 hh = ((alpha + 1.0_rp+j+j-x) * h1 - (j+alpha)*h0) / (j+1.0_rp)
                 h0 = h1
                 h1 = hh
             enddo
-            laguere = hh
+            laguerre = hh
         endif
 
-    end function laguere
+    end function laguerre
+
+
+    real(rp) function lho_basis_fn(n, x, x0)
+        integer, intent(in) :: n
+        real(rp), intent(in) :: x, x0
+        real(rp) :: q
+
+        q = x / x0
+        lho_basis_fn = 1.0_rp / sqrt(x0) * hermite(n, q) * exp(-0.5_rp * q**2)
+
+    end function lho_basis_fn
+
+
+    complex(rp) function lho2d_basis_fn(n, j, r, phi, r0)
+        integer, intent(in) :: n, j
+        real(rp), intent(in) :: r, phi, r0
+        real(rp) :: norm, q, q2
+        integer :: nr, absj
+
+        absj = abs(j)
+        if (mod(n, 2) == 0) then
+            if (mod(absj,2) /= 0 .or. absj > n) then
+                print '(A)', 'lho2d_basis_fn: ERROR bad value of j for given n!'
+                lho2d_basis_fn = (0.0_rp, 0.0_rp)
+                return
+            end if 
+        else
+            if (mod(absj,2) /= 1 .or. absj > n) then
+                print '(A)', 'lho2d_basis_fn: ERROR bad value of j for given n!'
+                lho2d_basis_fn = (0.0_rp, 0.0_rp)
+                return
+            end if 
+        end if
+
+        nr = (n - absj) / 2
+        norm = sqrt(factorial(nr) / pi / factorial(nr + absj)) / r0
+        q = r / r0
+        q2 = q * q
+
+        lho2d_basis_fn = norm * q**absj * laguerre(nr, 1.0_rp * absj, q2) &
+            & * exp(-0.5_rp * q2) * exp(imag_i * j * phi)
+
+    end function lho2d_basis_fn
 
 
 end module basis_fns

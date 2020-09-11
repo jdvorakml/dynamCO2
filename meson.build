@@ -65,6 +65,9 @@ foreach file: fsrcs
     modules += join_paths(src_dir, file)
 endforeach
 
+# names of fortran test modules without .f90
+test_modules = ['test_basis_fns']
+
 ## find cfgio library
 #cfgio = meson.get_compiler('fortran').find_library('cfgio', dirs: lib_thirdparty_dir)
 #
@@ -117,8 +120,6 @@ zofu_inc = '/home/jdvor/.local/include'
 zofu = meson.get_compiler('fortran').find_library('zofu')
 zofu_driver = find_program('zofu-driver')
 
-# names of fortran test modules without .f90
-test_modules = ['test_envir']
 # for cycle over all tests
 foreach name : test_modules
     test_src = join_paths(test_src_dir, name + '.f90')

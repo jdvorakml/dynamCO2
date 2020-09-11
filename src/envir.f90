@@ -11,6 +11,7 @@ module envir
     ! module data
     ! --------------------------------------------------------------------------
     integer, parameter :: rp = selected_real_kind(15,300)
+    complex(rp), parameter :: imag_i = (0.0_rp, 1.0_rp)
     real(rp), parameter :: pi=3.1415926535897932d0
     integer, save, protected :: DEBUG = 0
     !physical constants:
