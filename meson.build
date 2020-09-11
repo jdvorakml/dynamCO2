@@ -58,6 +58,7 @@ main = [join_paths(src_dir, 'main.f90')]
 fsrcs = [
         'basis_fns.f90',
         'envir.f90',
+        'general.f90',
         ]
 
 modules = []
@@ -66,7 +67,10 @@ foreach file: fsrcs
 endforeach
 
 # names of fortran test modules without .f90
-test_modules = ['test_basis_fns']
+test_modules = [
+        'test_basis_fns',
+        'test_general',
+        ]
 
 ## find cfgio library
 #cfgio = meson.get_compiler('fortran').find_library('cfgio', dirs: lib_thirdparty_dir)

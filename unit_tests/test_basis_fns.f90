@@ -1,6 +1,7 @@
 module test_basis_fns
 
     use envir
+    use general
     use basis_fns
     use zofu
     implicit none
@@ -14,19 +15,6 @@ module test_basis_fns
         hermite_norm = 1.0_rp / sqrt(2**n * factorial(n) * sqrt(pi))
          
     end function hermite_norm
-
-
-    real(rp) function integrate_trap(f, h)
-        real(rp), intent(in) :: f(:), h
-        integer :: n
-        real(rp) :: s
-
-        n = size(f)
-        s = sum(f)
-        s = s - 0.5_rp * (f(1) + f(n))
-        integrate_trap = s * h
-
-    end function integrate_trap
 
 
     subroutine test_factorial(test)
@@ -87,28 +75,6 @@ module test_basis_fns
     end subroutine test_laguerre
 
 
-    subroutine test_integrate_trap(test)
-        class(unit_test_type), intent(inout) :: test
-        real(rp), allocatable :: f(:)
-        real(rp) :: x, tol, h
-        integer :: n, i
-    
-        tol = 1.0e-6_rp
-        n = 1000
-        allocate(f(n))
-        do i = 1, n
-            x = 0.0_rp + (i - 1) * pi / (n - 1)
-            f(i) = sin(x)
-        end do
-        h = pi / (n - 1)
-
-        call test%assert(2.0_rp, integrate_trap(f, h), tol=tol)
-
-        deallocate(f)
-
-    end subroutine test_integrate_trap
-
-
     subroutine test_lho_basis_fn(test)
         class(unit_test_type), intent(inout) :: test
         real(rp), allocatable :: x(:), f03(:), f55(:)
@@ -142,11 +108,83 @@ module test_basis_fns
     end subroutine test_lho_basis_fn
 
     
-    subroutine test_lho2d_basis_fn(test)
+    subroutine test_lho2d_basis_fn_radial(test)
         class(unit_test_type), intent(inout) :: test
+        real(rp), allocatable :: x(:), f1(:), f2(:), f3(:)
+        real(rp) :: x0, tol, h
+        integer :: n, i
+    
+        tol = 1.0e-6_rp
+        x0 = 0.2082_rp
+        n = 1000
 
-        print *, lho2d_basis_fn(4, 4, 1.0_rp, 0.0_rp, 1.0_rp)
- 
-    end subroutine test_lho2d_basis_fn
+        allocate(x(n))
+        allocate(f1(n), f2(n), f3(n))
+        do i = 1, n
+            x(i) = 0.0_rp + (i - 1) * 5.0_rp / (n - 1)
+        end do
+
+        ! dV = r dr
+        do i = 1, n
+            f1(i) = x(i) * lho2d_basis_fn_radial(4, 2, x(i), x0) &
+                & * lho2d_basis_fn_radial(2, 2, x(i), x0)
+            f2(i) = x(i) * lho2d_basis_fn_radial(1, -3, x(i), x0) &
+                & * lho2d_basis_fn_radial(5, -3, x(i), x0)
+            f3(i) = x(i) * lho2d_basis_fn_radial(7, -3, x(i), x0) &
+                & * lho2d_basis_fn_radial(7, -3, x(i), x0)
+          end do
+        h = x(2) - x(1)
+
+        call test%assert(0.0_rp, integrate_trap(f1, h), tol=tol)
+        call test%assert(0.0_rp, integrate_trap(f2, h), tol=tol)
+        call test%assert(1.0_rp, integrate_trap(f3, h), tol=tol)
+    
+        deallocate(x)
+        deallocate(f1)
+        deallocate(f2)
+        deallocate(f3)
+
+    end subroutine test_lho2d_basis_fn_radial
+
+
+    subroutine test_lho2d_basis_fn_angle(test)
+        class(unit_test_type), intent(inout) :: test
+        complex(rp), allocatable :: f1(:), f2(:)
+        complex(rp) :: s
+        real(rp), allocatable :: x(:)
+        real(rp) :: tol, h
+        integer :: n, i
+    
+        tol = 1.0e-6_rp
+        n = 1000
+
+        allocate(x(n))
+        allocate(f1(n), f2(n))
+        do i = 1, n
+            x(i) = 0.0_rp + (i - 1) * 2.0_rp * pi / (n - 1)
+        end do
+
+        do i = 1, n
+            f1(i) = lho2d_basis_fn_angle(3, x(i)) &
+                & * lho2d_basis_fn_angle(-2, x(i))
+            f2(i) = lho2d_basis_fn_angle(-5, x(i)) &
+                & * lho2d_basis_fn_angle(-5, x(i))
+           end do
+        h = x(2) - x(1)
+
+        s = integrate_trap(f1, h)
+        call test%assert(0.0_rp, real(s), tol=tol)
+        call test%assert(0.0_rp, aimag(s), tol=tol)
+         s = integrate_trap(f2, h)
+        call test%assert(0.0_rp, real(s), tol=tol)
+        call test%assert(0.0_rp, aimag(s), tol=tol)
+    
+        deallocate(x)
+        deallocate(f1)
+        deallocate(f2)
+
+    end subroutine test_lho2d_basis_fn_angle
+
+
 
 end module test_basis_fns

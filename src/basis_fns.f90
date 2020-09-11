@@ -77,11 +77,37 @@ module basis_fns
     end function lho_basis_fn
 
 
+    real(rp) function lho2d_basis_fn_radial(n, j, r, r0)
+        integer, intent(in) :: n, j
+        real(rp), intent(in) :: r, r0
+        real(rp) :: q, q2, norm
+        integer :: absj, nr
+    
+        absj = abs(j)
+        nr = (n - absj) / 2
+        norm = sqrt(2.0_rp * factorial(nr) / factorial(nr + absj)) / r0
+        q = r / r0
+        q2 = q * q
+
+        lho2d_basis_fn_radial = norm * q**absj * laguerre(nr, 1.0_rp * absj, q2) &
+            & * exp(-0.5_rp * q2)
+
+    end function lho2d_basis_fn_radial
+
+
+    complex(rp) function lho2d_basis_fn_angle(j, phi)
+        integer, intent(in) :: j
+        real(rp), intent(in) :: phi
+    
+        lho2d_basis_fn_angle = exp(imag_i * j * phi) / sqrt(2.0_rp * pi)
+
+    end function lho2d_basis_fn_angle
+
+
     complex(rp) function lho2d_basis_fn(n, j, r, phi, r0)
         integer, intent(in) :: n, j
         real(rp), intent(in) :: r, phi, r0
-        real(rp) :: norm, q, q2
-        integer :: nr, absj
+        integer :: absj
 
         absj = abs(j)
         if (mod(n, 2) == 0) then
@@ -98,13 +124,7 @@ module basis_fns
             end if 
         end if
 
-        nr = (n - absj) / 2
-        norm = sqrt(factorial(nr) / pi / factorial(nr + absj)) / r0
-        q = r / r0
-        q2 = q * q
-
-        lho2d_basis_fn = norm * q**absj * laguerre(nr, 1.0_rp * absj, q2) &
-            & * exp(-0.5_rp * q2) * exp(imag_i * j * phi)
+        lho2d_basis_fn = lho2d_basis_fn_radial(n, j, r, r0) * lho2d_basis_fn_angle(j, phi)
 
     end function lho2d_basis_fn
 
