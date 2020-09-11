@@ -7,6 +7,24 @@ module test_general
 
     contains
 
+    subroutine test_factorial(test)
+        class(unit_test_type), intent(inout) :: test
+        real(rp) :: fact0, fact1, fact5, fact10, tol
+
+        tol = 1.0e-12_rp
+        fact0 = 1.0_rp
+        fact1 = 1.0_rp
+        fact5 = 120.0_rp
+        fact10 = 3628800.0_rp
+
+        call test%assert(fact0, factorial(0), tol=tol)
+        call test%assert(fact1, factorial(1), tol=tol)
+        call test%assert(fact5, factorial(5), tol=tol)
+        call test%assert(fact10, factorial(10), tol=tol)
+
+    end subroutine test_factorial
+
+
     subroutine test_integrate_trap_real(test)
         class(unit_test_type), intent(inout) :: test
         real(rp), allocatable :: f(:)

@@ -17,24 +17,6 @@ module test_basis_fns
     end function hermite_norm
 
 
-    subroutine test_factorial(test)
-        class(unit_test_type), intent(inout) :: test
-        real(rp) :: fact0, fact1, fact5, fact10, tol
-
-        tol = 1.0e-12_rp
-        fact0 = 1.0_rp
-        fact1 = 1.0_rp
-        fact5 = 120.0_rp
-        fact10 = 3628800.0_rp
-
-        call test%assert(fact0, factorial(0), tol=tol)
-        call test%assert(fact1, factorial(1), tol=tol)
-        call test%assert(fact5, factorial(5), tol=tol)
-        call test%assert(fact10, factorial(10), tol=tol)
-
-    end subroutine test_factorial
-
-
     subroutine test_hermite(test)
         class(unit_test_type), intent(inout) :: test
         real(rp) :: h0, h1, h5, tol, x
@@ -165,10 +147,10 @@ module test_basis_fns
         end do
 
         do i = 1, n
-            f1(i) = lho2d_basis_fn_angle(3, x(i)) &
+            f1(i) = conjg(lho2d_basis_fn_angle(3, x(i))) &
                 & * lho2d_basis_fn_angle(-2, x(i))
-            f2(i) = lho2d_basis_fn_angle(-5, x(i)) &
-                & * lho2d_basis_fn_angle(-5, x(i))
+            f2(i) = conjg(lho2d_basis_fn_angle(-2, x(i))) &
+                & * lho2d_basis_fn_angle(-2, x(i))
            end do
         h = x(2) - x(1)
 
@@ -176,7 +158,7 @@ module test_basis_fns
         call test%assert(0.0_rp, real(s), tol=tol)
         call test%assert(0.0_rp, aimag(s), tol=tol)
          s = integrate_trap(f2, h)
-        call test%assert(0.0_rp, real(s), tol=tol)
+        call test%assert(1.0_rp, real(s), tol=tol)
         call test%assert(0.0_rp, aimag(s), tol=tol)
     
         deallocate(x)

@@ -1,22 +1,14 @@
 module basis_fns
 
+    ! =========================================================================
+    ! Basis functions of LHO and 2D LHO in polar coordinates
+    ! =========================================================================
+
     use envir
+    use general
     implicit none
 
     contains
-
-    real(rp) function factorial(n)
-        integer, intent(in) :: n
-        real(rp) :: s
-        integer :: i
-
-        s = 1.0_rp
-        do i = 2, n
-            s = s * i
-        end do
-        factorial = s
-
-    end function factorial
 
     ! Calculates normalized Hermite polynomials by recurrent relation,
     ! see Num.Rec.4.5.19. The resulting h_n(x) equals 
@@ -43,7 +35,8 @@ module basis_fns
 
     end function hermite
 
-    ! Calculates Laguerre polynomials by recurrent relation, see Num.Rec.4.5.12.
+    ! Calculates Laguerre polynomials by recurrent relation,
+    ! see Num.Rec.4.5.12.
     real(rp) function laguerre(n, alpha, x)
         integer, intent(in) :: n
         real(rp), intent(in) :: alpha, x
@@ -65,7 +58,11 @@ module basis_fns
 
     end function laguerre
 
-
+    ! wave function of LHO in x representation
+    ! psi_n(x) = 1/sqrt(2^n*n!*x0*sqrt(pi)) * Hn(x/x0) * exp(-0.5*(x/x0)^2)
+    !  where Hn(x) are Hermite polynomials, n = 0,1,2,...,
+    !  x0 defines natural units x0 = sqrt(hbar/mass/frequency)
+    ! ortonormality \int psi_n(x) * psi_m(x) dx = delta_nm
     real(rp) function lho_basis_fn(n, x, x0)
         integer, intent(in) :: n
         real(rp), intent(in) :: x, x0
@@ -76,7 +73,16 @@ module basis_fns
 
     end function lho_basis_fn
 
-
+    ! wave function of 2D isotropic LHO in polar coordinates r, phi
+    ! psi_nj(r, phi) = R_nj(r) * T_j(phi), n = 0, 1, 2, ...,
+    !  j = -n, n+2, ..., n-2, n
+    !  R_nj(r) = norm * q^abs(j) L(nr, abs(j), q^2) * exp(-q^2/2),
+    !   norm = sqrt(2*nr! / (nr+abs(j))!) / r0,
+    !   q = r / r0, r0 = sqrt(hbar / mass / frequency),
+    !   L(n, alpha, x) = L_n^alpha(x) are associated Laguerre polynomials
+    !  T_j(phi) = 1/sqrt(2*pi) * exp(i*j*phi)
+    ! orthonormality \int conj(psi_nj) * psi_mk r*dr*dphi = delta_nm*delta_jk
+    ! radial part
     real(rp) function lho2d_basis_fn_radial(n, j, r, r0)
         integer, intent(in) :: n, j
         real(rp), intent(in) :: r, r0
@@ -94,7 +100,7 @@ module basis_fns
 
     end function lho2d_basis_fn_radial
 
-
+    ! angle part
     complex(rp) function lho2d_basis_fn_angle(j, phi)
         integer, intent(in) :: j
         real(rp), intent(in) :: phi
@@ -110,6 +116,7 @@ module basis_fns
         integer :: absj
 
         absj = abs(j)
+        ! check that j satisfies j = -n, -n+2,..., n-2, n
         if (mod(n, 2) == 0) then
             if (mod(absj,2) /= 0 .or. absj > n) then
                 print '(A)', 'lho2d_basis_fn: ERROR bad value of j for given n!'
@@ -124,7 +131,8 @@ module basis_fns
             end if 
         end if
 
-        lho2d_basis_fn = lho2d_basis_fn_radial(n, j, r, r0) * lho2d_basis_fn_angle(j, phi)
+        lho2d_basis_fn = lho2d_basis_fn_radial(n, j, r, r0) & 
+            & * lho2d_basis_fn_angle(j, phi)
 
     end function lho2d_basis_fn
 
