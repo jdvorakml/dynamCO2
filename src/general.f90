@@ -11,7 +11,24 @@ module general
         module procedure integrate_trap_real, integrate_trap_cmplx
     end interface integrate_trap
 
+    interface integrate_trap2d
+        module procedure integrate_trap2d_real, integrate_trap2d_cmplx
+    end interface integrate_trap2d
+
+
+    interface sqrt
+        module procedure int_sqrt
+    end interface sqrt
+
     contains
+
+    real(rp) function int_sqrt(x)
+        integer, intent(in) :: x
+
+        int_sqrt = sqrt(1.0_rp * x)
+
+    end function int_sqrt
+
 
     real(rp) function factorial(n)
         integer, intent(in) :: n
@@ -58,6 +75,52 @@ module general
         integrate_trap_cmplx = s * h
 
     end function integrate_trap_cmplx
+    ! -------------------------------------------------------------------------
+
+    ! -------------------------------------------------------------------------
+    ! 2D integration - trapezoidal rule
+    ! -------------------------------------------------------------------------
+    ! calculate 2D integral \int f(x,y) dx dy using trapezoidal rule 
+    !   for x in [a,b] and y in [c,d]
+    !   I = hx * hy / 4 * (f(a,c) + f(b,c) + f(a,d) + f(b,d) +
+    !     + 2 * (\sum_i f(xi,a) + \sum_i f(xi,d) + \sum_j f(a,yj) + \sum_j f(b,yj) + 
+    !     + 4 \sum_i\sum_j f(xi,yj)), i = 2,...,Nx-1, (x1 = a, Nx = b),
+    !     j = 2,...,Ny-1, (y1 = c, Ny = d)
+
+    ! real version
+    real(rp) function integrate_trap2d_real(f, hx, hy)
+        real(rp), intent(in) :: f(:,:), hx, hy
+        integer :: nx, ny
+        real(rp) :: s
+
+        nx = size(f, 1)
+        ny = size(f, 2)
+        
+        s = f(1,1) + f(nx,1) + f(1,ny) + f(nx,ny)
+        s = s + 2.0_rp * (sum(f(2:nx-1,1)) + sum(f(2:nx-1,ny)) + sum(f(1,2:ny-1)) &
+            & + sum(f(nx,2:ny-1)))
+        s = s + 4.0_rp * sum(f(2:nx-1,2:ny-1))
+        integrate_trap2d_real = 0.25_rp * hx * hy * s
+
+    end function integrate_trap2d_real
+
+    ! complex version
+    complex(rp) function integrate_trap2d_cmplx(f, hx, hy)
+        complex(rp), intent(in) :: f(:,:)
+        real(rp), intent(in) :: hx, hy
+        integer :: nx, ny
+        complex(rp) :: s
+
+        nx = size(f, 1)
+        ny = size(f, 2)
+       
+        s = f(1,1) + f(nx,1) + f(1,ny) + f(nx,ny)
+        s = s + 2.0_rp * (sum(f(2:nx-1,1)) + sum(f(2:nx-1,ny)) + sum(f(1,2:ny-1)) &
+            & + sum(f(nx,2:ny-1)))
+        s = s + 4.0_rp * sum(f(2:nx-1,2:ny-1))
+        integrate_trap2d_cmplx = 0.25_rp * hx * hy * s
+
+    end function integrate_trap2d_cmplx
     ! -------------------------------------------------------------------------
 
 end module general

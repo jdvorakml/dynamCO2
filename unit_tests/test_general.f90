@@ -70,5 +70,62 @@ module test_general
     end subroutine test_integrate_trap_cmplx
 
 
+    subroutine test_integrate_trap2d_real(test)
+        class(unit_test_type), intent(inout) :: test
+        real(rp), allocatable :: f(:,:)
+        real(rp) :: x, y, tol, hx, hy
+        integer :: nx, ny, i, j
+    
+        tol = 1.0e-6_rp
+        nx = 2000
+        ny = 2500
+        allocate(f(ny, nx))
+        do j = 1, nx
+            x = -1.0_rp + (j - 1) * 2.0_rp / (nx - 1)
+            do i = 1, ny
+                y = -0.5_rp * pi + (i - 1) * pi / (ny - 1)
+                f(i,j) = x**2 * cos(y)
+            end do
+        end do
+        hx = 2.0_rp / (nx - 1)
+        hy = pi / (ny - 1)
+
+        call test%assert(4.0_rp / 3.0_rp, integrate_trap2d_real(f,hx,hy), tol=tol)
+        deallocate(f)
+
+    end subroutine test_integrate_trap2d_real
+
+
+    subroutine test_integrate_trap2d_cmplx(test)
+        class(unit_test_type), intent(inout) :: test
+        complex(rp), allocatable :: f(:,:)
+        complex(rp) :: res, t
+        real(rp) :: x, y, tol, hx, hy
+        integer :: nx, ny, i, j
+    
+        tol = 1.0e-5_rp
+        nx = 2000
+        ny = 2500
+        allocate(f(ny, nx))
+        do j = 1, nx
+            x = -1.0_rp + (j - 1) * 2.0_rp / (nx - 1)
+            do i = 1, ny
+                y = 0.0_rp + (i - 1) * 0.5_rp * pi / (ny - 1)
+                f(i,j) = x**4 * exp(0.5_rp * imag_i * y)
+            end do
+        end do
+        hx = 2.0_rp / (nx - 1)
+        hy = 0.5_rp * pi / (ny - 1)
+
+        res = 2.0_rp / 5.0_rp * (sqrt(2.0_rp) + imag_i * (2.0_rp - sqrt(2.0_rp)))
+        t = integrate_trap2d_cmplx(f,hx,hy)
+
+        call test%assert(real(res), real(t), tol=tol)
+        call test%assert(aimag(res), aimag(t), tol=tol)
+        deallocate(f)
+
+    end subroutine test_integrate_trap2d_cmplx
+
+
 end module test_general
 

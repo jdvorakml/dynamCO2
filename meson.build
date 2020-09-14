@@ -13,6 +13,7 @@ if meson.get_compiler('fortran').get_id() == 'gcc'
         '-Wall',
         '-Wextra',
         '-Wconversion',
+        '-Wmaybe-uninitialited',
         '-g',
         '-pg',
         '-no-pie',
@@ -20,10 +21,11 @@ if meson.get_compiler('fortran').get_id() == 'gcc'
         '-fbounds-check',
         '-ffpe-trap=zero,overflow,underflow',
         '-fimplicit-none',
-        '-fcheck=all'
+        '-fcheck=all',
         ]
     release_flags = [
         '-O3',
+        '-Wall',
         ]
     fast_flags = [
         '-0fast',
@@ -56,7 +58,8 @@ main = [join_paths(src_dir, 'main.f90')]
 
 # fortran modules
 fsrcs = [
-        'basis_fns.f90',
+        'lho.f90',
+        'coord_operators.f90',
         'envir.f90',
         'general.f90',
         ]
@@ -68,8 +71,9 @@ endforeach
 
 # names of fortran test modules without .f90
 test_modules = [
-        'test_basis_fns',
+        'test_coord_operators',
         'test_general',
+        'test_lho',
         ]
 
 ## find cfgio library
