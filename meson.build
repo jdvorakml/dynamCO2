@@ -32,6 +32,7 @@ if meson.get_compiler('fortran').get_id() == 'gcc'
         '-ffast-math',
         '-march-native',
         '-funroll-loops',
+        '-flto',
         ]
 endif
 

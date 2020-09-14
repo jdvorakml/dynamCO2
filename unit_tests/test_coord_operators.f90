@@ -8,7 +8,7 @@ module test_coord_operators
 
     contains
 
-    subroutine test_operator_q(test)
+    subroutine test_operator_q_real(test)
         class(unit_test_type), intent(inout) :: test
         real(rp) :: coefs(0:10), x, x0, tol, f, qf, qcoefs(0:10)
         integer :: i, n
@@ -19,11 +19,11 @@ module test_coord_operators
         n = size(coefs)
 
         coefs = 0.0_rp
-        coefs(0) = 1.0_rp !-1.57_rp
+        coefs(0) = -1.57_rp
 
         f = x * fn_expansion_in_lho_basis(coefs, x, x0) 
-        call operator_q(coefs, qcoefs)
-        qf = fn_expansion_in_lho_basis(qcoefs, x, x0) * x0
+        call operator_q_real(coefs, qcoefs, x0=x0)
+        qf = fn_expansion_in_lho_basis(qcoefs, x, x0)
 
         call test%assert(f, qf, tol=tol)
 
@@ -34,11 +34,79 @@ module test_coord_operators
         end do
 
         f = x * fn_expansion_in_lho_basis(coefs, x, x0) 
-        call operator_q(coefs, qcoefs)
-        qf = fn_expansion_in_lho_basis(qcoefs, x, x0) * x0
+        call operator_q_real(coefs, qcoefs, x0=x0)
+        qf = fn_expansion_in_lho_basis(qcoefs, x, x0)
 
         call test%assert(f, qf, tol=tol)
 
-    end subroutine test_operator_q
+    end subroutine test_operator_q_real
+
+
+    subroutine test_operator_q_cmplx(test)
+        class(unit_test_type), intent(inout) :: test
+        complex(rp) :: coefs(0:10), f, qf, qcoefs(0:10)
+        real(rp) :: x, x0, tol
+        integer :: i, n
+
+        tol = 1.0e-10_rp
+        x0 = 0.213_rp
+        x = 0.402_rp
+        n = size(coefs)
+
+        coefs = 0.0_rp
+        coefs(0) = (-1.57_rp, 7.219_rp)
+
+        f = x * fn_expansion_in_lho_basis(coefs, x, x0) 
+        call operator_q_cmplx(coefs, qcoefs, x0=x0)
+        qf = fn_expansion_in_lho_basis(qcoefs, x, x0)
+
+        call test%assert(real(f), real(qf), tol=tol)
+        call test%assert(aimag(f), aimag(qf), tol=tol)
+
+        tol = 1.0e-6_rp
+        coefs = (0.0_rp, 0.0_rp)
+        do i = 0, n-1
+            coefs(i) = 0.172_rp * (-1)**i * exp(-2.2_rp * i) &
+                & + imag_i * 0.362_rp * (-1)**(i+1) * exp(-2.5_rp * i)
+        end do
+
+        f = x * fn_expansion_in_lho_basis(coefs, x, x0) 
+        call operator_q_cmplx(coefs, qcoefs, x0=x0)
+        qf = fn_expansion_in_lho_basis(qcoefs, x, x0)
+        
+        call test%assert(real(f), real(qf), tol=tol)
+        call test%assert(aimag(f), aimag(qf), tol=tol)
+
+    end subroutine test_operator_q_cmplx
+
+
+    subroutine test_operator_Qp_real(test)
+        class(unit_test_type), intent(inout) :: test
+        real(rp), allocatable :: coefs(:), qcoefs(:)
+        complex(rp) :: f, g
+        real(rp) :: r, phi, r0, tol
+        integer :: imax
+       
+        tol = 1.0e-6_rp
+        r = 1.369_rp
+        phi = 4.638_rp
+        r0 = 1.0_rp
+        imax = 3
+        allocate(coefs(0:imax-1), qcoefs(0:imax-1))
+
+        coefs(0) = 1.0_rp
+        g = r * exp(imag_i * phi) * fn_expansion_in_lho2d_basis(coefs, r, phi, r0)
+        print *, g
+        call operator_Qp_real(coefs, qcoefs, r0=r0)
+        f = fn_expansion_in_lho2d_basis(qcoefs, r, phi, r0)
+        print *, f
+
+        call test%assert(real(g), real(f), tol=tol)
+        call test%assert(aimag(g), aimag(f), tol=tol)
+
+        deallocate(coefs, qcoefs)
+
+    end subroutine test_operator_Qp_real
+
 
 end module test_coord_operators
