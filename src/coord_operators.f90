@@ -21,6 +21,10 @@ module coord_operators
         module procedure operator_Qm_real, operator_Qm_cmplx
     end interface operator_Qm
 
+    interface operator_rho2
+        module procedure operator_rho2_real, operator_rho2_cmplx
+    end interface operator_rho2
+
     contains
 
     ! -------------------------------------------------------------------------
@@ -87,7 +91,7 @@ module coord_operators
     ! #########################################################################
 
     ! -------------------------------------------------------------------------
-    ! 2D LHO operators - Q+, Q-
+    ! 2D LHO operators - Q+, Q-, rho^2
     ! -------------------------------------------------------------------------
    
     ! auxiliary signum functions 
@@ -324,6 +328,126 @@ module coord_operators
         if (present(r0)) psi = r0 * psi
 
     end subroutine operator_Qm_cmplx
+
+    ! operator of coordinate rho^2 acting on vector of coefficients of expansion
+    !  into the 2D LHO basis
+    ! if r0 is given, then acting by operator r^2 = (r0 * rho)^2 (r in bohrs)
+
+    ! real coefficients
+    subroutine operator_rho2_real(phi, psi, r0)
+        real(rp), intent(in) :: phi(0:)
+        real(rp), intent(out) :: psi(0:)
+        real(rp), optional, intent(in) :: r0
+        real(rp) :: pp
+        integer :: i, imax, n, nmax, j, i_phi
+
+        imax = size(phi) - 1
+        call get_lho2D_basis_nj_indices(imax, nmax, j)
+
+        ! (0,0)
+        i_phi = get_lho2D_basis_i_index(2, 0)
+        if (i_phi <= imax) then
+            psi(0) = phi(0) - phi(i_phi)
+        else
+            psi(0) = phi(0)
+        end if
+        ! (1,j), j = -1, 1
+        do j = -1, 1, 2
+            i = get_lho2D_basis_i_index(1, j)
+            i_phi = get_lho2D_basis_i_index(3, j)
+            if (i_phi <= imax) then
+                psi(i) = 2.0_rp * phi(i) - 0.5_rp * sqrt(9 - j**2) * phi(i_phi)
+            else
+                psi(i) = 2.0_rp * phi(i)
+            end if
+        end do
+        ! (n,j), n=nmax, nmax-1
+        do n = nmax - 1, nmax
+            do j = -n, n, 2
+                i = get_lho2D_basis_i_index(n, j)
+                i_phi = get_lho2D_basis_i_index(n-2, j)
+                if (i_phi >= 0) then
+                    psi(i) = 1.0_rp * (n + 1) * phi(i) &
+                        & - 0.5_rp * sqrt(n**2 - j**2) * phi(i_phi)
+                else
+                    psi(i) = 1.0_rp * (n + 1) * phi(i)
+                end if
+            end do
+        end do
+        ! (n,j)
+        do n = 2, nmax - 2
+            do j = -n, n, 2
+                i = get_lho2D_basis_i_index(n,j)
+                pp = 2.0_rp * (n + 1) * phi(i)
+                i_phi = get_lho2D_basis_i_index(n+2, j)
+                pp = pp - sqrt(1.0_rp * ((n+2)**2 - j**2)) * phi(i_phi)
+                i_phi = get_lho2D_basis_i_index(n-2, j)
+                pp = pp - sqrt(1.0_rp * (n**2 - j**2)) * phi(i_phi)
+                psi(i) = 0.5_rp * pp
+            end do
+        end do
+
+        if (present(r0)) psi = r0**2 * psi
+
+    end subroutine operator_rho2_real
+
+    ! complex coefficients
+    subroutine operator_rho2_cmplx(phi, psi, r0)
+        complex(rp), intent(in) :: phi(0:)
+        complex(rp), intent(out) :: psi(0:)
+        real(rp), optional, intent(in) :: r0
+        complex(rp) :: pp
+        integer :: i, imax, n, nmax, j, i_phi
+
+        imax = size(phi) - 1
+        call get_lho2D_basis_nj_indices(imax, nmax, j)
+
+        ! (0,0)
+        i_phi = get_lho2D_basis_i_index(2, 0)
+        if (i_phi <= imax) then
+            psi(0) = phi(0) - phi(i_phi)
+        else
+            psi(0) = phi(0)
+        end if
+        ! (1,j), j = -1, 1
+        do j = -1, 1, 2
+            i = get_lho2D_basis_i_index(1, j)
+            i_phi = get_lho2D_basis_i_index(3, j)
+            if (i_phi <= imax) then
+                psi(i) = 2.0_rp * phi(i) - 0.5_rp * sqrt(9 - j**2) * phi(i_phi)
+            else
+                psi(i) = 2.0_rp * phi(i)
+            end if
+        end do
+        ! (n,j), n=nmax, nmax-1
+        do n = nmax - 1, nmax
+            do j = -n, n, 2
+                i = get_lho2D_basis_i_index(n, j)
+                i_phi = get_lho2D_basis_i_index(n-2, j)
+                if (i_phi >= 0) then
+                    psi(i) = 1.0_rp * (n + 1) * phi(i) &
+                        & - 0.5_rp * sqrt(n**2 - j**2) * phi(i_phi)
+                else
+                    psi(i) = 1.0_rp * (n + 1) * phi(i)
+                end if
+            end do
+        end do
+        ! (n,j)
+        do n = 2, nmax - 2
+            do j = -n, n, 2
+                i = get_lho2D_basis_i_index(n,j)
+                pp = 2.0_rp * (n + 1) * phi(i)
+                i_phi = get_lho2D_basis_i_index(n+2, j)
+                pp = pp - sqrt(1.0_rp * ((n+2)**2 - j**2)) * phi(i_phi)
+                i_phi = get_lho2D_basis_i_index(n-2, j)
+                pp = pp - sqrt(1.0_rp * (n**2 - j**2)) * phi(i_phi)
+                psi(i) = 0.5_rp * pp
+            end do
+        end do
+
+        if (present(r0)) psi = r0**2 * psi
+
+    end subroutine operator_rho2_cmplx
     ! #########################################################################
 
 end module coord_operators
