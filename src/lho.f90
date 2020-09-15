@@ -68,6 +68,9 @@ module lho
 
     end function laguerre
 
+    ! -------------------------------------------------------------------------
+    ! LHO wave function
+    ! -------------------------------------------------------------------------
     ! wave function of LHO in x representation
     ! psi_n(x) = 1/sqrt(2^n*n!*x0*sqrt(pi)) * Hn(x/x0) * exp(-0.5*(x/x0)^2)
     !  where Hn(x) are Hermite polynomials, n = 0,1,2,...,
@@ -82,7 +85,11 @@ module lho
         lho_basis_fn = 1.0_rp / sqrt(x0) * hermite(n, q) * exp(-0.5_rp * q**2)
 
     end function lho_basis_fn
+    ! #########################################################################
 
+    ! -------------------------------------------------------------------------
+    ! 2D LHO wave function
+    ! -------------------------------------------------------------------------
     ! wave function of 2D isotropic LHO in polar coordinates r, phi
     ! psi_nj(r, phi) = R_nj(r) * T_j(phi), n = 0, 1, 2, ...,
     !  j = -n, n+2, ..., n-2, n
@@ -145,7 +152,11 @@ module lho
             & * lho2d_basis_fn_angle(j, phi)
 
     end function lho2d_basis_fn
+    ! #########################################################################
 
+    ! -------------------------------------------------------------------------
+    ! Expansion into LHO basis
+    ! -------------------------------------------------------------------------
     ! return value of function given by coefficients into LHO basis
     ! f(x) = \sum_i=0^n-1 coefs(i) * psi_i(x)
     ! real coefficients
@@ -178,13 +189,15 @@ module lho
         fn_expansion_in_lho_basis_cmplx = f
 
     end function fn_expansion_in_lho_basis_cmplx
+    ! #########################################################################
 
-
-
+    ! -------------------------------------------------------------------------
+    ! Expansion into 2D LHO basis
+    ! -------------------------------------------------------------------------
     ! ordering of basis function (n,j) of 2D LHO
     ! (n,j) -> (0,0), (1,-1), (1,1), (2,-2), (2,0), (2,2), ...
     ! i     ->  0,     1,      2,     3,      4,     5, ...
-    subroutine lho2d_basis_ordering(nmax)
+    subroutine show_lho2d_basis_ordering(nmax)
         integer, intent(in) :: nmax
         integer :: n, j, i
 
@@ -197,10 +210,15 @@ module lho
             end do
         end do
 
-    end subroutine lho2d_basis_ordering
+    end subroutine show_lho2d_basis_ordering
 
-    ! number of states for n = 0,...,N and for all j = (N + 1) * (N + 2) / 2
-    ! i = n / 2 * (n + 1) 
+    ! get index i of ordering from indices n,j
+    ! #(n,j) =  number of states for n = 0,...,N and for all j
+    !  #(n,j) = (N + 1) * (N + 2) / 2
+    ! index i (=0, 1, ...) can be calculated using 
+    !  i = n / 2 * (n + 1) + (j + n) / 2,
+    !  where the first part is number of all states with n'=0,..,n-1,
+    !  the second part adds ordinal number of j state for given n
     integer function get_lho2D_basis_i_index(n, j)
         integer, intent(in) :: n, j
 
@@ -208,7 +226,9 @@ module lho
 
     end function get_lho2D_basis_i_index
 
-
+    ! from given index i get indices (n,j),
+    ! first determine index n using the formula for #(n,j) above,
+    ! then j can be determined from formula i = ..., see above
     subroutine get_lho2D_basis_nj_indices(i, n, j)
         integer, intent(in) :: i
         integer, intent(out) :: n, j
@@ -223,7 +243,6 @@ module lho
         
     end subroutine get_lho2D_basis_nj_indices
 
-
     ! return value of function given by coefficients into 2D LHO basis
     ! f(r,phi) = \sum_n\sum_j coefs(i) * psi_nj(r,phi), 
     !  n = 0, 1,..., j = -n, -n+2,..., n-2, n,
@@ -235,10 +254,9 @@ module lho
         integer :: i, n, j, nmax
         complex(rp) :: f
 
-        f = 0.0_rp
+        f = (0.0_rp, 0.0_rp)
         nmax = size(coefs)
         i = 0
-        
         do i = 0, nmax-1
             call get_lho2D_basis_nj_indices(i, n, j)
             f = f + coefs(i) * lho2d_basis_fn(n, j, r, phi, r0)
@@ -255,10 +273,9 @@ module lho
         integer :: i, n, j, nmax
         complex(rp) :: f
 
-        f = 0.0_rp
+        f = (0.0_rp, 0.0_rp)
         nmax = size(coefs)
         i = 0
-        
         do i = 0, nmax-1
             call get_lho2D_basis_nj_indices(i, n, j)
             f = f + coefs(i) * lho2d_basis_fn(n, j, r, phi, r0)
@@ -266,6 +283,7 @@ module lho
         fn_expansion_in_lho2d_basis_cmplx = f
 
     end function fn_expansion_in_lho2d_basis_cmplx
+    ! #########################################################################
 
 
 end module lho

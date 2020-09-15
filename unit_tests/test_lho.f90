@@ -249,15 +249,15 @@ module test_lho
     end subroutine test_fn_expansion_in_lho_basis_cmplx
 
 
-    subroutine test_lho2d_basis_ordering(test)
+    subroutine test_show_lho2d_basis_ordering(test)
         class(unit_test_type), intent(inout) :: test
         integer :: nmax
 
         nmax = 6
-        call lho2d_basis_ordering(nmax)
+        call show_lho2d_basis_ordering(nmax)
         call test%assert(.true.)
 
-    end subroutine test_lho2d_basis_ordering
+    end subroutine test_show_lho2d_basis_ordering
 
 
     subroutine test_get_lho2d_basis_i_index(test)

@@ -1,5 +1,9 @@
 module coord_operators
 
+    ! =========================================================================
+    ! Coordinate operators - LHO and 2D LHO
+    ! =========================================================================
+
     use envir
     use general
     use lho
@@ -9,8 +13,24 @@ module coord_operators
         module procedure operator_q_real, operator_q_cmplx
     end interface operator_q
 
+    interface operator_Qp
+        module procedure operator_Qp_real, operator_Qp_cmplx
+    end interface operator_Qp
+
+    interface operator_Qm
+        module procedure operator_Qm_real, operator_Qm_cmplx
+    end interface operator_Qm
+
     contains
 
+    ! -------------------------------------------------------------------------
+    ! LHO operators - q
+    ! -------------------------------------------------------------------------
+    ! operator of coordinate q acting on vector of coefficients of expansion
+    !  into the LHO basis
+    ! if x0 is given, then acting by operator x = x0 * q (x in bohrs)
+
+    ! real coefficients
     subroutine operator_q_real(phi, psi, x0)
         real(rp), intent(in) :: phi(0:)
         real(rp), intent(out) :: psi(0:)
@@ -37,7 +57,7 @@ module coord_operators
 
     end subroutine operator_q_real
 
-
+    ! complex coefficients
     subroutine operator_q_cmplx(phi, psi, x0)
         complex(rp), intent(in) :: phi(0:)
         complex(rp), intent(out) :: psi(0:)
@@ -64,8 +84,15 @@ module coord_operators
         end do 
 
     end subroutine operator_q_cmplx
+    ! #########################################################################
 
-
+    ! -------------------------------------------------------------------------
+    ! 2D LHO operators - Q+, Q-
+    ! -------------------------------------------------------------------------
+   
+    ! auxiliary signum functions 
+    ! return (-1) for j > 0
+    ! return (+1) for j <= 0
     real(rp) function sgn_pg(j)
         integer, intent(in) :: j
 
@@ -77,7 +104,8 @@ module coord_operators
 
     end function sgn_pg
 
-
+    ! return (-1) for j >= 0
+    ! return (+1) for j < 0
     real(rp) function sgn_pge(j)
         integer, intent(in) :: j
 
@@ -89,7 +117,13 @@ module coord_operators
 
     end function sgn_pge
 
+    ! operator of coordinate Q+ acting on vector of coefficients of expansion
+    !  into the 2D LHO basis
+    ! Q+ = rho * exp(i*phi)
+    ! if r0 is given, then acting by operator r+ = r0 * rho * exp(i*phi) 
+    !  (r+ in bohrs)
 
+    ! real coefficients
     subroutine operator_Qp_real(phi, psi, r0)
         real(rp), intent(in) :: phi(0:)
         real(rp), intent(out) :: psi(0:)
@@ -97,14 +131,15 @@ module coord_operators
         real(rp) :: pp
         integer :: i, imax, n, nmax, j, i_phi
 
+        psi = 0.0_rp
         imax = size(phi) - 1
         call get_lho2D_basis_nj_indices(imax, nmax, j)
 
         ! (0,0)
         i = get_lho2D_basis_i_index(1, -1)
-        psi(0) = phi(i)
-        i = get_lho2D_basis_i_index(nmax, -nmax)
+        if (i <= imax) psi(0) = phi(i)
         ! (nmax, -nmax)
+        i = get_lho2D_basis_i_index(nmax, -nmax)
         psi(i) = 0.0_rp
         ! (nmax, j), j > -nmax
         do j = -nmax + 2, nmax, 2
@@ -137,5 +172,158 @@ module coord_operators
 
     end subroutine operator_Qp_real
 
+    ! complex coefficients
+    subroutine operator_Qp_cmplx(phi, psi, r0)
+        complex(rp), intent(in) :: phi(0:)
+        complex(rp), intent(out) :: psi(0:)
+        real(rp), optional, intent(in) :: r0
+        complex(rp) :: pp
+        integer :: i, imax, n, nmax, j, i_phi
+
+        psi = (0.0_rp, 0.0_rp)
+        imax = size(phi) - 1
+        call get_lho2D_basis_nj_indices(imax, nmax, j)
+
+        ! (0,0)
+        i = get_lho2D_basis_i_index(1, -1)
+        if (i <= imax) psi(0) = phi(i)
+        ! (nmax, -nmax)
+        i = get_lho2D_basis_i_index(nmax, -nmax)
+        psi(i) = (0.0_rp, 0.0_rp)
+        ! (nmax, j), j > -nmax
+        do j = -nmax + 2, nmax, 2
+            i = get_lho2D_basis_i_index(nmax, j)
+            i_phi = get_lho2D_basis_i_index(nmax-1, j-1)
+            psi(i) = sgn_pg(j) * sqrt(0.5_rp * (nmax + j)) * phi(i_phi)
+        end do
+
+        ! (n, -n)
+        do n = 1, nmax - 1
+            i = get_lho2D_basis_i_index(n, -n)
+            i_phi = get_lho2D_basis_i_index(n+1, -n-1)
+            psi(i) = sqrt(n+1) * phi(i_phi)
+        end do
+
+        ! (n,j)
+        do n = 1, nmax - 1
+            do j = -n + 2, n, 2
+                i = get_lho2D_basis_i_index(n,j)
+                pp = (0.0_rp, 0.0_rp)
+                i_phi = get_lho2D_basis_i_index(n+1, j-1)
+                pp = pp - sqrt(1.0_rp * (n - j + 2) / 2) * phi(i_phi)
+                i_phi = get_lho2D_basis_i_index(n-1, j-1)
+                pp = pp + sqrt(1.0_rp * (n + j) / 2) * phi(i_phi)
+                psi(i) = sgn_pg(j) * pp
+            end do
+        end do
+
+        if (present(r0)) psi = r0 * psi
+
+    end subroutine operator_Qp_cmplx
+
+    ! operator of coordinate Q- acting on vector of coefficients of expansion
+    !  into the 2D LHO basis
+    ! Q- = rho * exp(-i*phi)
+    ! if r0 is given, then acting by operator r- = r0 * rho * exp(-i*phi) 
+    !  (r- in bohrs)
+
+    ! real coefficients
+    subroutine operator_Qm_real(phi, psi, r0)
+        real(rp), intent(in) :: phi(0:)
+        real(rp), intent(out) :: psi(0:)
+        real(rp), optional, intent(in) :: r0
+        real(rp) :: pp
+        integer :: i, imax, n, nmax, j, i_phi
+
+        psi = 0.0_rp
+        imax = size(phi) - 1
+        call get_lho2D_basis_nj_indices(imax, nmax, j)
+
+        ! (0,0)
+        i = get_lho2D_basis_i_index(1, 1)
+        if (i <= imax) psi(0) = phi(i)
+        ! (nmax, nmax)
+        i = get_lho2D_basis_i_index(nmax, nmax)
+        psi(i) = 0.0_rp
+        ! (nmax, j), j < nmax
+        do j = -nmax, nmax - 2, 2
+            i = get_lho2D_basis_i_index(nmax, j)
+            i_phi = get_lho2D_basis_i_index(nmax-1, j+1)
+            psi(i) = sgn_pge(j) * (-1) * sqrt(0.5_rp * (nmax - j)) * phi(i_phi)
+        end do
+
+        ! (n, n)
+        do n = 1, nmax - 1
+            i = get_lho2D_basis_i_index(n, n)
+            i_phi = get_lho2D_basis_i_index(n+1, n+1)
+            psi(i) = sqrt(n+1) * phi(i_phi)
+        end do
+
+        ! (n,j)
+        do n = 1, nmax - 1
+            do j = -n, n - 2, 2
+                i = get_lho2D_basis_i_index(n,j)
+                pp = 0.0_rp
+                i_phi = get_lho2D_basis_i_index(n+1, j+1)
+                pp = pp + sqrt((n + j + 2) / 2) * phi(i_phi)
+                i_phi = get_lho2D_basis_i_index(n-1, j+1)
+                pp = pp - sqrt((n - j) / 2) * phi(i_phi)
+                psi(i) = sgn_pge(j) * pp
+            end do
+        end do
+
+        if (present(r0)) psi = r0 * psi
+
+    end subroutine operator_Qm_real
+
+    ! complex coefficients
+    subroutine operator_Qm_cmplx(phi, psi, r0)
+        complex(rp), intent(in) :: phi(0:)
+        complex(rp), intent(out) :: psi(0:)
+        real(rp), optional, intent(in) :: r0
+        complex(rp) :: pp
+        integer :: i, imax, n, nmax, j, i_phi
+
+        psi = (0.0_rp, 0.0_rp)
+        imax = size(phi) - 1
+        call get_lho2D_basis_nj_indices(imax, nmax, j)
+
+        ! (0,0)
+        i = get_lho2D_basis_i_index(1, 1)
+        if (i <= imax) psi(0) = phi(i)
+        ! (nmax, nmax)
+        i = get_lho2D_basis_i_index(nmax, nmax)
+        psi(i) = (0.0_rp, 0.0_rp)
+        ! (nmax, j), j < nmax
+        do j = -nmax, nmax - 2, 2
+            i = get_lho2D_basis_i_index(nmax, j)
+            i_phi = get_lho2D_basis_i_index(nmax-1, j+1)
+            psi(i) = sgn_pge(j) * (-1) * sqrt(0.5_rp * (nmax - j)) * phi(i_phi)
+        end do
+
+        ! (n, n)
+        do n = 1, nmax - 1
+            i = get_lho2D_basis_i_index(n, n)
+            i_phi = get_lho2D_basis_i_index(n+1, n+1)
+            psi(i) = sqrt(n+1) * phi(i_phi)
+        end do
+
+        ! (n,j)
+        do n = 1, nmax - 1
+            do j = -n, n - 2, 2
+                i = get_lho2D_basis_i_index(n,j)
+                pp = (0.0_rp, 0.0_rp)
+                i_phi = get_lho2D_basis_i_index(n+1, j+1)
+                pp = pp + sqrt((n + j + 2) / 2) * phi(i_phi)
+                i_phi = get_lho2D_basis_i_index(n-1, j+1)
+                pp = pp - sqrt((n - j) / 2) * phi(i_phi)
+                psi(i) = sgn_pge(j) * pp
+            end do
+        end do
+
+        if (present(r0)) psi = r0 * psi
+
+    end subroutine operator_Qm_cmplx
+    ! #########################################################################
 
 end module coord_operators
