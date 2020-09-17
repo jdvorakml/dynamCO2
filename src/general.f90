@@ -43,6 +43,39 @@ module general
 
     end function factorial
 
+    ! evaluation of polynomial defined by coefficients coefs at point x
+    real(rp) function polynomial(x, coefs)
+        real(rp), intent(in) :: x, coefs(:)
+        real(rp) :: p, z
+        integer :: n, i
+
+        n = size(coefs)
+        p = coefs(1)
+        z = x
+        do i = 2, n
+            p = p + coefs(i) * z
+            z = z * x
+        end do
+        polynomial = p
+
+    end function polynomial
+
+    ! evaluation of polynomial defined by coefficients coefs at point x using 
+    !   Horner's method
+    real(rp) function polynomial_horner(x, coefs)
+        real(rp), intent(in) :: x, coefs(:)
+        real(rp) :: p
+        integer :: n, i
+
+        n = size(coefs)
+        p = coefs(n)
+        do i = n-1, 1, -1
+            p = p * x + coefs(i)
+        end do
+        polynomial_horner = p
+
+    end function polynomial_horner
+
     ! -------------------------------------------------------------------------
     ! integration - trapezoidal rule
     ! -------------------------------------------------------------------------

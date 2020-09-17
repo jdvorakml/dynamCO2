@@ -60,10 +60,12 @@ main = [join_paths(src_dir, 'main.f90')]
 
 # fortran modules
 fsrcs = [
+        'basis.f90',
         'lho.f90',
         'coord_operators.f90',
         'envir.f90',
         'general.f90',
+        'operators.f90',
         ]
 
 modules = []
@@ -73,9 +75,11 @@ endforeach
 
 # names of fortran test modules without .f90
 test_modules = [
+        'test_basis',
         'test_coord_operators',
         'test_general',
         'test_lho',
+        'test_operators',
         ]
 
 ## find cfgio library
@@ -98,7 +102,7 @@ executable(projectexe,
 #include_directories: incdir,
         install: true,
         install_dir: bin_dir,
-#fortran_args: extra_flags,
+        fortran_args: extra_flags,
         )
 
 ## install fortran *.mod files to inc_dir

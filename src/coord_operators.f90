@@ -80,10 +80,9 @@ module coord_operators
         n = size(phi)
 
         psi(0) = fc * phi(1)
-        psi(n-1) = sqrt(n-1) * fc * phi(n-2)
-
+        psi(n-1) = sqrt(1.0_rp*(n-1)) * fc * phi(n-2)
         do i = 1, n - 2
-            pp = sqrt(i+1) * phi(i+1) + sqrt(i) * phi(i-1)
+            pp = sqrt(1.0_rp*(i+1)) * phi(i+1) + sqrt(1.0_rp*i) * phi(i-1)
             psi(i) =  fc * pp
         end do 
 

@@ -1,0 +1,133 @@
+module basis
+
+    use envir
+    use lho
+
+    implicit none
+
+    integer, save, protected :: nd_size = 3
+    integer, save, protected :: ns_size = 10
+    integer, save, protected :: nt_size = 4
+    integer, save, protected :: nb_size = 5
+    integer, save, protected :: lb_max = 2
+
+    contains
+
+    subroutine init_basis_size(nd, ns, nt, nb, lb)
+        integer, intent(in) :: nd, ns, nt, nb, lb
+
+        nd_size = nd
+        ns_size = ns
+        nt_size = nt
+        nb_size = nb
+        lb_max = lb
+
+        print '(A)', repeat('=', 80)
+        print '(A)', 'Setting basis size...'
+        print '(A)', repeat('=', 80)
+        print '(A, I0)', 'nd_size = ', nd_size
+        print '(A, I0)', 'ns_size = ', ns_size
+        print '(A, I0)', 'nt_size = ', nt_size
+        print '(A, I0)', 'nb_size = ', nb_size
+        print '(A, I0)', 'lb_max = ', lb_max
+        print '(A)', repeat('#', 80)
+
+    end subroutine init_basis_size
+
+
+    integer function lval(n)
+        integer, intent(in) :: n
+
+        if (n > 0) then
+            lval = 2 - mod(n,2)
+        else
+            lval = 0
+        end if
+
+    end function lval
+
+
+    complex(rp) function vib_basis_fn_x_repr(ns, nt, nb, lb, xs, xt, r, phi, &
+            & s0, t0, r0)
+        integer, intent(in) :: ns, nt, nb, lb
+        real(rp), intent(in) :: xs, xt, r, phi
+        real(rp), optional, intent(in) :: s0, t0, r0
+        real(rp) :: s00, t00, r00
+        complex(rp) :: f
+
+        if (present(s0)) then
+            s00 = s0
+        else
+            s00 = 1.0_rp
+        end if
+
+        if (present(t0)) then
+            t00 = t0
+        else
+            t00 = 1.0_rp
+        end if
+
+        if (present(r0)) then
+            r00 = r0
+        else
+            r00 = 1.0_rp
+        end if
+
+        f = (1.0_rp, 0.0_rp)
+        f = f * lho_basis_fn(ns, xs, s00)
+        f = f * lho_basis_fn(nt, xt, t00)
+        f = f * lho2d_basis_fn(nb, lb, r, phi, r00)
+
+        vib_basis_fn_x_repr = f
+
+    end function vib_basis_fn_x_repr
+
+
+    complex(rp) function vib_fn_expansion_x_repr(coefs, xs, xt, r, phi, &
+            & s0, t0, r0)
+        complex(rp), intent(in) :: coefs(0:,0:,0:,-lb_max:)
+        real(rp), intent(in) :: xs, xt, r, phi
+        real(rp), optional, intent(in) :: s0, t0, r0
+        complex(rp) :: f, c
+        real(rp) :: s00, t00, r00
+        integer :: is, it, ib, lb, j
+
+        if (present(s0)) then
+            s00 = s0
+        else
+            s00 = 1.0_rp
+        end if
+
+        if (present(t0)) then
+            t00 = t0
+        else
+            t00 = 1.0_rp
+        end if
+
+        if (present(r0)) then
+            r00 = r0
+        else
+            r00 = 1.0_rp
+        end if
+       
+        f = (0.0_rp, 0.0_rp)
+        do ib = 0, nb_size - 1
+            j = lval(ib)
+            do lb = -j, j, 2
+                do it = 0, nt_size - 1
+                    do is = 0, ns_size - 1
+                        !print *, is, it, ib, lb!, coefs(is, it, ib, lb)
+                        c = coefs(is, it, ib, lb)
+                        f = f + c * vib_basis_fn_x_repr(is, it, ib, lb, xs, &
+                            & xt, r, phi, s00, t00, r00)
+                    end do
+                end do
+            end do
+        end do
+
+        vib_fn_expansion_x_repr = f
+
+    end function vib_fn_expansion_x_repr
+
+
+end module basis

@@ -24,7 +24,7 @@ module test_general
 
     end subroutine test_factorial
 
-
+    
     subroutine test_integrate_trap_real(test)
         class(unit_test_type), intent(inout) :: test
         real(rp), allocatable :: f(:)
