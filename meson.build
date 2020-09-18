@@ -61,11 +61,11 @@ main = [join_paths(src_dir, 'main.f90')]
 # fortran modules
 fsrcs = [
         'basis.f90',
-        'lho.f90',
-        'coord_operators.f90',
         'envir.f90',
         'general.f90',
-        'operators.f90',
+        'lho.f90',
+        'lho_operators.f90',
+        'psi_operators.f90',
         ]
 
 modules = []
@@ -76,10 +76,10 @@ endforeach
 # names of fortran test modules without .f90
 test_modules = [
         'test_basis',
-        'test_coord_operators',
         'test_general',
         'test_lho',
-        'test_operators',
+        'test_lho_operators',
+        'test_psi_operators',
         ]
 
 ## find cfgio library

@@ -1,8 +1,12 @@
-module operators
+module psi_operators
+
+    ! =========================================================================
+    ! Basis
+    ! =========================================================================
 
     use envir
     use basis
-    use coord_operators
+    use lho_operators
 
     implicit none
 
@@ -110,4 +114,4 @@ module operators
     end subroutine spoly_on_psi
 
 
-end module operators
+end module psi_operators

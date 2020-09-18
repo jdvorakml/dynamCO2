@@ -1,8 +1,8 @@
-module test_coord_operators
+module test_lho_operators
 
     use envir
     use lho
-    use coord_operators
+    use lho_operators
     use zofu
     implicit none
 
@@ -394,4 +394,4 @@ module test_coord_operators
 
     end subroutine test_operator_rho2_cmplx
  
-end module test_coord_operators
+end module test_lho_operators

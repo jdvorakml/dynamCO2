@@ -1,9 +1,9 @@
-module test_operators
+module test_psi_operators
 
     use envir
     use basis
     use general
-    use operators
+    use psi_operators
     use zofu
     implicit none
 
@@ -123,4 +123,4 @@ module test_operators
     end subroutine test_spoly_on_psi
 
 
-end module test_operators
+end module test_psi_operators
