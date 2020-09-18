@@ -26,14 +26,12 @@ module basis
     contains
 
     ! set basis size
-    subroutine init_basis_size(nd, ns, nt, nb, lb)
-        integer, intent(in) :: nd, ns, nt, nb, lb
+    subroutine init_basis_size(ns, nt, nb)
+        integer, intent(in) :: ns, nt, nb
 
-        Nd_size = nd
         Ns_size = ns
         Nt_size = nt
         Nb_size = nb
-        Lb_max = lb
 
         print '(A)', repeat('=', 80)
         print '(A)', 'Setting basis size...'

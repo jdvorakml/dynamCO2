@@ -157,6 +157,66 @@ module psi_operators
     end subroutine t_on_psi
 
 
+    subroutine t2_on_psi(d, psi, psi_out, t0)
+        integer, intent(in) :: d
+        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(out) :: psi_out(0:,0:,0:,-lb_max:,:)
+        real(rp), optional, intent(in) :: t0
+        complex(rp) :: pa(0:nt_size-1), pa2(0:nt_size-1)
+        real(rp) :: t00
+        integer :: is, ib, lb, j
+
+        psi_out = (0.0_rp, 0.0_rp)
+
+        if (present(t0)) then
+            t00 = t0
+        else
+            t00 = 1.0_rp
+        end if
+
+        do ib = 0, nb_size - 1
+            j = lval(ib)
+            do lb = -j, j, 2
+                do is = 0, ns_size - 1
+                    pa = psi(is,:,ib,lb,d)
+                    call operator_q2(pa, pa2, t00)
+                    psi_out(is,:,ib,lb,d) =  pa2(:)
+                end do
+            end do
+        end do
+
+    end subroutine t2_on_psi
+
+    
+    subroutine t4_on_psi(d, psi, psi_out, t0)
+        integer, intent(in) :: d
+        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(out) :: psi_out(0:,0:,0:,-lb_max:,:)
+        real(rp), optional, intent(in) :: t0
+        complex(rp) :: pa(0:nt_size-1), pa2(0:nt_size-1)
+        real(rp) :: t00, time
+        integer :: is, ib, lb, j
+
+        psi_out = (0.0_rp, 0.0_rp)
+
+        if (present(t0)) then
+            t00 = t0
+        else
+            t00 = 1.0_rp
+        end if
+
+        do ib = 0, nb_size - 1
+            j = lval(ib)
+            do lb = -j, j, 2
+                do is = 0, ns_size - 1
+                    pa = psi(is,:,ib,lb,d)
+                    call operator_q4(pa, pa2, t00)
+                    psi_out(is,:,ib,lb,d) =  pa2(:)
+                end do
+            end do
+        end do
+
+    end subroutine t4_on_psi
     ! #########################################################################
 
 end module psi_operators

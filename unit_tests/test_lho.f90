@@ -249,103 +249,11 @@ module test_lho
     end subroutine test_fn_expansion_in_lho_basis_cmplx
 
 
-    subroutine test_show_lho2d_basis_ordering(test)
+    subroutine test_fn_expansion_in_lho2d_basis(test)
         class(unit_test_type), intent(inout) :: test
-        integer :: nmax
-
-        nmax = 6
-        call show_lho2d_basis_ordering(nmax)
-        call test%assert(.true.)
-
-    end subroutine test_show_lho2d_basis_ordering
-
-
-    subroutine test_get_lho2d_basis_i_index(test)
-        class(unit_test_type), intent(inout) :: test
-        integer :: i, n, j
-
-        n = 0
-        j = 0
-        i = 0
-        call test%assert(i, get_lho2d_basis_i_index(n,j))
-        n = 3
-        j = 3
-        i = 9
-        call test%assert(i, get_lho2d_basis_i_index(n,j))
-        n = 5
-        j = -1
-        i = 17
-        call test%assert(i, get_lho2d_basis_i_index(n,j))
-
-    end subroutine test_get_lho2d_basis_i_index
-
-
-    subroutine test_get_lho2d_basis_nj_index(test)
-        class(unit_test_type), intent(inout) :: test
-        integer :: i, n, j
-
-        i = 0
-        call get_lho2d_basis_nj_indices(i, n, j)
-        call test%assert(0, n)
-        call test%assert(0, j)
-        i = 8
-        call get_lho2d_basis_nj_indices(i, n, j)
-        call test%assert(3, n)
-        call test%assert(1, j)
-        i = 15
-        call get_lho2d_basis_nj_indices(i, n, j)
-        call test%assert(5, n)
-        call test%assert(-5, j)
-        i = 21
-        call get_lho2d_basis_nj_indices(i, n, j)
-        call test%assert(6, n)
-        call test%assert(-6, j)
-        i = 27
-        call get_lho2d_basis_nj_indices(i, n, j)
-        call test%assert(6, n)
-        call test%assert(6, j)
-
-    end subroutine test_get_lho2d_basis_nj_index
-
-
-    subroutine test_fn_expansion_in_lho2d_basis_real(test)
-        class(unit_test_type), intent(inout) :: test
-        real(rp) :: tol, coefs(0:15), r, phi, r0
-        complex(rp) :: f, g
-        integer :: i
-
-        tol = 1e-10_rp
-        r = 3.682_rp
-        phi = 4.781_rp
-        r0 = 1.209_rp
-        f = (0.0_rp, 0.0_rp)
-        g = (0.0_rp, 0.0_rp)
-        coefs = 0.0_rp
-
-        i = get_lho2d_basis_i_index(0,0)
-        coefs(i) = 5.07_rp
-        g = g + coefs(i) * lho2d_basis_fn(0,0, r, phi, r0)
-        i = get_lho2d_basis_i_index(3,-3)
-        coefs(i) = -2.24_rp
-        g = g + coefs(i) * lho2d_basis_fn(3,-3, r, phi, r0)
-        i = get_lho2d_basis_i_index(4,2)
-        coefs(i) = -9.71_rp
-        g = g + coefs(i) * lho2d_basis_fn(4,2, r, phi, r0)
-
-        f = fn_expansion_in_lho2d_basis_real(coefs, r, phi, r0)
-
-        call test%assert(real(g), real(f), tol=tol)
-        call test%assert(aimag(g), aimag(f), tol=tol)
-
-    end subroutine test_fn_expansion_in_lho2d_basis_real
-
-
-    subroutine test_fn_expansion_in_lho2d_basis_cmplx(test)
-        class(unit_test_type), intent(inout) :: test
-        complex(rp) :: coefs(0:15)
+        complex(rp) :: coefs(0:15,-2:2)
         real(rp) :: tol, r, phi, r0
         complex(rp) :: f, g
-        integer :: i
 
         tol = 1e-10_rp
         r = 3.682_rp
@@ -354,23 +262,23 @@ module test_lho
         f = (0.0_rp, 0.0_rp)
         g = (0.0_rp, 0.0_rp)
         coefs = 0.0_rp
+        
+        coefs(0,0) = (1.35_rp, -5.36_rp)
+        coefs(1,-1) = (2.85_rp, 6.24_rp)
+        coefs(6,2) = (-0.79_rp, -2.71_rp)
+        g = g + coefs(0,0) * lho2d_basis_fn(0,0, r, phi, r0)
+        g = g + coefs(1,-1) * lho2d_basis_fn(1,-1, r, phi, r0)
+        g = g + coefs(6,2) * lho2d_basis_fn(6,2, r, phi, r0)
 
-        i = get_lho2d_basis_i_index(0,0)
-        coefs(i) = (5.07_rp, -7.648_rp)
-        g = g + coefs(i) * lho2d_basis_fn(0,0, r, phi, r0)
-        i = get_lho2d_basis_i_index(3,-3)
-        coefs(i) = (-2.24_rp, 6.358_rp)
-        g = g + coefs(i) * lho2d_basis_fn(3,-3, r, phi, r0)
-        i = get_lho2d_basis_i_index(4,2)
-        coefs(i) = (-9.71_rp, -0.796_rp)
-        g = g + coefs(i) * lho2d_basis_fn(4,2, r, phi, r0)
+        f = fn_expansion_in_lho2d_basis(coefs, r, phi, r0)
 
-        f = fn_expansion_in_lho2d_basis_cmplx(coefs, r, phi, r0)
+        !print *, g
+        !print *, f
 
         call test%assert(real(g), real(f), tol=tol)
         call test%assert(aimag(g), aimag(f), tol=tol)
 
-    end subroutine test_fn_expansion_in_lho2d_basis_cmplx
+    end subroutine test_fn_expansion_in_lho2d_basis
 
 
 end module test_lho

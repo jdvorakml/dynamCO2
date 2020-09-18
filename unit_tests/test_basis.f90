@@ -27,7 +27,7 @@ module test_basis
         complex(rp) :: c0, c1, c2, c3, c4, g, f
         real(rp) :: s0, t0, r0, tol, xs, xt, r, phi
 
-        call init_basis_size(3, 10, 4, 5, 2)
+        call init_basis_size(10, 4, 5)
         tol = 1e-8_rp
         xs = -1.26_rp
         xt = 0.68_rp
