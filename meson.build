@@ -92,7 +92,8 @@ mylib = shared_library(libname,
 #include_directories: incdir,
         install: true,
         install_dir: lib_dir,
-        )
+        fortran_args: extra_flags,
+       )
 
 # make executable
 executable(projectexe, 
@@ -151,7 +152,8 @@ foreach name : test_modules
             link_with: mylib,
             dependencies: [zofu],
             include_directories: zofu_inc,
-            )
+            fortran_args: extra_flags,
+           )
 
     test(exename, test_exe, timeout: 60)
 
