@@ -327,6 +327,103 @@ module lho_operators
         end if
 
     end subroutine operator_rho2
+
+    subroutine operator_rho4(phi, psi, r0)
+        complex(rp), intent(in) :: phi(0:,-lb_max:)
+        complex(rp), intent(out) :: psi(0:,-lb_max:)
+        real(rp), optional, intent(in) :: r0
+        complex(rp) :: pp
+        real(rp) :: fc, r2, r4, sqrt2
+        integer :: n, lb, i, l2
+
+        psi = (0.0_rp, 0.0_rp)
+
+        fc = 0.25_rp
+        n = size(phi,1)
+        sqrt2 = sqrt(2.0_rp)
+
+        psi(0,0) = 2.0_rp * phi(0,0) - 4.0_rp * phi(2,0) + 2.0_rp * phi(4,0)
+        do lb = -1, 1, 2
+            psi(1,lb) = 6.0_rp * phi(1,lb) - 6.0_rp * sqrt2 * phi(3,lb) &
+                & + sqrt(12.0_rp) * phi(5,lb)
+        end do
+
+        do lb = -2, 2, 2
+            l2 = lb * lb
+            psi(2,lb) = 0.5_rp * (28-l2) * phi(2,lb) &
+                & - 4.0_rp * sqrt(16.0_rp-l2) * phi(4,lb) &
+                & + fc * sqrt(16.0_rp-l2) * sqrt(36.0_rp-l2) * phi(6,lb)
+        end do
+        psi(2,0) = psi(2,0) - 4.0_rp * phi(0,0)
+
+        do lb = -1, 1, 2
+            psi(3,lb) = 24.0_rp * phi(3,lb) - 6.0_rp * sqrt2 * phi(1,lb) &
+                & - 10.0_rp * sqrt(6.0_rp) * phi(5,lb) &
+                & + 2.0_rp * sqrt(18.0_rp) * phi(7,lb)
+        end do
+
+        do lb = -2, 2
+            l2 = lb * lb
+            do i = 4 + mod(abs(lb),2), n - 5, 2
+                pp = 2.0_rp * (3.0_rp*i*i+6*i+4-l2) * phi(i,lb) &
+                    & - 4.0_rp*i*sqrt(1.0_rp*(i*i-l2)) * phi(i-2,lb) &
+                    & -4.0_rp*(i+2)*sqrt(1.0_rp*((i+2)*(i+2)-l2))*phi(i+2,lb) &
+                    & + sqrt(1.0_rp*(i*i-l2)*((i-2)*(i-2)-l2)) * phi(i-4,lb) &
+                    & + sqrt(1.0_rp*((i+2)*(i+2)-l2)*((i+4)*(i+4)-l2)) * phi(i+4,lb)
+                psi(i,lb) = fc * pp
+            end do
+        end do
+
+        ! (n-4,l)
+        i = lval(n-4)
+        do lb = -i, i, 2
+            l2 = lb * lb
+            pp = 2.0_rp * (3.0_rp*(n-4)*(n-4)+6*(n-4)+4-l2) * phi(n-4,lb) &
+                & -4.0_rp * (n-4)*sqrt(1.0_rp*((n-4)*(n-4)-l2)) * phi(n-6,lb) &
+                & + sqrt(1.0_rp*((n-4)*(n-4)-l2)*((n-6)*(n-6)-l2))*phi(n-8,lb)&
+                & -4.0_rp * (n-2) * sqrt(1.0_rp*((n-2)*(n-2)-l2)) * phi(n-2,lb)
+            psi(n-3,lb) = fc * pp
+        end do
+
+
+        ! (n-3,l)
+        i = lval(n-3)
+        do lb = -i, i, 2
+            l2 = lb * lb
+            pp = 2.0_rp * (3.0_rp*(n-3)*(n-3)+6*(n-3)+4-l2) * phi(n-3,lb) &
+                & -4.0_rp * (n-3)*sqrt(1.0_rp*((n-3)*(n-3)-l2)) * phi(n-5,lb) &
+                & + sqrt(1.0_rp*((n-3)*(n-3)-l2)*((n-5)*(n-5)-l2))*phi(n-7,lb)&
+                & -4.0_rp * (n-1) * sqrt(1.0_rp*((n-1)*(n-1)-l2)) * phi(n-1,lb)
+            psi(n-3,lb) = fc * pp
+        end do
+
+        ! (n-2,l)
+        i = lval(n-2)
+        do lb = -i, i, 2
+            l2 = lb * lb
+            pp = 2.0_rp * (3.0_rp*(n-2)*(n-2)+6*(n-2)+4-l2) * phi(n-2,lb) &
+                & -4.0_rp * (n-2)*sqrt(1.0_rp*((n-2)*(n-2)-l2)) * phi(n-4,lb) &
+                & + sqrt(1.0_rp*((n-2)*(n-2)-l2)*((n-4)*(n-4)-l2)) *phi(n-6,lb)
+            psi(n-2,lb) = fc * pp
+        end do
+
+        ! (n-1,l)
+        i = lval(n-1)
+        do lb = -i, i, 2
+            l2 = lb * lb
+            pp = 2.0_rp * (3.0_rp*(n-1)*(n-1)+6*(n-1)+4-l2) * phi(n-1,lb) &
+                & -4.0_rp * (n-1)*sqrt(1.0_rp*((n-1)*(n-1)-l2)) * phi(n-3,lb) &
+                & + sqrt(1.0_rp*((n-1)*(n-1)-l2)*((n-3)*(n-3)-l2)) *phi(n-5,lb)
+            psi(n-1,lb) = fc * pp
+        end do
+
+        if (present(r0)) then
+            r2 = r0 * r0
+            r4 = r2 * r2
+            psi = r4 * psi
+        end if
+
+    end subroutine operator_rho4
     ! #########################################################################
 
 end module lho_operators
