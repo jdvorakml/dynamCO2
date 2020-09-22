@@ -167,7 +167,7 @@ module lho_operators
     ! #########################################################################
 
     ! -------------------------------------------------------------------------
-    ! 2D LHO operators - Q+, Q-, rho^2, rho^4
+    ! 2D LHO operators - Q+, Q-, Q+^2, Q-^2, rho^2, rho^4
     ! -------------------------------------------------------------------------
    
     ! auxiliary signum functions 
@@ -218,7 +218,7 @@ module lho_operators
         ! (nmax,lb)
         ! nmax = n - 1
         ! nmax even do l = 0, 2
-        ! nmax odd do l = -1, 0, 1
+        ! nmax odd do l = -1, 1
         i = lval(n-1)
         do lb = -mod(n-1,2), i, 2
             pp = sgn_pg(lb) * sqrt(1.0_rp*(n-1+lb)) * phi(n-2,lb-1)
@@ -258,7 +258,7 @@ module lho_operators
         ! (nmax,lb)
         ! nmax = n - 1
         ! nmax even do l = -2, 0
-        ! nmax odd do l = -1, 0, 1
+        ! nmax odd do l = -1, 1
         i = lval(n-1)
         do lb = -i, mod(n-1,2), 2
             pp = -sgn_pge(lb) * sqrt(1.0_rp*(n-1-lb)) * phi(n-2,lb+1)
@@ -276,6 +276,144 @@ module lho_operators
         if (present(r0)) psi = r0 * psi
 
     end subroutine operator_Qm
+
+
+    subroutine operator_Qp2(phi, psi, r0)
+        complex(rp), intent(in) :: phi(0:,-lb_max:)
+        complex(rp), intent(out) :: psi(0:,-lb_max:)
+        real(rp), optional, intent(in) :: r0
+        complex(rp) :: pp
+        real(rp) :: fc, r2, sqrt2
+        integer :: n, lb, i
+
+        psi = (0.0_rp, 0.0_rp)
+        n = size(phi,1)
+        fc = 0.5_rp
+        sqrt2 = sqrt(2.0_rp)
+
+        ! possible values of l = -2, -1, 0, 1, 2
+        ! (0,0)
+        psi(0,0) = sqrt2 * phi(2,-2)
+        ! results for l=-1, -2 have to be zero, because
+        !  we constrain ourselves to |l|<=2, so for nonzero results
+        !  with l=-1 and -2 we need states with l=-3 and -4, respectively
+        ! (n,-2) - already zero
+        ! (n,-1) - already zero
+
+        ! (1,1)
+        psi(1,1) = -sqrt2 * phi(3,-1) + 2.0_rp * phi(1,-1)
+        ! (2,0)
+        psi(2,0) = sqrt(6.0_rp) * phi(4,-2) - 2.0_rp * sqrt2 * phi(2,-2)
+        ! (2,2)
+        pp = phi(4,0) - 2.0_rp * phi(2,0) + phi(0,0)
+        psi(2,2) = sqrt2 * pp
+
+        ! (nmax-1,lb)
+        ! nmax - 1 = n - 2
+        ! nmax - 1 even do l = 0, 2
+        ! nmax - 1 odd do l = 1
+        i = lval(n-2)
+        do lb = mod(n-2,2), i, 2
+            pp = -2.0_rp * sqrt(1.0_rp*(n-2+lb)*(n-2-lb+2)) * phi(n-2,lb-2) &
+                & + sqrt(1.0_rp*(n-2+lb)*(n-2+lb+2)) * phi(n-4,lb-2)
+            psi(n-2,lb) = sgn_pge(lb-2) * sgn_pge(lb-1) * fc * pp
+        end do
+
+        ! (nmax,lb)
+        ! nmax = n - 1
+        ! nmax even do l = 0, 2
+        ! nmax odd do l = 1
+        i = lval(n-1)
+        do lb = mod(n-1,2), i, 2
+            pp = -2.0_rp * sqrt(1.0_rp*(n-1+lb)*(n-1-lb+2)) * phi(n-1,lb-2) &
+                & + sqrt(1.0_rp*(n-1+lb)*(n-1+lb+2)) * phi(n-3,lb-2)
+            psi(n-1,lb) = sgn_pge(lb-2) * sgn_pge(lb-1) * fc * pp
+        end do
+
+        do i = 3, n - 3
+            do lb = mod(i,2), lval(i), 2
+                pp = sqrt(1.0_rp*(i-lb+2)*(i-lb+4)) * phi(i+2,lb-2) &
+                    & -2.0_rp * sqrt(1.0_rp*(i+lb)*(i-lb+2)) * phi(i,lb-2) &
+                    & + sqrt(1.0_rp*(i+lb)*(i+lb-2)) * phi(i-2,lb-2)
+                psi(i,lb) = fc * sgn_pge(lb-2) * sgn_pge(lb-1) * pp
+            end do
+        end do
+
+        if (present(r0)) then
+            r2 = r0 * r0
+            psi = r2 * psi
+        end if
+
+    end subroutine operator_Qp2
+
+
+    subroutine operator_Qm2(phi, psi, r0)
+        complex(rp), intent(in) :: phi(0:,-lb_max:)
+        complex(rp), intent(out) :: psi(0:,-lb_max:)
+        real(rp), optional, intent(in) :: r0
+        complex(rp) :: pp
+        real(rp) :: fc, r2, sqrt2
+        integer :: n, lb, i
+
+        psi = (0.0_rp, 0.0_rp)
+        n = size(phi,1)
+        fc = 0.5_rp
+        sqrt2 = sqrt(2.0_rp)
+
+        ! possible values of l = -2, -1, 0, 1, 2
+        ! (0,0)
+        psi(0,0) = sqrt2 * phi(2,2)
+        ! results for l=1, 2 have to be zero, because
+        !  we constrain ourselves to |l|<=2, so for nonzero results
+        !  with l=1 and 2 we need states with l=3 and 4, respectively
+        ! (n,2) - already zero
+        ! (n,1) - already zero
+
+        ! (1,-1)
+        psi(1,-1) = -sqrt2 * phi(3,1) + 2.0_rp * phi(1,1)
+        ! (2,0)
+        psi(2,0) = sqrt(6.0_rp) * phi(4,2) - 2.0_rp * sqrt2 * phi(2,2)
+        ! (2,-2)
+        pp = phi(4,0) - 2.0_rp * phi(2,0) + phi(0,0)
+        psi(2,-2) = sqrt2 * pp
+
+        ! (nmax-1,lb)
+        ! nmax = n - 2
+        ! nmax - 1 even do l = -2, 0
+        ! nmax -1 odd do l = -1
+        i = lval(n-2)
+        do lb = -i, 0, 2
+            pp = -2.0_rp * sqrt(1.0_rp*(n-2-lb)*(n-2+lb+2)) * phi(n-2,lb+2) &
+                & + sqrt(1.0_rp*(n-2-lb)*(n-2-lb-2)) * phi(n-4,lb+2)
+            psi(n-2,lb) = sgn_pg(lb+2) * sgn_pg(lb+1) * fc * pp
+        end do
+
+        ! (nmax,lb)
+        ! nmax = n - 1
+        ! nmax even do l = -2, 0
+        ! nmax odd do l = -1
+        i = lval(n-1)
+        do lb = -i, 0, 2
+            pp = -2.0_rp * sqrt(1.0_rp*(n-1-lb)*(n-1+lb+2)) * phi(n-1,lb+2) &
+                & + sqrt(1.0_rp*(n-1-lb)*(n-1-lb-2)) * phi(n-3,lb+2)
+            psi(n-1,lb) = sgn_pg(lb+2) * sgn_pg(lb+1) * fc * pp
+        end do
+
+        do i = 3, n - 3
+            do lb = -lval(i), 0, 2
+                pp = sqrt(1.0_rp*(i+lb+2)*(i+lb+4)) * phi(i+2,lb+2) &
+                    & -2.0_rp * sqrt(1.0_rp*(i-lb)*(i+lb+2)) * phi(i,lb+2) &
+                    & + sqrt(1.0_rp*(i-lb)*(i-lb-2)) * phi(i-2,lb+2)
+                psi(i,lb) = fc * sgn_pg(lb+2) * sgn_pg(lb+1) * pp
+            end do
+        end do
+
+        if (present(r0)) then
+            r2 = r0 * r0
+            psi = r2 * psi
+        end if
+
+    end subroutine operator_Qm2
 
 
     subroutine operator_rho2(phi, psi, r0)

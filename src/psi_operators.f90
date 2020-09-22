@@ -194,7 +194,7 @@ module psi_operators
         complex(rp), intent(out) :: psi_out(0:,0:,0:,-lb_max:,:)
         real(rp), optional, intent(in) :: t0
         complex(rp) :: pa(0:nt_size-1), pa2(0:nt_size-1)
-        real(rp) :: t00, time
+        real(rp) :: t00
         integer :: is, ib, lb, j
 
         psi_out = (0.0_rp, 0.0_rp)

@@ -306,6 +306,175 @@ module test_lho_operators
 
     end subroutine test_operator_Qm
 
+
+    subroutine test_operator_Qm2(test)
+        class(unit_test_type), intent(inout) :: test
+        complex(rp), allocatable :: coefs(:,:), qcoefs(:,:), q2coefs(:,:)
+        complex(rp) :: f, g, rm2, h
+        real(rp) :: r, phi, r0, tol
+        integer :: imax, n, j
+       
+        tol = 1.0e-6_rp
+        r = 1.369_rp
+        phi = 4.638_rp
+        r0 = 1.71_rp
+        rm2 = (r * exp(-imag_i * phi))**2
+        imax = 10
+        allocate(coefs(0:imax,-2:2), qcoefs(0:imax,-2:2))
+        coefs = (0.0_rp, 0.0_rp)
+        coefs(2,2) = (1.0_rp, 1.0_rp)
+        
+        g = rm2 * fn_expansion_in_lho2d_basis(coefs, r, phi, r0)
+        call operator_Qm2(coefs, qcoefs, r0=r0)
+        f = fn_expansion_in_lho2d_basis(qcoefs, r, phi, r0)
+
+        !do n = 0, 10
+        !    print '(*(F14.4))', real(coefs(n,:))
+        !end do
+
+        !print *,
+        !do n = 0, 10
+        !    print '(*(F14.4))', real(qcoefs(n,:))
+        !end do
+
+        !print *, g
+        !print *, f
+        call test%assert(real(g), real(f), tol=tol)
+        call test%assert(aimag(g), aimag(f), tol=tol)
+        deallocate(coefs, qcoefs)
+    
+        imax = 30
+        allocate(coefs(0:imax,-2:2), qcoefs(0:imax,-2:2))
+        allocate(q2coefs(0:imax,-2:2))
+        coefs = 0.0_rp
+        j = 2
+        do n = 0, imax, 2
+            coefs(n,j) = (0.172_rp,-0.367_rp) * (-1)**n * j * exp(-0.85_rp * n)
+        end do
+        j = 1
+        do n = 1, imax, 2
+            coefs(n,j) = (0.172_rp,-0.367_rp) * (-1)**n * j * exp(-0.7_rp * n)
+        end do
+        j = 0
+        do n = 0, imax, 2
+            coefs(n,j) = (0.198_rp, 0.212_rp) * (-1)**n * exp(-0.8_rp * n)
+        end do
+
+        g = rm2 * fn_expansion_in_lho2d_basis(coefs, r, phi, r0)
+        call operator_Qm2(coefs, q2coefs, r0=r0)
+        f = fn_expansion_in_lho2d_basis(q2coefs, r, phi, r0)
+
+        call operator_Qm(coefs, qcoefs, r0=r0)
+        call operator_Qm(qcoefs, q2coefs, r0=r0)
+        h = fn_expansion_in_lho2d_basis(q2coefs, r, phi, r0)
+
+
+        !do n = 0, 10
+        !    print '(*(F14.4))', real(coefs(n,:))
+        !end do
+
+        !print *,
+        !do n = 0, 10
+        !    print '(*(F14.4))', real(qcoefs(n,:))
+        !end do
+
+        print *, g
+        print *, f
+        print *, h
+
+        call test%assert(real(g), real(f), tol=tol)
+        call test%assert(real(g), real(h), tol=tol)
+        call test%assert(aimag(g), aimag(f), tol=tol)
+        call test%assert(aimag(g), aimag(h), tol=tol)
+        deallocate(coefs, qcoefs, q2coefs)
+
+    end subroutine test_operator_Qm2
+
+
+    subroutine test_operator_Qp2(test)
+        class(unit_test_type), intent(inout) :: test
+        complex(rp), allocatable :: coefs(:,:), qcoefs(:,:), q2coefs(:,:)
+        complex(rp) :: f, g, rp2, h
+        real(rp) :: r, phi, r0, tol
+        integer :: imax, n, j
+       
+        tol = 1.0e-6_rp
+        r = 1.369_rp
+        phi = 4.638_rp
+        r0 = 1.71_rp
+        rp2 = (r * exp(imag_i * phi))**2
+        imax = 10
+        allocate(coefs(0:imax,-2:2), qcoefs(0:imax,-2:2))
+        coefs = (0.0_rp, 0.0_rp)
+        coefs(2,0) = (1.0_rp, 1.0_rp)
+        
+        g = rp2 * fn_expansion_in_lho2d_basis(coefs, r, phi, r0)
+        call operator_Qp2(coefs, qcoefs, r0=r0)
+        f = fn_expansion_in_lho2d_basis(qcoefs, r, phi, r0)
+
+        !do n = 0, 10
+        !    print '(*(F14.4))', real(coefs(n,:))
+        !end do
+
+        !print *,
+        !do n = 0, 10
+        !    print '(*(F14.4))', real(qcoefs(n,:))
+        !end do
+
+        !print *, g
+        !print *, f
+        call test%assert(real(g), real(f), tol=tol)
+        call test%assert(aimag(g), aimag(f), tol=tol)
+        deallocate(coefs, qcoefs)
+    
+        imax = 30
+        allocate(coefs(0:imax,-2:2), qcoefs(0:imax,-2:2))
+        allocate(q2coefs(0:imax,-2:2))
+        coefs = 0.0_rp
+        j = -2
+        do n = 0, imax, 2
+            coefs(n,j) = (0.172_rp,-0.367_rp) * (-1)**n * j * exp(-0.85_rp * n)
+        end do
+        j = -1
+        do n = 1, imax, 2
+            coefs(n,j) = (0.172_rp,-0.367_rp) * (-1)**n * j * exp(-0.7_rp * n)
+        end do
+        j = 0
+        do n = 0, imax, 2
+            coefs(n,j) = (0.198_rp, 0.212_rp) * (-1)**n * exp(-0.8_rp * n)
+        end do
+
+        g = rp2 * fn_expansion_in_lho2d_basis(coefs, r, phi, r0)
+        call operator_Qp2(coefs, q2coefs, r0=r0)
+        f = fn_expansion_in_lho2d_basis(q2coefs, r, phi, r0)
+
+        call operator_Qp(coefs, qcoefs, r0=r0)
+        call operator_Qp(qcoefs, q2coefs, r0=r0)
+        h = fn_expansion_in_lho2d_basis(q2coefs, r, phi, r0)
+
+
+        !do n = 0, 10
+        !    print '(*(F14.4))', real(coefs(n,:))
+        !end do
+
+        !print *,
+        !do n = 0, 10
+        !    print '(*(F14.4))', real(qcoefs(n,:))
+        !end do
+
+        !print *, g
+        !print *, f
+        !print *, h
+
+        call test%assert(real(g), real(f), tol=tol)
+        call test%assert(real(g), real(h), tol=tol)
+        call test%assert(aimag(g), aimag(f), tol=tol)
+        call test%assert(aimag(g), aimag(h), tol=tol)
+        deallocate(coefs, qcoefs, q2coefs)
+
+    end subroutine test_operator_Qp2
+
+
     subroutine test_operator_rho2(test)
         class(unit_test_type), intent(inout) :: test
         complex(rp), allocatable :: coefs(:,:), qcoefs(:,:), q2coefs(:,:)
