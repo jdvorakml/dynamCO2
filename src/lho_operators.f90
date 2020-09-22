@@ -9,25 +9,17 @@ module lho_operators
     use lho
     implicit none
 
-!    interface operator_Qp
-!        module procedure operator_Qp_real, operator_Qp_cmplx
-!    end interface operator_Qp
-!
-!    interface operator_Qm
-!        module procedure operator_Qm_real, operator_Qm_cmplx
-!    end interface operator_Qm
-!
-!    interface operator_rho2
-!        module procedure operator_rho2_real, operator_rho2_cmplx
-!    end interface operator_rho2
-
     contains
 
     ! -------------------------------------------------------------------------
     ! LHO operators - q, q^2, q^4
     ! -------------------------------------------------------------------------
-    ! operator of coordinate q acting on vector of coefficients of expansion
-    !  into the LHO basis
+    ! subroutines below return the vector of expansion coefficients psi(:) 
+    ! which is the result of acting of operator O on initial vector phi(:)
+    ! |phi> = \sum_n phi(n) |n>, |psi> = O|phi>
+    ! psi(n) = <n|psi> = <n|O|phi> = \sum_m <n|O|m> phi(m)
+
+    ! coordinate operator q
     ! if x0 is given, then acting by operator x = x0 * q (x in bohrs)
     subroutine operator_q(phi, psi, x0)
         complex(rp), intent(in) :: phi(0:)
@@ -57,8 +49,7 @@ module lho_operators
 
     end subroutine operator_q
 
-    ! operator of coordinate q^2 acting on vector of coefficients of expansion
-    !  into the LHO basis
+    ! coordinate operator q^2
     ! if x0 is given, then acting by operator x^2 = (x0 * q)^2 (x in bohrs)
     subroutine operator_q2(phi, psi, x0)
         complex(rp), intent(in) :: phi(0:)
@@ -99,8 +90,7 @@ module lho_operators
 
     end subroutine operator_q2
 
-    ! operator of coordinate q^4 acting on vector of coefficients of expansion
-    !  into the LHO basis
+    ! coordinate operator q^4
     ! if x0 is given, then acting by operator x^4 = (x0 * q)^4 (x in bohrs)
     subroutine operator_q4(phi, psi, x0)
         complex(rp), intent(in) :: phi(0:)
@@ -169,7 +159,14 @@ module lho_operators
     ! -------------------------------------------------------------------------
     ! 2D LHO operators - Q+, Q-, Q+^2, Q-^2, rho^2, rho^4
     ! -------------------------------------------------------------------------
-   
+    ! subroutines below return the vector of expansion coefficients psi(:,:) 
+    ! which is the result of acting of operator O on initial vector phi(:,:)
+    ! 
+    ! |phi> = \sum_n\sum_l phi(n,l) |n,l>, values of l are restricted to 
+    !  be abs(l) <= 2, i.e. for n even, l = -2, 0, 2, for n odd, l = -1, 1
+    ! |psi> = O|phi>
+    ! psi(n,l) = <n,l|psi> = <n,l|O|phi> = \sum_m\sum_k <n,l|O|m,k> phi(m,k)
+
     ! auxiliary signum functions 
     ! return (-1) for j > 0
     ! return (+1) for j <= 0
@@ -197,7 +194,9 @@ module lho_operators
 
     end function sgn_pge
 
-
+    ! coordinate operator Q+ = rho * exp(i*theta)
+    ! if r0 is given, then acting by operator r+ = r0 * Q+
+    !  (r+ in bohrs)
     subroutine operator_Qp(phi, psi, r0)
         complex(rp), intent(in) :: phi(0:,-lb_max:)
         complex(rp), intent(out) :: psi(0:,-lb_max:)
@@ -213,6 +212,7 @@ module lho_operators
         ! possible values of l = -2, -1, 0, 1, 2
         ! (0,0)
         psi(0,0) = phi(1,-1)
+
         ! (n,-2) - already zero
      
         ! (nmax,lb)
@@ -237,7 +237,9 @@ module lho_operators
 
     end subroutine operator_Qp
 
-
+    ! coordinate operator Q- = rho * exp(-i*theta)
+    ! if r0 is given, then acting by operator r- = r0 * Q-
+    !  (r- in bohrs)
     subroutine operator_Qm(phi, psi, r0)
         complex(rp), intent(in) :: phi(0:,-lb_max:)
         complex(rp), intent(out) :: psi(0:,-lb_max:)
@@ -253,6 +255,7 @@ module lho_operators
         ! possible values of l = -2, -1, 0, 1, 2
         ! (0,0)
         psi(0,0) = phi(1,1)
+        ! (n,2) can be non zero only if there are states with l=3
         ! (n,2) - already zero
      
         ! (nmax,lb)
@@ -277,7 +280,9 @@ module lho_operators
 
     end subroutine operator_Qm
 
-
+    ! coordinate operator Q+^2 = rho^2 * exp(2*i*theta)
+    ! if r0 is given, then acting by operator r+^2 = (r0 * Q+)^2
+    !  (r+ in bohrs)
     subroutine operator_Qp2(phi, psi, r0)
         complex(rp), intent(in) :: phi(0:,-lb_max:)
         complex(rp), intent(out) :: psi(0:,-lb_max:)
@@ -346,7 +351,9 @@ module lho_operators
 
     end subroutine operator_Qp2
 
-
+    ! coordinate operator Q-^2 = rho^2 * exp(-2*i*theta)
+    ! if r0 is given, then acting by operator r-^2 = (r0 * Q-)^2
+    !  (r- in bohrs)
     subroutine operator_Qm2(phi, psi, r0)
         complex(rp), intent(in) :: phi(0:,-lb_max:)
         complex(rp), intent(out) :: psi(0:,-lb_max:)
@@ -415,7 +422,9 @@ module lho_operators
 
     end subroutine operator_Qm2
 
-
+    ! coordinate operator rho^2 = Q+Q- = Q-Q+
+    ! if r0 is given, then acting by operator r^2 = r0^2 * rho^2
+    !  (r in bohrs)
     subroutine operator_rho2(phi, psi, r0)
         complex(rp), intent(in) :: phi(0:,-lb_max:)
         complex(rp), intent(out) :: psi(0:,-lb_max:)
@@ -429,8 +438,10 @@ module lho_operators
         fc = 0.5_rp
         n = size(phi,1)
 
+        ! (0,0)
         psi(0,0) = phi(0,0) - phi(2,0)
         sqrt2 = sqrt(2.0_rp)
+        ! (1,l)
         psi(1,-1) = 2.0_rp * phi(1,-1) - sqrt2 * phi(3,-1)
         psi(1,1) = 2.0_rp * phi(1,1) - sqrt2 * phi(3,1)
 
@@ -466,6 +477,9 @@ module lho_operators
 
     end subroutine operator_rho2
 
+    ! coordinate operator rho^4 = (Q+Q-)^2 = (Q-Q+)^2
+    ! if r0 is given, then acting by operator r^4 = r0^4 * rho^4
+    !  (r in bohrs)
     subroutine operator_rho4(phi, psi, r0)
         complex(rp), intent(in) :: phi(0:,-lb_max:)
         complex(rp), intent(out) :: psi(0:,-lb_max:)
@@ -480,12 +494,14 @@ module lho_operators
         n = size(phi,1)
         sqrt2 = sqrt(2.0_rp)
 
+        ! (0,0)
         psi(0,0) = 2.0_rp * phi(0,0) - 4.0_rp * phi(2,0) + 2.0_rp * phi(4,0)
+        ! (1,l)
         do lb = -1, 1, 2
             psi(1,lb) = 6.0_rp * phi(1,lb) - 6.0_rp * sqrt2 * phi(3,lb) &
                 & + sqrt(12.0_rp) * phi(5,lb)
         end do
-
+        ! (2,l)
         do lb = -2, 2, 2
             l2 = lb * lb
             psi(2,lb) = 0.5_rp * (28-l2) * phi(2,lb) &
@@ -494,6 +510,7 @@ module lho_operators
         end do
         psi(2,0) = psi(2,0) - 4.0_rp * phi(0,0)
 
+        ! (3,l)
         do lb = -1, 1, 2
             psi(3,lb) = 24.0_rp * phi(3,lb) - 6.0_rp * sqrt2 * phi(1,lb) &
                 & - 10.0_rp * sqrt(6.0_rp) * phi(5,lb) &
