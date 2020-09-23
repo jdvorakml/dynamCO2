@@ -151,7 +151,8 @@ module model
         pars%vpp0 = TVdeTerm([0.1026518421_rp, 0.0118940276_rp, &
             & 0.0005783947_rp], alpp, 2.9575358336_rp, 'vpp0')
         ! vpp2b = 0.5 * (vpp2bA + vpp2bB)
-        pars%vpp2b = TVdeTerm2(aA, alpp, bA, aB, alpp, bB, 'vpp2b')
+        pars%vpp2b = TVdeTerm2(0.5_rp * aA, alpp, bA, 0.5_rp * aB, alpp, bB, &
+            & 'vpp2b')
         pars%vpp2u = TVdeTerm([0.0016150696_rp, 3.22618e-05_rp, -8.639e-07_rp], &
             & alpp, 3.38146532_rp, 'vpp2u')
         pars%vss0 = TVdeTerm([0.1009982139_rp, -0.0378807471_rp, 0.0031372557_rp], &
@@ -165,7 +166,8 @@ module model
         pars%wps = TVdeTerm([-0.0001172378_rp, -4.7692e-05_rp, 7.7191e-06_rp], &
             & alps, 1.8082484513_rp, 'wps')
         ! wpp = 0.5 * (vpp2bA - vpp2bB)
-        pars%wpp = TVdeTerm2(aA, alpp, bA, -1.0_rp * aB, alpp, bB, 'wpp')
+        pars%wpp = TVdeTerm2(0.5_rp * aA, alpp, bA, -0.5_rp * aB, alpp, bB, &
+            'wpp')
         pars%vpz = TVdeTerm([-0.0081804927_rp, 0.0020629696_rp, 0.0001371406_rp], &
             & alpp, 20.7909476508_rp, 'vpz')
         pars%vsp = TVdeTerm([0.0859551149_rp, -0.0083547582_rp, -0.0003805445_rp, &

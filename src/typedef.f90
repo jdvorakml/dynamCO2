@@ -48,6 +48,7 @@ module typedef
         ! evaluate coupling at given energy and coordinate x, i.e.
         ! return a(x) * (b*E)^alp * exp(-b*E)
         procedure, pass :: eval => eval_vde
+        procedure, pass :: eval_epart  => eval_vde_epart
         ! print values of parameters
         procedure, pass :: print => print_TVdeTerm
         final :: destructor_TVdeTerm
@@ -75,6 +76,8 @@ module typedef
         ! evaluate coupling at given energy and coordinate x, i.e.
         ! return a1(x)*(b1*E)^alp1*exp(-b2*E) + a2(x)*(b2*E)^alp2 * exp(-b2*E)
         procedure, pass :: eval => eval_vde2
+        procedure, pass :: eval_epart1 => eval_vde2_epart1
+        procedure, pass :: eval_epart2 => eval_vde2_epart2
         ! print values of parameters
         procedure, pass :: print => print_TVdeTerm2
         final :: destructor_TVdeTerm2
@@ -234,6 +237,22 @@ module typedef
 
     end function eval_vde
 
+    ! evaluate energetic part of continuum coupling at energy and point x
+    ! part, i.e. return (b*E)^alp * exp(-b*E)
+    real(rp) function eval_vde_epart(self, energy)
+        class(TVdeTerm), intent(in) :: self
+        real(rp), intent(in) :: energy
+        real(rp) :: be
+
+        if (energy < 0.0_rp) then
+            eval_vde_epart = 0.0_rp
+        else
+            be = self%b * energy
+            eval_vde_epart = be**self%alp * exp(-be)
+        end if
+
+    end function eval_vde_epart
+
 
     subroutine print_TVdeTerm(self)
         class(TVdeTerm), intent(in) :: self
@@ -316,6 +335,38 @@ module typedef
         end if
 
     end function eval_vde2
+
+    ! evaluate energetic part 1 of continuum coupling at energy and point x
+    ! part, i.e. return (b1*E)^alp1 * exp(-b1*E)
+    real(rp) function eval_vde2_epart1(self, energy)
+        class(TVdeTerm2), intent(in) :: self
+        real(rp), intent(in) :: energy
+        real(rp) :: be
+
+        if (energy < 0.0_rp) then
+            eval_vde2_epart1 = 0.0_rp
+        else
+            be = self%b1 * energy
+            eval_vde2_epart1 = be**self%alp1 * exp(-be)
+        end if
+
+    end function eval_vde2_epart1
+
+    ! evaluate energetic part 2 of continuum coupling at energy and point x
+    ! part, i.e. return (b2*E)^alp2 * exp(-b2*E)
+    real(rp) function eval_vde2_epart2(self, energy)
+        class(TVdeTerm2), intent(in) :: self
+        real(rp), intent(in) :: energy
+        real(rp) :: be
+
+        if (energy < 0.0_rp) then
+            eval_vde2_epart2 = 0.0_rp
+        else
+            be = self%b2 * energy
+            eval_vde2_epart2 = be**self%alp2 * exp(-be)
+        end if
+
+    end function eval_vde2_epart2
 
 
     subroutine print_TVdeTerm2(self)

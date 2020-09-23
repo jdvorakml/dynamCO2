@@ -68,6 +68,8 @@ fsrcs = [
         'model.f90',
         'psi_operators.f90',
         'typedef.f90',
+        'vde.f90',
+        'vde_x_repr.f90',
         ]
 
 modules = []
@@ -82,6 +84,7 @@ test_modules = [
         'test_lho',
         'test_lho_operators',
         'test_psi_operators',
+        'test_vde',
         ]
 
 ## find cfgio library
