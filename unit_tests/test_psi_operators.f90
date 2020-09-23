@@ -83,7 +83,7 @@ module test_psi_operators
 
     subroutine teardown()
 
-        deallocate(psi, psi2)
+        deallocate(psi, psi2, psi3, psi_p, psi_m)
 
     end subroutine teardown
 

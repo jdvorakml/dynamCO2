@@ -6,7 +6,6 @@ module lho_operators
 
     use envir
     use basis
-    use lho
     implicit none
 
     contains
