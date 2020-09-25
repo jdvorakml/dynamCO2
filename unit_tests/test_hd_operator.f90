@@ -1,0 +1,114 @@
+module test_hd_operator
+
+    use envir
+    use general
+    use basis
+    use model
+    use hd_operator
+    use hd_operator_x_repr
+    use zofu
+    implicit none
+
+    complex(rp), allocatable, private :: psi(:,:,:,:,:), psi_in(:,:,:,:,:)
+
+    contains
+
+    subroutine setup()
+        integer :: ns, nt, nb, is, it, ib, lb, j, d, pp
+
+        ns = 30
+        nt = 20
+        nb = 60
+        call init_basis_size(ns,nt,nb)
+
+        allocate(psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
+        allocate(psi_in(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
+        psi = (0.0_rp, 0.0_rp)
+        psi_in = (0.0_rp, 0.0_rp)
+
+        do d = 1, 3
+            do ib = 0, nb_size - 1
+                j = lval(ib)
+                do lb = 0, 0, 2
+                    do it = 0, nt_size - 1
+                        do is = 0, ns_size - 1
+                            pp = is+it+ib+lb+d
+                            psi_in(is,it,ib,lb,d) = (-1)*pp &
+                                & * (0.175_rp, -0.23_rp) * exp(-3.5_rp * pp)
+                        end do
+                    end do
+                end do
+            end do
+        end do
+
+    end subroutine setup
+
+
+    subroutine teardown()
+
+        deallocate(psi, psi_in)
+
+    end subroutine teardown
+
+
+    subroutine test_hd_epi(test)
+        class(unit_test_type), intent(inout) :: test
+        type(THdParams) :: params
+        complex(rp) :: g, f
+        real(rp) :: s, t, rho, phi, tol
+        integer :: d
+
+        tol = 1.0e-10_rp
+        s = 0.93_rp
+        t = 1.32_rp
+        rho = 1.71_rp
+        phi = -2.16_rp
+
+        call init_hd_params(params)
+
+        do d = 1, 3, 2
+            g = hd_epi_x_repr(d, psi_in, s, t, rho, phi, params)
+            call hd_epi(d, psi_in, psi, params)
+            f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
+
+            !print *, g
+            !print *, f
+
+            call test%assert(real(g), real(f), tol=tol)
+            call test%assert(aimag(g), aimag(f), tol=tol)
+        end do
+ 
+    end subroutine test_hd_epi
+
+
+    subroutine test_hd_esigma(test)
+        class(unit_test_type), intent(inout) :: test
+        type(THdParams) :: params
+        complex(rp) :: g, f
+        real(rp) :: s, t, rho, phi, tol
+        integer :: d
+
+        d = 2
+        tol = 1.0e-10_rp
+        s = 0.93_rp
+        t = 1.32_rp
+        rho = 1.71_rp
+        phi = -2.16_rp
+
+        call init_hd_params(params)
+
+        g = hd_esigma_x_repr(psi_in, s, t, rho, phi, params)
+        call hd_esigma(psi_in, psi, params)
+        f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
+
+        print *, g
+        print *, f
+
+        call test%assert(real(g), real(f), tol=tol)
+        call test%assert(aimag(g), aimag(f), tol=tol)
+ 
+    end subroutine test_hd_esigma
+
+
+
+end module test_hd_operator

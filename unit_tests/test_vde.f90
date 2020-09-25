@@ -31,7 +31,7 @@ module test_vde
 
     subroutine teardown()
 
-        deallocate(psi)
+        deallocate(psi, psi_in)
 
     end subroutine teardown
 
@@ -67,7 +67,7 @@ module test_vde
         call test%assert(aimag(g), aimag(f), tol=tol)
  
     end subroutine test_vde_pp
-!
+
    
     subroutine test_vde_ps(test)
         class(unit_test_type), intent(inout) :: test

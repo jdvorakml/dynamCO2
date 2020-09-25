@@ -63,6 +63,8 @@ fsrcs = [
         'basis.f90',
         'envir.f90',
         'general.f90',
+        'hd_operator.f90',
+        'hd_operator_x_repr.f90',
         'lho.f90',
         'lho_operators.f90',
         'model.f90',
@@ -81,6 +83,7 @@ endforeach
 test_modules = [
         'test_basis',
         'test_general',
+        'test_hd_operator',
         'test_lho',
         'test_lho_operators',
         'test_psi_operators',
