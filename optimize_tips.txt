@@ -1,0 +1,4 @@
+Ideas for optimization:
+
+- vde operators - auxiliary array pp, pp2 - make them module variables
+    - now allocation in each subroutine
