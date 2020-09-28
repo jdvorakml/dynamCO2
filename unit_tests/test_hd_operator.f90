@@ -66,9 +66,9 @@ module test_hd_operator
 
         call init_hd_params(params)
 
-        do d = 1, 3, 2
-            g = hd_epi_x_repr(d, psi_in, s, t, rho, phi, params)
-            call hd_epi(d, psi_in, psi, params)
+        do d = 1, 2, 3
+            g = hd_epi_x_repr(psi_in(:,:,:,:,d), s, t, rho, phi, params)
+            call hd_epi(psi_in(:,:,:,:,d), psi(:,:,:,:,d), params)
             f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
             !print *, g
@@ -88,7 +88,6 @@ module test_hd_operator
         real(rp) :: s, t, rho, phi, tol
         integer :: d
 
-        d = 2
         tol = 1.0e-10_rp
         s = 0.93_rp
         t = 1.32_rp
@@ -97,18 +96,51 @@ module test_hd_operator
 
         call init_hd_params(params)
 
-        g = hd_esigma_x_repr(psi_in, s, t, rho, phi, params)
-        call hd_esigma(psi_in, psi, params)
-        f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
+        do d = 1, 3
+            g = hd_esigma_x_repr(psi_in(:,:,:,:,d), s, t, rho, phi, params)
+            call hd_esigma(psi_in(:,:,:,:,d), psi(:,:,:,:,d), params)
+            f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
-        print *, g
-        print *, f
+            !print *, g
+            !print *, f
 
-        call test%assert(real(g), real(f), tol=tol)
-        call test%assert(aimag(g), aimag(f), tol=tol)
+            call test%assert(real(g), real(f), tol=tol)
+            call test%assert(aimag(g), aimag(f), tol=tol)
+        end do
  
     end subroutine test_hd_esigma
 
 
+    subroutine test_hd(test)
+        class(unit_test_type), intent(inout) :: test
+        type(THdParams) :: params
+        complex(rp) :: g(3), f(3)
+        real(rp) :: s, t, rho, phi, tol
+        integer :: d
+
+        tol = 1.0e-10_rp
+        s = 0.93_rp
+        t = 1.32_rp
+        rho = 1.71_rp
+        phi = -2.16_rp
+
+        call init_hd_params(params)
+
+        call hd_x_repr(psi_in, s, t, rho, phi, g, params)
+
+        call hd(psi_in, psi, params)
+        do d = 1, 3
+            f(d) = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
+        end do
+
+        do d = 1, 3
+            !print *, g(d)
+            !print *, f(d)
+
+            call test%assert(real(g(d)), real(f(d)), tol=tol)
+            call test%assert(aimag(g(d)), aimag(f(d)), tol=tol)
+        end do
+
+    end subroutine test_hd
 
 end module test_hd_operator

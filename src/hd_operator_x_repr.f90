@@ -8,15 +8,14 @@ module hd_operator_x_repr
 
     contains
 
-    complex(rp) function hd_epi_x_repr(d, psi, s, t, rho, phi, params)
-        integer, intent(in) :: d
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
+    complex(rp) function hd_epi_x_repr(psi, s, t, rho, phi, params)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
         real(rp), intent(in) :: s, t, rho, phi
         type(THdParams), intent(in) :: params
         complex(rp) :: f
         real(rp) :: h
 
-        f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
+        f = vib_fn_expansion_x_repr(psi, s, t, rho, phi)
         h = params%Ep0%eval(s)
         h = h + params%Ep2b%eval(s) * rho**2
         h = h + params%Ep2u%eval(s) * t**2
@@ -28,15 +27,13 @@ module hd_operator_x_repr
 
 
     complex(rp) function hd_esigma_x_repr(psi, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
         real(rp), intent(in) :: s, t, rho, phi
         type(THdParams), intent(in) :: params
         complex(rp) :: f
         real(rp) :: h
-        integer :: d
 
-        d = 2
-        f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
+        f = vib_fn_expansion_x_repr(psi, s, t, rho, phi)
         h = params%Es0%eval(s)
         h = h + params%Es2b%eval(s) * rho**2
         h = h + params%Es2u%eval(s) * t**2
@@ -65,17 +62,17 @@ module hd_operator_x_repr
 
         h = params%g%eval(s) + params%kappa%eval(s) * rho**2
         ! Epi * psi_Pi+ + lbd*Q- * psi_Sigma + (g + kappa*rho^2)*Q-^2*psi_Pi-
-        f(1) = hd_epi_x_repr(1, psi, s, t, rho, pi, params)
-        f(1) = f(1) + params%lbd%eval(s) * g(2)
+        f(1) = hd_epi_x_repr(psi(:,:,:,:,1), s, t, rho, pi, params)
+        f(1) = f(1) + params%lbd%eval(s) * rho * exp(-imag_i * phi) * g(2)
         f(1) = f(1) + h * rho**2 * exp(-2.0_rp*imag_i*phi) * g(3)
         
         ! lbd*Q+ * psi_Pi+ + E_Sigma * psi_Sigma + lbd*Q- * psi_Pi-
-        f(2) = hd_esigma_x_repr(psi, s, t, rho, phi, params)
+        f(2) = hd_esigma_x_repr(psi(:,:,:,:,2), s, t, rho, phi, params)
         f(2) = f(2) + params%lbd%eval(s) * rho * exp(imag_i*phi) * g(1)
         f(2) = f(2) + params%lbd%eval(s) * rho * exp(-imag_i*phi) * g(3)
 
         ! (g + kappa*rho^2)*Q-^2*psi_Pi+ + lbd*Q+*psi_Sigma + E_Pi * psi_Pi-
-        f(3) = hd_epi_x_repr(3, psi, s, t, rho, phi, params)
+        f(3) = hd_epi_x_repr(psi(:,:,:,:,3), s, t, rho, phi, params)
         f(3) = f(3) + h * rho**2 * exp(2.0_rp*imag_i*phi) * g(1)
         f(3) = f(3) + params%lbd%eval(s) * rho * exp(imag_i*phi) * g(2)
 
