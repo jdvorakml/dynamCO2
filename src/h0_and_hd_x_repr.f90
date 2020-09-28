@@ -1,4 +1,4 @@
-module hd_operator_x_repr
+module h0_and_hd_x_repr
 
     use envir
     use basis
@@ -78,4 +78,4 @@ module hd_operator_x_repr
 
     end subroutine hd_x_repr
 
-end module hd_operator_x_repr
+end module h0_and_hd_x_repr

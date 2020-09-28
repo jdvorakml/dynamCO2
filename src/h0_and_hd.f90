@@ -1,4 +1,4 @@
-module hd_operator
+module h0_and_hd
 
     use envir
     use basis
@@ -137,4 +137,4 @@ module hd_operator
     end subroutine hd
 
 
-end module hd_operator
+end module h0_and_hd

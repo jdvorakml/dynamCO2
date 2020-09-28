@@ -1,11 +1,11 @@
-module test_hd_operator
+module test_h0_and_hd
 
     use envir
     use general
     use basis
     use model
-    use hd_operator
-    use hd_operator_x_repr
+    use h0_and_hd
+    use h0_and_hd_x_repr
     use zofu
     implicit none
 
@@ -143,4 +143,4 @@ module test_hd_operator
 
     end subroutine test_hd
 
-end module test_hd_operator
+end module test_h0_and_hd
