@@ -80,4 +80,29 @@ module hd_operator
     end subroutine hd_esigma
 
 
+  !  subroutine hd(psi_in, psi, params)
+  !      complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
+  !      complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+  !      type(THdParams), intent(in) :: params
+  !      complex(rp), allocatable :: pp(:,:,:,:,:), pp2(:,:,:,:,:), &
+  !          & pp3(:,:,:,:,:)
+  !      integer :: d
+
+  !      psi = (0.0_rp, 0.0_rp)
+  !      allocate(pp, mold=psi)
+  !      allocate(pp2, mold=psi)
+  !      allocate(pp3, mold=psi)
+
+  !      ! Epi * psi_Pi+ + lbd*Q- * psi_Sigma + (g + kappa*rho^2)*Q-^2*psi_Pi-
+  !      call hd_epi(1, psi_in, pp, params)
+  !      psi(:,:,:,:,1) = pp(:,:,:,:,1)
+
+  !      call Qm_on_psi(2, psi_in, pp)
+  !      call spoly_on_psi(d, 
+
+  !      deallocate(pp, pp2, pp3)
+
+  !  end subroutine hd
+
+
 end module hd_operator
