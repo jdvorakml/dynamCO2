@@ -108,7 +108,7 @@ module test_psi_operators
             g = xs * vib_fn_expansion_x_repr(psi(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
                 
-            call s_on_psi(d, psi, psi2, s0=s0)
+            call s_on_psi(psi(:,:,:,:,d), psi2(:,:,:,:,d), s0=s0)
             f = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
             
@@ -144,7 +144,7 @@ module test_psi_operators
             g = p * vib_fn_expansion_x_repr(psi(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
                 
-            call spoly_on_psi(d, psi, psi2, coefs, s0=s0)
+            call spoly_on_psi(psi(:,:,:,:,d), psi2(:,:,:,:,d), coefs, s0=s0)
             f = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
             
@@ -177,7 +177,7 @@ module test_psi_operators
             g = xt * vib_fn_expansion_x_repr(psi(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
                 
-            call t_on_psi(d, psi, psi2, t0=t0)
+            call t_on_psi(psi(:,:,:,:,d), psi2(:,:,:,:,d), t0=t0)
             f = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
             
@@ -210,7 +210,7 @@ module test_psi_operators
             g = xt**2 * vib_fn_expansion_x_repr(psi(:,:,:,:,d), xs, xt, r, &
                 phi, s0=s0, t0=t0, r0=r0)
                 
-            call t2_on_psi(d, psi, psi2, t0=t0)
+            call t2_on_psi(psi(:,:,:,:,d), psi2(:,:,:,:,d), t0=t0)
             f = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
             
@@ -243,7 +243,7 @@ module test_psi_operators
             g = xt**4 * vib_fn_expansion_x_repr(psi(:,:,:,:,d), xs, xt, r, &
                 phi, s0=s0, t0=t0, r0=r0)
                 
-            call t4_on_psi(d, psi, psi2, t0=t0)
+            call t4_on_psi(psi(:,:,:,:,d), psi2(:,:,:,:,d), t0=t0)
             f = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
             
@@ -277,7 +277,7 @@ module test_psi_operators
             g = q * vib_fn_expansion_x_repr(psi_p(:,:,:,:,d), xs, xt, r, &
                 phi, s0=s0, t0=t0, r0=r0)
                 
-            call Qp_on_psi(d, psi_p, psi2, r0=r0)
+            call Qp_on_psi(psi_p(:,:,:,:,d), psi2(:,:,:,:,d), r0=r0)
             f = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
             
@@ -311,7 +311,7 @@ module test_psi_operators
             g = q * vib_fn_expansion_x_repr(psi_m(:,:,:,:,d), xs, xt, r, &
                 phi, s0=s0, t0=t0, r0=r0)
                 
-            call Qm_on_psi(d, psi_m, psi2, r0=r0)
+            call Qm_on_psi(psi_m(:,:,:,:,d), psi2(:,:,:,:,d), r0=r0)
             f = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
             
@@ -345,12 +345,12 @@ module test_psi_operators
             g = q**2 * vib_fn_expansion_x_repr(psi_p(:,:,:,:,d), xs, xt, r, &
                 phi, s0=s0, t0=t0, r0=r0)
                 
-            call Qp2_on_psi(d, psi_p, psi2, r0=r0)
+            call Qp2_on_psi(psi_p(:,:,:,:,d), psi2(:,:,:,:,d), r0=r0)
             f = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
  
-            call Qp_on_psi(d, psi_p, psi3, r0=r0)
-            call Qp_on_psi(d, psi3, psi2, r0=r0)
+            call Qp_on_psi(psi_p(:,:,:,:,d), psi3(:,:,:,:,d), r0=r0)
+            call Qp_on_psi(psi3(:,:,:,:,d), psi2(:,:,:,:,d), r0=r0)
             h = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
             
@@ -387,11 +387,11 @@ module test_psi_operators
             g = q**2 * vib_fn_expansion_x_repr(psi_m(:,:,:,:,d), xs, xt, r, &
                 phi, s0=s0, t0=t0, r0=r0)
                 
-            call Qm2_on_psi(d, psi_m, psi2, r0=r0)
+            call Qm2_on_psi(psi_m(:,:,:,:,d), psi2(:,:,:,:,d), r0=r0)
             f = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
-            call Qm_on_psi(d, psi_m, psi3, r0=r0)
-            call Qm_on_psi(d, psi3, psi2, r0=r0)
+            call Qm_on_psi(psi_m(:,:,:,:,d), psi3(:,:,:,:,d), r0=r0)
+            call Qm_on_psi(psi3(:,:,:,:,d), psi2(:,:,:,:,d), r0=r0)
             h = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
             
@@ -428,7 +428,7 @@ module test_psi_operators
             g = q * vib_fn_expansion_x_repr(psi(:,:,:,:,d), xs, xt, r, &
                 phi, s0=s0, t0=t0, r0=r0)
                 
-            call rho2_on_psi(d, psi, psi2, r0=r0)
+            call rho2_on_psi(psi(:,:,:,:,d), psi2(:,:,:,:,d), r0=r0)
             f = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
  
@@ -462,12 +462,12 @@ module test_psi_operators
             g = q * vib_fn_expansion_x_repr(psi(:,:,:,:,d), xs, xt, r, &
                 phi, s0=s0, t0=t0, r0=r0)
                 
-            call rho4_on_psi(d, psi, psi2, r0=r0)
+            call rho4_on_psi(psi(:,:,:,:,d), psi2(:,:,:,:,d), r0=r0)
             f = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
  
-            call rho2_on_psi(d, psi, psi3, r0=r0)
-            call rho2_on_psi(d, psi3, psi2, r0=r0)
+            call rho2_on_psi(psi(:,:,:,:,d), psi3(:,:,:,:,d), r0=r0)
+            call rho2_on_psi(psi3(:,:,:,:,d), psi2(:,:,:,:,d), r0=r0)
             h = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
  

@@ -9,7 +9,7 @@ module test_vde
     use zofu
     implicit none
 
-    complex(rp), allocatable, private :: psi(:,:,:,:,:), psi_in(:,:,:,:,:)
+    complex(rp), allocatable, private :: psi(:,:,:,:,:), vib_in(:,:,:,:)
 
     contains
 
@@ -22,16 +22,17 @@ module test_vde
         call init_basis_size(ns,nt,nb)
 
         allocate(psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
-        allocate(psi_in(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
+        allocate(vib_in(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max))
         psi = (0.0_rp, 0.0_rp)
-        psi_in = (0.0_rp, 0.0_rp)
+        vib_in = (0.0_rp, 0.0_rp)
+        vib_in(0,0,0,0) = (1.0_rp, 0.0_rp)
 
     end subroutine setup
 
 
     subroutine teardown()
 
-        deallocate(psi, psi_in)
+        deallocate(psi, vib_in)
 
     end subroutine teardown
 
@@ -51,13 +52,10 @@ module test_vde
         rho = 2.64_rp
         phi = 3.15_rp
 
-        psi_in = (0.0_rp, 0.0_rp)
-        psi_in(0,0,0,0,d) = (1.0_rp, 0.0_rp)
-
         call init_vde_params(params)
 
-        g = vde_pp_x_repr(psi_in, energy, s, t, rho, phi, params)
-        call vde_pp(energy, psi_in, psi, params)
+        g = vde_pp_x_repr(vib_in, energy, s, t, rho, phi, params)
+        call vde_pp(energy, vib_in, psi, params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -84,14 +82,11 @@ module test_vde
         rho = 2.64_rp
         phi = 3.15_rp
 
-        psi_in = (0.0_rp, 0.0_rp)
-        psi_in(0,0,0,0,d) = (1.0_rp, 0.0_rp)
-
         call init_vde_params(params)
 
-        g = vde_ps_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_ps_x_repr(vib_in, energy, s, t, rho, phi, params)
 
-        call vde_ps(energy, psi_in, psi, params)
+        call vde_ps(energy, vib_in, psi, params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -118,14 +113,11 @@ module test_vde
         rho = 4.64_rp
         phi = 8.15_rp
 
-        psi_in = (0.0_rp, 0.0_rp)
-        psi_in(0,0,0,0,d) = (1.0_rp, 0.0_rp)
-
         call init_vde_params(params)
 
-        g = vde_pm_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_pm_x_repr(vib_in, energy, s, t, rho, phi, params)
 
-        call vde_pm(energy, psi_in, psi, params)
+        call vde_pm(energy, vib_in, psi, params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -152,14 +144,11 @@ module test_vde
         rho = 2.64_rp
         phi = 3.15_rp
 
-        psi_in = (0.0_rp, 0.0_rp)
-        psi_in(0,0,0,0,d) = (1.0_rp, 0.0_rp)
-
         call init_vde_params(params)
 
-        g = vde_pz_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_pz_x_repr(vib_in, energy, s, t, rho, phi, params)
 
-        call vde_pz(energy, psi_in, psi, params)
+        call vde_pz(energy, vib_in, psi, params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -186,14 +175,11 @@ module test_vde
         rho = 2.64_rp
         phi = 3.15_rp
 
-        psi_in = (0.0_rp, 0.0_rp)
-        psi_in(0,0,0,0,d) = (1.0_rp, 0.0_rp)
-
         call init_vde_params(params)
 
-        g = vde_sp_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_sp_x_repr(vib_in, energy, s, t, rho, phi, params)
 
-        call vde_sp(energy, psi_in, psi, params)
+        call vde_sp(energy, vib_in, psi, params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -220,14 +206,11 @@ module test_vde
         rho = 2.64_rp
         phi = 3.15_rp
 
-        psi_in = (0.0_rp, 0.0_rp)
-        psi_in(0,0,0,0,d) = (1.0_rp, 0.0_rp)
-
         call init_vde_params(params)
 
-        g = vde_ss_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_ss_x_repr(vib_in, energy, s, t, rho, phi, params)
 
-        call vde_ss(energy, psi_in, psi, params)
+        call vde_ss(energy, vib_in, psi, params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -254,14 +237,11 @@ module test_vde
         rho = 2.64_rp
         phi = 3.15_rp
 
-        psi_in = (0.0_rp, 0.0_rp)
-        psi_in(0,0,0,0,d) = (1.0_rp, 0.0_rp)
- 
         call init_vde_params(params)
 
-        g = vde_sm_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_sm_x_repr(vib_in, energy, s, t, rho, phi, params)
 
-        call vde_sm(energy, psi_in, psi, params)
+        call vde_sm(energy, vib_in, psi, params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -288,14 +268,11 @@ module test_vde
         rho = 2.64_rp
         phi = 3.15_rp
 
-        psi_in = (0.0_rp, 0.0_rp)
-        psi_in(0,0,0,0,d) = (1.0_rp, 0.0_rp)
- 
         call init_vde_params(params)
 
-        g = vde_sz_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_sz_x_repr(vib_in, energy, s, t, rho, phi, params)
 
-        call vde_sz(energy, psi_in, psi, params)
+        call vde_sz(energy, vib_in, psi, params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -322,14 +299,11 @@ module test_vde
         rho = 1.17_rp
         phi = 6.15_rp
 
-        psi_in = (0.0_rp, 0.0_rp)
-        psi_in(0,0,0,0,d) = (1.0_rp, 0.0_rp)
-
         call init_vde_params(params)
 
-        g = vde_mp_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_mp_x_repr(vib_in, energy, s, t, rho, phi, params)
 
-        call vde_mp(energy, psi_in, psi, params)
+        call vde_mp(energy, vib_in, psi, params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -356,14 +330,11 @@ module test_vde
         rho = 1.17_rp
         phi = 6.15_rp
 
-        psi_in = (0.0_rp, 0.0_rp)
-        psi_in(0,0,0,0,d) = (1.0_rp, 0.0_rp)
-
         call init_vde_params(params)
 
-        g = vde_ms_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_ms_x_repr(vib_in, energy, s, t, rho, phi, params)
 
-        call vde_ms(energy, psi_in, psi, params)
+        call vde_ms(energy, vib_in, psi, params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -390,14 +361,11 @@ module test_vde
         rho = 1.17_rp
         phi = 6.15_rp
 
-        psi_in = (0.0_rp, 0.0_rp)
-        psi_in(0,0,0,0,d) = (1.0_rp, 0.0_rp)
-
         call init_vde_params(params)
 
-        g = vde_mm_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_mm_x_repr(vib_in, energy, s, t, rho, phi, params)
 
-        call vde_mm(energy, psi_in, psi, params)
+        call vde_mm(energy, vib_in, psi, params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -424,14 +392,11 @@ module test_vde
         rho = 1.17_rp
         phi = 6.15_rp
 
-        psi_in = (0.0_rp, 0.0_rp)
-        psi_in(0,0,0,0,d) = (1.0_rp, 0.0_rp)
-
         call init_vde_params(params)
 
-        g = vde_mz_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_mz_x_repr(vib_in, energy, s, t, rho, phi, params)
 
-        call vde_mz(energy, psi_in, psi, params)
+        call vde_mz(energy, vib_in, psi, params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
