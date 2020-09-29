@@ -1,5 +1,9 @@
 module h0_and_hd
 
+    ! =========================================================================
+    ! Neutral Hamiltonian H0 and Resonant energy Hd
+    ! =========================================================================
+
     use envir
     use basis
     use model
@@ -9,6 +13,50 @@ module h0_and_hd
 
     contains
 
+    ! energy of vibrational states of neutral potential
+    ! E0(ns, nt, nb) = omg_s * (ns + 1/2) + omg_t * (nt + 1/2) +
+    !                   + omg_b * (nb + 1)
+    real(rp) function neutral_energy(ns, nt, nb)
+        integer, intent(in) :: ns, nt, nb
+        real(rp) :: energy
+
+        energy = OMG_SYM * (ns + 0.5_rp)
+        energy = energy + OMG_ASYM * (nt + 0.5_rp)
+        energy = energy + OMG_BEND * (nb + 1.0_rp)
+        neutral_energy = energy
+
+    end function neutral_energy
+
+    ! -------------------------------------------------------------------------
+    ! Neutral Hamiltonian H0
+    ! -------------------------------------------------------------------------
+    subroutine h0(psi_in, psi)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        real(rp) :: energy
+        integer :: is, it, ib, lb, j, d
+
+        do d = 1, 3
+            do ib = 0, nb_size - 1
+                j = lval(ib)
+                do lb = -j, j, 2
+                    do it = 0, nt_size - 1
+                        do is = 0, ns_size - 1
+                            energy = neutral_energy(is, it, ib)
+                            psi(is,it,ib,lb,d) = energy * psi_in(is,it,ib,lb,d)
+                        end do
+                    end do
+                end do
+            end do
+        end do
+
+    end subroutine h0
+    ! #########################################################################
+
+    ! -------------------------------------------------------------------------
+    ! Resonant energy Hd
+    ! -------------------------------------------------------------------------
+    ! diagonal element Epi = Ep0 + Ep2b * rho^2 + Ep2u * t^2 + Ep4b * rho^4
     subroutine hd_epi(psi_in, psi, params)
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
         complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
@@ -38,7 +86,8 @@ module h0_and_hd
 
     end subroutine hd_epi
 
-
+    ! diagonal element Esigma = Es0 + Es2b * rho^2 + Es2u * t^2 + Es4b * rho^4
+    !                            + Es4u * t^4 + Es4bu * rho^2 * t^2
     subroutine hd_esigma(psi_in, psi, params)
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
         complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
@@ -76,7 +125,7 @@ module h0_and_hd
 
     end subroutine hd_esigma
 
-
+    ! resonant energy hd
     subroutine hd(psi_in, psi, params)
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
         complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
@@ -135,6 +184,6 @@ module h0_and_hd
         deallocate(pp, pp2)
 
     end subroutine hd
-
+    ! #########################################################################
 
 end module h0_and_hd

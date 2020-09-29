@@ -1,5 +1,9 @@
 module h0_and_hd_x_repr
 
+    ! =========================================================================
+    ! Neutral Hamiltonian H0 and Resonant energy Hd in x representation
+    ! =========================================================================
+
     use envir
     use basis
     use model
