@@ -10,7 +10,7 @@ module fpotential_x_repr
 
     contains
 
-    complex(rp) function f_pp_0_x_repr(psi_in, tot_energy, s, t, rho, phi, &
+    complex(rp) function f_pp_0_x_repr_v2(psi_in, tot_energy, s, t, rho, phi, &
             & params)
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
         real(rp), intent(in) :: tot_energy, s, t, rho, phi
@@ -63,11 +63,151 @@ module fpotential_x_repr
             end do
         end do
 
-        f_pp_0_x_repr = params%vpp0%a%eval(s) * g
-
         deallocate(fce)
 
+        f_pp_0_x_repr_v2 = params%vpp0%a%eval(s) * g
+
+    end function f_pp_0_x_repr_v2
+
+
+    complex(rp) function f_pp_0_x_repr(psi_in, tot_energy, s, t, rho, phi, &
+            & params)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        real(rp), intent(in) :: tot_energy, s, t, rho, phi
+        type(TVdeParams), intent(in) :: params
+        complex(rp), allocatable :: pp(:,:,:,:)
+        complex(rp) :: f, g, chi
+        real(rp) :: ele, alp1, alp2, b1, b2
+        integer :: is, it, ib, lb, j
+
+        allocate(pp, mold=psi_in)
+        pp = (0.0_rp, 0.0_rp)
+        
+        call spoly_on_psi(psi_in, pp, params%vpp0%a%coefs)
+
+        alp1 = params%vpp0%alp
+        alp2 = alp1
+        b1 = params%vpp0%b
+        b2 = b1
+
+        g = (0.0_rp, 0.0_rp)
+        do ib = 0, nb_size - 1
+            j = lval(ib)
+            do lb = -j, j, 2
+                do it = 0, nt_size - 1
+                    do is = 0, ns_size - 1
+                        chi = vib_basis_fn_x_repr(is, it, ib, lb, s, t, &
+                            & rho, phi)
+                        ele = tot_energy - neutral_energy(is, it, ib)
+                        f = f_epart(ele, alp1, alp2, b1, b2)
+
+                        g = g + chi * f * pp(is,it,ib,lb)
+                    end do
+                end do
+            end do
+        end do
+
+        deallocate(pp)
+
+        f_pp_0_x_repr = params%vpp0%a%eval(s) * g
+
     end function f_pp_0_x_repr
+
+
+    complex(rp) function f_pp_z_x_repr(psi_in, tot_energy, s, t, rho, phi, &
+            & params)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        real(rp), intent(in) :: tot_energy, s, t, rho, phi
+        type(TVdeParams), intent(in) :: params
+        complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
+        complex(rp) :: f, g, chi
+        real(rp) :: ele, alp1, alp2, b1, b2
+        integer :: is, it, ib, lb, j
+
+        allocate(pp, mold=psi_in)
+        allocate(pp2, mold=psi_in)
+        pp = (0.0_rp, 0.0_rp)
+        pp2 = (0.0_rp, 0.0_rp)
+
+        call Qp_on_psi(psi_in, pp)
+        call t_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpz%a%coefs)
+
+        alp1 = params%vpz%alp
+        alp2 = alp1
+        b1 = params%vpz%b
+        b2 = b1
+
+        g = (0.0_rp, 0.0_rp)
+        do ib = 0, nb_size - 1
+            j = lval(ib)
+            do lb = -j, j, 2
+                do it = 0, nt_size - 1
+                    do is = 0, ns_size - 1
+                        chi = vib_basis_fn_x_repr(is, it, ib, lb, s, t, &
+                            & rho, phi)
+                        ele = tot_energy - neutral_energy(is, it, ib)
+                        f = f_epart(ele, alp1, alp2, b1, b2)
+
+                        g = g + chi * f * pp(is,it,ib,lb)
+                    end do
+                end do
+            end do
+        end do
+
+        deallocate(pp, pp2)
+
+        f_pp_z_x_repr = params%vpz%a%eval(s) * t * rho*exp(-imag_i*phi) * g
+
+    end function f_pp_z_x_repr
+
+
+    complex(rp) function f_mm_z_x_repr(psi_in, tot_energy, s, t, rho, phi, &
+            & params)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        real(rp), intent(in) :: tot_energy, s, t, rho, phi
+        type(TVdeParams), intent(in) :: params
+        complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
+        complex(rp) :: f, g, chi
+        real(rp) :: ele, alp1, alp2, b1, b2
+        integer :: is, it, ib, lb, j
+
+        allocate(pp, mold=psi_in)
+        allocate(pp2, mold=psi_in)
+        pp = (0.0_rp, 0.0_rp)
+        pp2 = (0.0_rp, 0.0_rp)
+
+        call Qm_on_psi(psi_in, pp)
+        call t_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpz%a%coefs)
+
+        alp1 = params%vpz%alp
+        alp2 = alp1
+        b1 = params%vpz%b
+        b2 = b1
+
+        g = (0.0_rp, 0.0_rp)
+        do ib = 0, nb_size - 1
+            j = lval(ib)
+            do lb = -j, j, 2
+                do it = 0, nt_size - 1
+                    do is = 0, ns_size - 1
+                        chi = vib_basis_fn_x_repr(is, it, ib, lb, s, t, &
+                            & rho, phi)
+                        ele = tot_energy - neutral_energy(is, it, ib)
+                        f = f_epart(ele, alp1, alp2, b1, b2)
+
+                        g = g + chi * f * pp(is,it,ib,lb)
+                    end do
+                end do
+            end do
+        end do
+
+        deallocate(pp, pp2)
+
+        f_mm_z_x_repr = params%vpz%a%eval(s) * t * rho*exp(imag_i*phi) * g
+
+    end function f_mm_z_x_repr
 
 
 end module fpotential_x_repr

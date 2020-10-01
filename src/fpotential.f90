@@ -30,13 +30,13 @@ module fpotential
         else
             gm = pi * a * energy**alpha * exp(-beta * energy)
         end if
-
-        f_epart = del -imag_i * gm
+        
+        f_epart = del - imag_i * gm
 
     end function f_epart
 
 
-    subroutine f_epart_diagonal(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+    subroutine f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
         complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
         real(rp), intent(in) :: tot_energy, alp1, alp2, b1, b2
@@ -58,7 +58,7 @@ module fpotential
             end do
         end do
 
-    end subroutine f_epart_diagonal
+    end subroutine f_e_operator
 
 
 
@@ -112,19 +112,81 @@ module fpotential
         allocate(pp, mold=psi)
         allocate(pp2, mold=psi)
 
-        ! F_Pi+Pi+_0 = vpp0_a * f_Pi+Pi+_0(e-H0) * vpp0_a
+        ! F_Pi+Pi+_0 = vpp0_a * f_Pi+Pi+_0(E-H0) * vpp0_a
         call spoly_on_psi(psi_in, pp, params%vpp0%a%coefs)
 
         alp1 = params%vpp0%alp
         alp2 = alp1
         b1 = params%vpp0%b
         b2 = b1
-        call f_epart_diagonal(pp, pp2, tot_energy, alp1, alp2, b1, b2)
+        call f_e_operator(pp, pp2, tot_energy, alp1, alp2, b1, b2)
         
         call spoly_on_psi(pp2, pp, params%vpp0%a%coefs)
         psi = pp
 
     end subroutine f_pp_0
+
+
+    ! F_Pi+Pi+_z = vpz_a*t*Q- * f_Pi+Pi+_z(E-H0) * vpz_a*t*Q+ 
+    subroutine f_pp_z(psi_in, psi, tot_energy, params)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        real(rp), intent(in) :: tot_energy
+        type(TVdeParams), intent(in) :: params
+        complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
+        real(rp) :: alp1, alp2, b1, b2
+
+        psi = (0.0_rp, 0.0_rp)
+        allocate(pp, mold=psi)
+        allocate(pp2, mold=psi)
+
+        call Qp_on_psi(psi_in, pp)
+        call t_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpz%a%coefs)
+
+        alp1 = params%vpz%alp
+        alp2 = alp1
+        b1 = params%vpz%b
+        b2 = b1
+        call f_e_operator(pp, pp2, tot_energy, alp1, alp2, b1, b2)
+       
+        call Qm_on_psi(pp2, pp)
+        call t_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpz%a%coefs)
+        psi = pp
+
+    end subroutine f_pp_z
+
+
+    ! F_Pi-Pi-_z = vpz_a*t*Q+ * f_Pi-Pi-_z(E-H0) * vpz_a*t*Q- 
+    subroutine f_mm_z(psi_in, psi, tot_energy, params)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        real(rp), intent(in) :: tot_energy
+        type(TVdeParams), intent(in) :: params
+        complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
+        real(rp) :: alp1, alp2, b1, b2
+
+        psi = (0.0_rp, 0.0_rp)
+        allocate(pp, mold=psi)
+        allocate(pp2, mold=psi)
+
+        call Qm_on_psi(psi_in, pp)
+        call t_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpz%a%coefs)
+
+        alp1 = params%vpz%alp
+        alp2 = alp1
+        b1 = params%vpz%b
+        b2 = b1
+        call f_e_operator(pp, pp2, tot_energy, alp1, alp2, b1, b2)
+       
+        call Qp_on_psi(pp2, pp)
+        call t_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpz%a%coefs)
+        psi = pp
+
+    end subroutine f_mm_z
 
 
     subroutine f_ss_z(psi_in, psi, tot_energy, params)
@@ -147,7 +209,7 @@ module fpotential
         alp2 = alp1
         b1 = params%vsz%b
         b2 = b1
-        call f_epart_diagonal(pp2, pp, tot_energy, alp1, alp2, b1, b2)
+        call f_e_operator(pp2, pp, tot_energy, alp1, alp2, b1, b2)
         
         call t_on_psi(pp, pp2)
         call spoly_on_psi(pp2, pp, params%vsz%a%coefs)
