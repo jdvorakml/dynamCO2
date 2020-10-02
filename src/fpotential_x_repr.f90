@@ -284,6 +284,126 @@ module fpotential_x_repr
     end function f_pp_element_op_x_repr
     ! #########################################################################
 
+    ! -------------------------------------------------------------------------
+    ! FSSE) - x-representation
+    ! -------------------------------------------------------------------------
+    ! FSS = FSS_p+ + FSS_s + FSS_p- + FSS_pz
+
+    ! auxiliary right-hand side operator VSigma_s^* in x-repr
+    ! (b*E)^alp*exp(-b*E) x (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2)
+    complex(rp) function f_VSigma_s_rhs_op_x_repr(psi_in, tot_energy, &
+            & alp_lhs, b_lhs, s, t, rho, phi, params)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        real(rp), intent(in) :: tot_energy, alp_lhs, b_lhs, s, t, rho, phi
+        type(TVdeParams), intent(in) :: params
+        complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
+        complex(rp) :: suma
+        real(rp) :: alp, b
+
+        allocate(pp, mold=psi_in)
+        allocate(pp2, mold=psi_in)
+        pp = (0.0_rp, 0.0_rp)
+        pp2 = (0.0_rp, 0.0_rp)
+      
+        suma = (0.0_rp, 0.0_rp)
+
+        ! vss0
+        call spoly_on_psi(psi_in, pp, params%vss0%a%coefs)
+        alp = params%vss0%alp
+        b = params%vss0%b
+        suma = f_aux_x_repr_sum(pp, tot_energy, s, t, rho, phi, alp_lhs, &
+            & alp, b_lhs, b)
+
+        ! vss2b*rho^2
+        call rho2_on_psi(psi_in, pp)
+        call spoly_on_psi(pp, pp2, params%vss2b%a%coefs)
+        alp = params%vss2b%alp
+        b = params%vss2b%b
+        suma = suma + f_aux_x_repr_sum(pp2, tot_energy, s, t, rho, phi, &
+            & alp_lhs, alp, b_lhs, b)
+
+        ! vss2u*t^2
+        call t2_on_psi(psi_in, pp)
+        call spoly_on_psi(pp, pp2, params%vss2u%a%coefs)
+        alp = params%vss2u%alp
+        b = params%vss2u%b
+        suma = suma + f_aux_x_repr_sum(pp2, tot_energy, s, t, rho, phi, &
+            & alp_lhs, alp, b_lhs, b)
+
+        deallocate(pp, pp2)
+
+        f_VSigma_s_rhs_op_x_repr = suma
+
+    end function f_VSigma_s_rhs_op_x_repr
+
+    ! FSS(E) operator in x-repr
+    ! FSS = FSS_p+ + FSS_s + FSS_p- + FSS_pz
+    complex(rp) function f_ss_element_op_x_repr(psi_in, tot_energy, &
+            & s, t, rho, phi, params)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        real(rp), intent(in) :: tot_energy, s, t, rho, phi
+        type(TVdeParams), intent(in) :: params
+        complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
+        complex(rp) :: suma, hlp
+        real(rp) :: alp, b
+
+        allocate(pp, mold=psi_in)
+        allocate(pp2, mold=psi_in)
+        pp = (0.0_rp, 0.0_rp)
+        pp2 = (0.0_rp, 0.0_rp)
+
+        suma = (0.0_rp, 0.0_rp)
+
+        ! F_SigmaSigma_p+ part
+        call Qm_on_psi(psi_in, pp)
+        call spoly_on_psi(pp, pp2, params%vsp%a%coefs)
+        alp = params%vsp%alp
+        b = params%vsp%b
+        hlp = f_aux_x_repr_sum(pp2, tot_energy, s, t, rho, phi, alp, alp, b, b)
+        suma = suma + params%vsp%eval_a(s) * rho * exp(imag_i*phi) * hlp
+
+        ! F_SigmaSigma_s part
+        alp = params%vss0%alp
+        b = params%vss0%b
+        hlp = f_VSigma_s_rhs_op_x_repr(psi_in, tot_energy, alp, b, s, t, rho, &
+            & phi, params)
+        suma = suma + params%vss0%eval_a(s) * hlp
+
+        alp = params%vss2b%alp
+        b = params%vss2b%b
+        hlp = f_VSigma_s_rhs_op_x_repr(psi_in, tot_energy, alp, b, s, t, rho, &
+            & phi, params)
+        suma = suma + params%vss2b%eval_a(s) * rho**2 * hlp
+
+        alp = params%vss2u%alp
+        b = params%vss2u%b
+        hlp = f_VSigma_s_rhs_op_x_repr(psi_in, tot_energy, alp, b, s, t, rho, &
+            & phi, params)
+        suma = suma + params%vss2u%eval_a(s) * t**2 * hlp
+
+        ! F_SigmaSigma_p- part
+        call Qp_on_psi(psi_in, pp)
+        call spoly_on_psi(pp, pp2, params%vsp%a%coefs)
+        alp = params%vsp%alp
+        b = params%vsp%b
+        hlp = f_aux_x_repr_sum(pp2, tot_energy, s, t, rho, phi, alp, alp, b, b)
+        suma = suma + params%vsp%eval_a(s) * rho * exp(-imag_i*phi) * hlp
+
+        ! F_SigmaSigma_pz part
+        call t_on_psi(psi_in, pp)
+        call spoly_on_psi(pp, pp2, params%vsz%a%coefs)
+        alp = params%vsz%alp
+        b = params%vsz%b
+        hlp = f_aux_x_repr_sum(pp2, tot_energy, s, t, rho, phi, alp, alp, b, b)
+        suma = suma + params%vsz%eval_a(s) * t * hlp
+
+        deallocate(pp, pp2)
+
+       f_ss_element_op_x_repr = suma
+
+    end function f_ss_element_op_x_repr
+    ! #########################################################################
+
 
 
 

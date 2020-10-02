@@ -350,7 +350,131 @@ module fpotential
     ! #########################################################################
 
 
+    ! -------------------------------------------------------------------------
+    ! FSS(E) = F_SigmaSigma(E)
+    ! -------------------------------------------------------------------------
 
+    ! auxiliary right-hand side operator VSigma_s^*
+    ! (b*E)^alp*exp(-b*E) x (vss0 + vss2b*rho^2 + vss2u*t^2)
+    ! b = b_lhs, alp = alp_lhs
+    subroutine f_VSigma_s_rhs_op(psi_in, psi, tot_energy, alp_lhs, b_lhs, &
+            & params)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        real(rp), intent(in) :: tot_energy, alp_lhs, b_lhs
+        type(TVdeParams), intent(in) :: params
+        complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
+        real(rp) :: alp, b
+
+        psi = (0.0_rp, 0.0_rp)
+        allocate(pp, mold=psi)
+        allocate(pp2, mold=psi)
+
+        ! vss0
+        call spoly_on_psi(psi_in, pp, params%vss0%a%coefs)
+        alp = params%vss0%alp
+        b = params%vss0%b
+        call f_e_operator(pp, pp2, tot_energy, alp_lhs, alp, b_lhs, b)
+        psi = pp2
+
+        ! vss2b * rho^2
+        call rho2_on_psi(psi_in, pp)
+        call spoly_on_psi(pp, pp2, params%vss2b%a%coefs)
+        alp = params%vss2b%alp
+        b = params%vss2b%b
+        call f_e_operator(pp2, pp, tot_energy, alp_lhs, alp, b_lhs, b)
+        psi = psi + pp
+
+        ! vss2u * t^2
+        call t2_on_psi(psi_in, pp)
+        call spoly_on_psi(pp, pp2, params%vss2u%a%coefs)
+        alp = params%vss2u%alp
+        b = params%vss2u%b
+        call f_e_operator(pp2, pp, tot_energy, alp_lhs, alp, b_lhs, b)
+        psi = psi + pp
+
+        deallocate(pp, pp2)
+
+    end subroutine f_VSigma_s_rhs_op
+ 
+    ! FSS(E) operator
+    ! FSS = FSS_p+ + FSS_s + FSS_p- + FSS_pz
+    subroutine f_ss_element_op(psi_in, psi, tot_energy, params)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        real(rp), intent(in) :: tot_energy
+        type(TVdeParams), intent(in) :: params
+        complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
+        real(rp) :: alp, b
+
+        psi = (0.0_rp, 0.0_rp)
+        allocate(pp, mold=psi)
+        allocate(pp2, mold=psi)
+
+        ! F_SigmaSigma_p+ part
+        ! vsp*Q+ x vsp*Q-
+        call Qm_on_psi(psi_in, pp)
+        call spoly_on_psi(pp, pp2, params%vsp%a%coefs)
+        alp = params%vsp%alp
+        b = params%vsp%b
+        call f_e_operator(pp2, pp, tot_energy, alp, alp, b, b)
+        call Qp_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
+        psi = pp
+
+
+        ! F_SigmaSigma_s part
+        ! vss0 x VSigma_s^*
+        alp = params%vss0%alp
+        b = params%vss0%b
+        call f_VSigma_s_rhs_op(psi_in, pp, tot_energy, alp, b, params)
+        call spoly_on_psi(pp, pp2, params%vss0%a%coefs)
+        psi = psi + pp2
+
+        ! vss2b*rho^2 x VSigma_s^*
+        alp = params%vss2b%alp
+        b = params%vss2b%b
+        call f_VSigma_s_rhs_op(psi_in, pp, tot_energy, alp, b, params)
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vss2b%a%coefs)
+        psi = psi + pp
+
+        ! vss2u*t^2 x VSigma_s^*
+        alp = params%vss2u%alp
+        b = params%vss2u%b
+        call f_VSigma_s_rhs_op(psi_in, pp, tot_energy, alp, b, params)
+        call t2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vss2u%a%coefs)
+        psi = psi + pp
+
+
+        ! F_SigmaSigma_p- part
+        ! vsp*Q- x vsp*Q+
+        call Qp_on_psi(psi_in, pp)
+        call spoly_on_psi(pp, pp2, params%vsp%a%coefs)
+        alp = params%vsp%alp
+        b = params%vsp%b
+        call f_e_operator(pp2, pp, tot_energy, alp, alp, b, b)
+        call Qm_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
+        psi = psi + pp
+
+        
+        ! F_SigmaSigma_pz part
+        ! vsz*t x vsz*t
+        call t_on_psi(psi_in, pp)
+        call spoly_on_psi(pp, pp2, params%vsz%a%coefs)
+        alp = params%vsz%alp
+        b = params%vsz%b
+        call f_e_operator(pp2, pp, tot_energy, alp, alp, b, b)
+        call t_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vsz%a%coefs)
+        psi = psi + pp
+
+        deallocate(pp, pp2)
+
+    end subroutine f_ss_element_op
+    ! #########################################################################
 
 
 
