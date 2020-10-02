@@ -54,6 +54,135 @@ module test_fpotential
     end subroutine teardown
 
 
+    subroutine test_f_VPi_p_rhs_op(test)
+        class(unit_test_type), intent(inout) :: test
+        type(TVdeParams) :: params
+        complex(rp) :: g, f
+        real(rp) :: s, t, rho, phi, tol, tot_energy, alp, b
+
+        tol = 1.0e-10_rp
+        tot_energy = 0.13_rp
+        s = 0.93_rp
+        t = 1.32_rp
+        rho = 1.71_rp
+        phi = -2.16_rp
+        alp = 0.48_rp
+        b = 1.37_rp
+
+        call init_vde_params(params)
+
+        g = f_VPip_p_rhs_op_x_repr(psi_in, tot_energy, alp, b, s, t, rho, &
+            & phi, params)
+
+        call f_VPip_p_rhs_op(psi_in, psi, tot_energy, alp, b, params)
+        f = vib_fn_expansion_x_repr(psi, s, t, rho, phi)
+
+        !print *, g
+        !print *, f
+
+        call test%assert(real(g), real(f), tol=tol)
+        call test%assert(aimag(g), aimag(f), tol=tol)
+ 
+    end subroutine test_f_VPi_p_rhs_op
+
+
+    subroutine test_f_VPi_s_rhs_op(test)
+        class(unit_test_type), intent(inout) :: test
+        type(TVdeParams) :: params
+        complex(rp) :: g, f
+        real(rp) :: s, t, rho, phi, tol, tot_energy, alp, b
+
+        tol = 1.0e-10_rp
+        tot_energy = 0.13_rp
+        s = 0.93_rp
+        t = 1.32_rp
+        rho = 1.71_rp
+        phi = -2.16_rp
+        alp = 0.68_rp
+        b = 2.37_rp
+
+        call init_vde_params(params)
+
+        g = f_VPip_s_rhs_op_x_repr(psi_in, tot_energy, alp, b, s, t, rho, &
+            & phi, params)
+
+        call f_VPip_s_rhs_op(psi_in, psi, tot_energy, alp, b, params)
+        f = vib_fn_expansion_x_repr(psi, s, t, rho, phi)
+
+        !print *, g
+        !print *, f
+
+        call test%assert(real(g), real(f), tol=tol)
+        call test%assert(aimag(g), aimag(f), tol=tol)
+ 
+    end subroutine test_f_VPi_s_rhs_op
+
+
+    subroutine test_f_VPi_m_rhs_op(test)
+        class(unit_test_type), intent(inout) :: test
+        type(TVdeParams) :: params
+        complex(rp) :: g, f
+        real(rp) :: s, t, rho, phi, tol, tot_energy, alp, b
+
+        tol = 1.0e-10_rp
+        tot_energy = 0.13_rp
+        s = 0.93_rp
+        t = 1.32_rp
+        rho = 1.71_rp
+        phi = -2.16_rp
+        alp = 0.68_rp
+        b = 2.37_rp
+
+        call init_vde_params(params)
+
+        g = f_VPip_m_rhs_op_x_repr(psi_in, tot_energy, alp, b, s, t, rho, &
+            & phi, params)
+
+        call f_VPip_m_rhs_op(psi_in, psi, tot_energy, alp, b, params)
+        f = vib_fn_expansion_x_repr(psi, s, t, rho, phi)
+
+        !print *, g
+        !print *, f
+
+        call test%assert(real(g), real(f), tol=tol)
+        call test%assert(aimag(g), aimag(f), tol=tol)
+ 
+    end subroutine test_f_VPi_m_rhs_op
+
+
+    subroutine test_f_pp_element_op(test)
+        class(unit_test_type), intent(inout) :: test
+        type(TVdeParams) :: params
+        complex(rp) :: g, f
+        real(rp) :: s, t, rho, phi, tol, tot_energy
+
+        tol = 1.0e-10_rp
+        tot_energy = 0.098_rp
+        s = -1.31_rp
+        t = 0.76_rp
+        rho = 0.51_rp
+        phi = -6.26_rp
+
+        call init_vde_params(params)
+
+        g = f_pp_element_op_x_repr(psi_in, tot_energy, s, t, rho, &
+            & phi, params)
+
+        call f_pp_element_op(psi_in, psi, tot_energy, params)
+        f = vib_fn_expansion_x_repr(psi, s, t, rho, phi)
+
+        !print *, g
+        !print *, f
+
+        call test%assert(real(g), real(f), tol=tol)
+        call test%assert(aimag(g), aimag(f), tol=tol)
+ 
+    end subroutine test_f_pp_element_op
+
+
+
+
+
     subroutine test_f_pp_0(test)
         class(unit_test_type), intent(inout) :: test
         type(TVdeParams) :: params
@@ -109,8 +238,8 @@ module test_fpotential
         call f_pp_z(psi_in, psi, tot_energy, params)
         f = vib_fn_expansion_x_repr(psi, s, t, rho, phi)
 
-        print *, g
-        print *, f
+        !print *, g
+        !print *, f
 
         call test%assert(real(g), real(f), tol=tol)
         call test%assert(aimag(g), aimag(f), tol=tol)
@@ -122,7 +251,7 @@ module test_fpotential
         class(unit_test_type), intent(inout) :: test
         type(TVdeParams) :: params
         complex(rp) :: g, f
-        real(rp) :: s, t, rho, phi, tol, tot_energy, time
+        real(rp) :: s, t, rho, phi, tol, tot_energy
 
         tol = 1.0e-10_rp
         tot_energy = 0.13_rp
@@ -133,17 +262,13 @@ module test_fpotential
 
         call init_vde_params(params)
 
-        time = tick()
         g = f_mm_z_x_repr(psi_in, tot_energy, s, t, rho, phi, params)
-        print *, 'time = ', tock(time)
 
-        time = tick()
         call f_mm_z(psi_in, psi, tot_energy, params)
-        print *, 'time = ', tock(time)
         f = vib_fn_expansion_x_repr(psi, s, t, rho, phi)
 
-        print *, g
-        print *, f
+        !print *, g
+        !print *, f
 
         call test%assert(real(g), real(f), tol=tol)
         call test%assert(aimag(g), aimag(f), tol=tol)
