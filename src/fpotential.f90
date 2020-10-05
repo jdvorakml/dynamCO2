@@ -476,7 +476,289 @@ module fpotential
     end subroutine f_ss_element_op
     ! #########################################################################
 
+    ! -------------------------------------------------------------------------
+    ! F+S(E) = F_Pi+Sigma(E)
+    ! -------------------------------------------------------------------------
 
+    ! auxiliary left-hand side operator VPi+_p+
+    ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x (b*E)^alp*exp(-b*E)
+    ! b = b_rhs, alp = alp_rhs
+    subroutine f_VPip_p_lhs_op(psi_in, psi, tot_energy, alp_rhs, b_rhs, params)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        real(rp), intent(in) :: tot_energy, alp_rhs, b_rhs
+        type(TVdeParams), intent(in) :: params
+        complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
+        real(rp) :: alp, b
+
+        psi = (0.0_rp, 0.0_rp)
+        allocate(pp, mold=psi)
+        allocate(pp2, mold=psi)
+
+        ! vpp0
+        alp = params%vpp0%alp
+        b = params%vpp0%b
+        call f_e_operator(psi_in, pp, tot_energy, alp, alp_rhs, b, b_rhs)
+        call spoly_on_psi(pp, pp2, params%vpp0%a%coefs)
+        psi = pp2
+
+        ! vpp2b1 * rho^2
+        alp = params%vpp2b%alp1
+        b = params%vpp2b%b1
+        call f_e_operator(psi_in, pp, tot_energy, alp, alp_rhs, b, b_rhs)
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpp2b%a1%coefs)
+        psi = psi + pp
+
+        ! vpp2b2 * rho^2
+        alp = params%vpp2b%alp2
+        b = params%vpp2b%b2
+        call f_e_operator(psi_in, pp, tot_energy, alp, alp_rhs, b, b_rhs)
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpp2b%a2%coefs)
+        psi = psi + pp
+
+        ! vpp2u * t^2
+        alp = params%vpp2u%alp
+        b = params%vpp2u%b
+        call f_e_operator(psi_in, pp, tot_energy, alp, alp_rhs, b, b_rhs)
+        call t2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpp2u%a%coefs)
+        psi = psi + pp
+
+        deallocate(pp, pp2)
+
+    end subroutine f_VPip_p_lhs_op
+
+    ! auxiliary left-hand side operator VPi+_p-
+    ! (wpp1*Q-^2 + wpp2**Q-^2) x (b*E)^alp*exp(-b*E)
+    ! b = b_rhs, alp = alp_rhs
+    subroutine f_VPip_m_lhs_op(psi_in, psi, tot_energy, alp_rhs, b_rhs, params)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        real(rp), intent(in) :: tot_energy, alp_rhs, b_rhs
+        type(TVdeParams), intent(in) :: params
+        complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
+        real(rp) :: alp, b
+
+        psi = (0.0_rp, 0.0_rp)
+        allocate(pp, mold=psi)
+        allocate(pp2, mold=psi)
+
+        ! wpp1 * Q-^2
+        alp = params%wpp%alp1
+        b = params%wpp%b1
+        call f_e_operator(psi_in, pp, tot_energy, alp, alp_rhs, b, b_rhs)
+        call Qm2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%wpp%a1%coefs)
+        psi = pp
+
+        ! wpp2 * Q-^2
+        alp = params%wpp%alp2
+        b = params%wpp%b2
+        call f_e_operator(psi_in, pp, tot_energy, alp, alp_rhs, b, b_rhs)
+        call Qm2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%wpp%a2%coefs)
+        psi = psi + pp
+        
+        deallocate(pp, pp2)
+
+    end subroutine f_VPip_m_lhs_op
+
+
+    ! F+S(E) operator
+    ! F+S = F+S_p+ + F+S_s + F+S_p- + F+S_pz
+    subroutine f_ps_element_op(psi_in, psi, tot_energy, params)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        real(rp), intent(in) :: tot_energy
+        type(TVdeParams), intent(in) :: params
+        complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
+        real(rp) :: alp, b, alp2, b2
+
+        psi = (0.0_rp, 0.0_rp)
+        allocate(pp, mold=psi)
+        allocate(pp2, mold=psi)
+
+        ! F_Pi+Sigma_p+ part
+        ! VPi+_p+ x vsp*Q-
+        call Qm_on_psi(psi_in, pp)
+        call spoly_on_psi(pp, pp2, params%vsp%a%coefs)
+        alp = params%vsp%alp
+        b = params%vsp%b
+        call f_VPip_p_lhs_op(pp2, pp, tot_energy, alp, b, params)
+        psi = pp
+
+        ! F_Pi+Sigma_s part
+        ! vps*Q- x VSigma_s
+        alp = params%vps%alp
+        b = params%vps%b
+        call f_VSigma_s_rhs_op(psi_in, pp, tot_energy, alp, b, params)
+        call Qm_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
+        psi = psi + pp
+
+        ! wps*t^2*Q- x VSigma_s
+        alp = params%wps%alp
+        b = params%wps%b
+        call f_VSigma_s_rhs_op(psi_in, pp, tot_energy, alp, b, params)
+        call Qm_on_psi(pp, pp2)
+        call t2_on_psi(pp2, pp)
+        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
+        psi = psi + pp2
+
+        ! F_Pi+Sigma_p- part
+        ! VPi+_p- x vsp*Q+
+        call Qp_on_psi(psi_in, pp)
+        call spoly_on_psi(pp, pp2, params%vsp%a%coefs)
+        alp = params%vsp%alp
+        b = params%vsp%b
+        call f_VPip_m_lhs_op(pp2, pp, tot_energy, alp, b, params)
+        psi = psi + pp
+
+        ! F_Pi+Sigma_pz part
+        ! vpz*t*Q- x vsz*ŧ
+        call t_on_psi(psi_in, pp)
+        call spoly_on_psi(pp, pp2, params%vsz%a%coefs)
+        alp = params%vsz%alp
+        b = params%vsz%b
+        alp2 = params%vpz%alp
+        b2 = params%vpz%b
+        call f_e_operator(pp2, pp, tot_energy, alp2, alp, b2, b)
+        call Qm_on_psi(pp, pp2)
+        call t_on_psi(pp2, pp)
+        call spoly_on_psi(pp, pp2, params%vpz%a%coefs)
+        psi = psi + pp2
+
+        deallocate(pp, pp2)
+
+    end subroutine f_ps_element_op
+    ! #########################################################################
+
+
+    ! -------------------------------------------------------------------------
+    ! F+-(E) = F_Pi+Pi-(E)
+    ! -------------------------------------------------------------------------
+
+    ! auxiliary right-hand side operator VPi-_s^*
+    ! (b*E)^alp*exp(-b*E) x (vps*Q- + wps*t^2*Q-)
+    ! b = b_lhs, alp = alp_lhs
+    subroutine f_VPim_s_rhs_op(psi_in, psi, tot_energy, alp_lhs, b_lhs, params)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        real(rp), intent(in) :: tot_energy, alp_lhs, b_lhs
+        type(TVdeParams), intent(in) :: params
+        complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:), pp3(:,:,:,:)
+        real(rp) :: alp, b
+
+        psi = (0.0_rp, 0.0_rp)
+        allocate(pp, mold=psi)
+        allocate(pp2, mold=psi)
+        allocate(pp3, mold=psi)
+
+        call Qm_on_psi(psi_in, pp)
+        ! vps * Q-
+        call spoly_on_psi(pp, pp2, params%vps%a%coefs)
+        alp = params%vps%alp
+        b = params%vps%b
+        call f_e_operator(pp2, pp3, tot_energy, alp_lhs, alp, b_lhs, b)
+        psi = pp3
+
+        ! wps * t^2 * Q-
+        call t2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%wps%a%coefs)
+        alp = params%wps%alp
+        b = params%wps%b
+        call f_e_operator(pp, pp2, tot_energy, alp_lhs, alp, b_lhs, b)
+        psi = psi + pp2
+
+        deallocate(pp, pp2, pp3)
+
+    end subroutine f_VPim_s_rhs_op
+
+    ! F+-(E) operator
+    ! F+- = F+-_p+ + F+-_s + F+-_p- + F+-_pz
+    subroutine f_pm_element_op(psi_in, psi, tot_energy, params)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        real(rp), intent(in) :: tot_energy
+        type(TVdeParams), intent(in) :: params
+        complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:), pp3(:,:,:,:)
+        real(rp) :: alp, b
+
+        psi = (0.0_rp, 0.0_rp)
+        allocate(pp, mold=psi)
+        allocate(pp2, mold=psi)
+        allocate(pp3, mold=psi)
+
+        ! F_Pi+Pi-_p+ part
+        ! VPi+_p+ x wpp1*Q-^2
+        call Qm2_on_psi(psi_in, pp)
+        call spoly_on_psi(pp, pp2, params%wpp%a1%coefs)
+        alp = params%wpp%alp1
+        b = params%wpp%b1
+        call f_VPip_p_lhs_op(pp2, pp3, tot_energy, alp, b, params)
+        psi = pp3
+
+        ! VPi+_p+ x wpp2*Q-^2
+        call spoly_on_psi(pp, pp2, params%wpp%a2%coefs)
+        alp = params%wpp%alp2
+        b = params%wpp%b2
+        call f_VPip_p_lhs_op(pp2, pp, tot_energy, alp, b, params)
+        psi = psi + pp
+
+        ! F_Pi+Pi-_s part
+        ! vps*Q- x VSigma_s^*
+        alp = params%vps%alp
+        b = params%vps%b
+        call f_VPim_s_rhs_op(psi_in, pp, tot_energy, alp, b, params)
+        call Qm_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
+        psi = psi + pp
+
+        ! wps*t^2*Q- x VSigma_s^*
+        alp = params%wps%alp
+        b = params%wps%b
+        call f_VPim_s_rhs_op(psi_in, pp, tot_energy, alp, b, params)
+        call Qm_on_psi(pp, pp2)
+        call t2_on_psi(pp2, pp)
+        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
+        psi = psi + pp2
+
+        ! F_Pi+Pi-_p- part
+        ! wpp1*Q-^2 x VPi+_p+^*
+        alp = params%wpp%alp1
+        b = params%wpp%b1
+        call f_VPip_p_rhs_op(psi_in, pp, tot_energy, alp, b, params)
+        call Qm2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%wpp%a1%coefs)
+        psi = psi + pp
+
+        ! wpp2*Q-^2 x VPi+_p+^*
+        alp = params%wpp%alp2
+        b = params%wpp%b2
+        call f_VPip_p_rhs_op(psi_in, pp, tot_energy, alp, b, params)
+        call Qm2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%wpp%a2%coefs)
+        psi = psi + pp
+
+        ! F_Pi+Pi-_p- part
+        ! vpz*t*Q- x vpz*t*Q-
+        call Qm_on_psi(psi_in, pp)
+        call t_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpz%a%coefs)
+        alp = params%vpz%alp
+        b = params%vpz%b
+        call f_e_operator(pp, pp2, tot_energy, alp, alp, b, b)
+        call Qm_on_psi(pp2, pp)
+        call t_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpz%a%coefs)
+        psi = psi + pp
+
+        deallocate(pp, pp2, pp3)
+
+    end subroutine f_pm_element_op
+    ! #########################################################################
 
 
     subroutine f_pp_0(psi_in, psi, tot_energy, params)
