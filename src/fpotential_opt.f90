@@ -27,29 +27,50 @@ module fpotential_opt
     implicit none
 
     ! auxiliary arrays to store energy-dependent terms of F(E) operator
-    complex(rp), allocatable, target, save, private :: aux_f_e_vpp0_vsp(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_vpp2b1_vsp(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_vpp2b2_vsp(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_vpp2u_vsp(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_vpp0_wpp1(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_vpp2b1_wpp1(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_vpp2b2_wpp1(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_vpp2u_wpp1(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_vpp0_wpp2(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_vpp2b1_wpp2(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_vpp2b2_wpp2(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_vpp2u_wpp2(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_vps_vss0(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_vps_vss2b(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_vps_vss2u(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_wps_vss0(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_wps_vss2b(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_wps_vss2u(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_vps_vps(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_vps_wps(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_wps_wps(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_vpz_vsz(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: aux_f_e_vpz_vpz(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp0_vpp0(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp0_vpp2b1(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp0_vpp2b2(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp0_vpp2u(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp2b1_vpp2b1(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp2b1_vpp2b2(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp2b1_vpp2u(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp2b2_vpp2b2(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp2b2_vpp2u(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp2u_vpp2u(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_wpp1_wpp1(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_wpp1_wpp2(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_wpp2_wpp2(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vsp_vsp(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vss0_vss0(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vss0_vss2b(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vss0_vss2u(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vss2b_vss2b(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vss2b_vss2u(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vss2u_vss2u(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vsz_vsz(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp0_vsp(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp2b1_vsp(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp2b2_vsp(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp2u_vsp(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp0_wpp1(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp2b1_wpp1(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp2b2_wpp1(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp2u_wpp1(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp0_wpp2(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp2b1_wpp2(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp2b2_wpp2(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpp2u_wpp2(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vps_vss0(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vps_vss2b(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vps_vss2u(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_wps_vss0(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_wps_vss2b(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_wps_vss2u(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vps_vps(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vps_wps(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_wps_wps(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpz_vsz(:,:,:,:)
+    complex(rp), allocatable, target, save, private :: f_e_vpz_vpz(:,:,:,:)
 
     contains
  
@@ -75,61 +96,272 @@ module fpotential_opt
         type(TVdeParams), intent(in) :: params
         real(rp) :: alp1, alp2, b1, b2
 
-        if (allocated(aux_f_e_vpp0_vsp)) deallocate(aux_f_e_vpp0_vsp)
-        if (allocated(aux_f_e_vpp2b1_vsp)) deallocate(aux_f_e_vpp2b1_vsp)
-        if (allocated(aux_f_e_vpp2b2_vsp)) deallocate(aux_f_e_vpp2b2_vsp)
-        if (allocated(aux_f_e_vpp2u_vsp)) deallocate(aux_f_e_vpp2u_vsp)
-        if (allocated(aux_f_e_vpp0_wpp1)) deallocate(aux_f_e_vpp0_wpp1)
-        if (allocated(aux_f_e_vpp2b1_wpp1)) deallocate(aux_f_e_vpp2b1_wpp1)
-        if (allocated(aux_f_e_vpp2b2_wpp1)) deallocate(aux_f_e_vpp2b2_wpp1)
-        if (allocated(aux_f_e_vpp2u_wpp1)) deallocate(aux_f_e_vpp2u_wpp1)
-        if (allocated(aux_f_e_vpp0_wpp2)) deallocate(aux_f_e_vpp0_wpp2)
-        if (allocated(aux_f_e_vpp2b1_wpp2)) deallocate(aux_f_e_vpp2b1_wpp2)
-        if (allocated(aux_f_e_vpp2b2_wpp2)) deallocate(aux_f_e_vpp2b2_wpp2)
-        if (allocated(aux_f_e_vpp2u_wpp2)) deallocate(aux_f_e_vpp2u_wpp2)
-        if (allocated(aux_f_e_vps_vss0)) deallocate(aux_f_e_vps_vss0)
-        if (allocated(aux_f_e_vps_vss2b)) deallocate(aux_f_e_vps_vss2b)
-        if (allocated(aux_f_e_vps_vss2u)) deallocate(aux_f_e_vps_vss2u)
-        if (allocated(aux_f_e_wps_vss0)) deallocate(aux_f_e_wps_vss0)
-        if (allocated(aux_f_e_wps_vss2b)) deallocate(aux_f_e_wps_vss2b)
-        if (allocated(aux_f_e_wps_vss2u)) deallocate(aux_f_e_wps_vss2u)
-        if (allocated(aux_f_e_vps_vps)) deallocate(aux_f_e_vps_vps)
-        if (allocated(aux_f_e_vps_wps)) deallocate(aux_f_e_vps_wps)
-        if (allocated(aux_f_e_wps_wps)) deallocate(aux_f_e_wps_wps)
-        if (allocated(aux_f_e_vpz_vsz)) deallocate(aux_f_e_vpz_vsz)
-        if (allocated(aux_f_e_vpz_vpz)) deallocate(aux_f_e_vpz_vpz)
+        if (allocated(f_e_vpp0_vpp0)) deallocate(f_e_vpp0_vpp0)
+        if (allocated(f_e_vpp0_vpp2b1)) deallocate(f_e_vpp0_vpp2b1)
+        if (allocated(f_e_vpp0_vpp2b2)) deallocate(f_e_vpp0_vpp2b2)
+        if (allocated(f_e_vpp0_vpp2u)) deallocate(f_e_vpp0_vpp2u)
+        if (allocated(f_e_vpp2b1_vpp2b1)) deallocate(f_e_vpp2b1_vpp2b1)
+        if (allocated(f_e_vpp2b1_vpp2b2)) deallocate(f_e_vpp2b1_vpp2b2)
+        if (allocated(f_e_vpp2b1_vpp2u)) deallocate(f_e_vpp2b1_vpp2u)
+        if (allocated(f_e_vpp2b2_vpp2b2)) deallocate(f_e_vpp2b2_vpp2b2)
+        if (allocated(f_e_vpp2b2_vpp2u)) deallocate(f_e_vpp2b2_vpp2u)
+        if (allocated(f_e_vpp2u_vpp2u)) deallocate(f_e_vpp2u_vpp2u)
+        if (allocated(f_e_wpp1_wpp1)) deallocate(f_e_wpp1_wpp1)
+        if (allocated(f_e_wpp1_wpp2)) deallocate(f_e_wpp1_wpp2)
+        if (allocated(f_e_wpp2_wpp2)) deallocate(f_e_wpp2_wpp2)
+        if (allocated(f_e_vsp_vsp)) deallocate(f_e_vsp_vsp)
+        if (allocated(f_e_vss0_vss0)) deallocate(f_e_vss0_vss0)
+        if (allocated(f_e_vss0_vss2b)) deallocate(f_e_vss0_vss2b)
+        if (allocated(f_e_vss0_vss2u)) deallocate(f_e_vss0_vss2u)
+        if (allocated(f_e_vss2b_vss2b)) deallocate(f_e_vss2b_vss2b)
+        if (allocated(f_e_vss2b_vss2u)) deallocate(f_e_vss2b_vss2u)
+        if (allocated(f_e_vss2u_vss2u)) deallocate(f_e_vss2u_vss2u)
+        if (allocated(f_e_vsz_vsz)) deallocate(f_e_vsz_vsz)
 
-        allocate(aux_f_e_vpp0_vsp(0:ns_size-1,0:nt_size-1,0:nb_size-1, &
+        if (allocated(f_e_vpp0_vsp)) deallocate(f_e_vpp0_vsp)
+        if (allocated(f_e_vpp2b1_vsp)) deallocate(f_e_vpp2b1_vsp)
+        if (allocated(f_e_vpp2b2_vsp)) deallocate(f_e_vpp2b2_vsp)
+        if (allocated(f_e_vpp2u_vsp)) deallocate(f_e_vpp2u_vsp)
+        if (allocated(f_e_vpp0_wpp1)) deallocate(f_e_vpp0_wpp1)
+        if (allocated(f_e_vpp2b1_wpp1)) deallocate(f_e_vpp2b1_wpp1)
+        if (allocated(f_e_vpp2b2_wpp1)) deallocate(f_e_vpp2b2_wpp1)
+        if (allocated(f_e_vpp2u_wpp1)) deallocate(f_e_vpp2u_wpp1)
+        if (allocated(f_e_vpp0_wpp2)) deallocate(f_e_vpp0_wpp2)
+        if (allocated(f_e_vpp2b1_wpp2)) deallocate(f_e_vpp2b1_wpp2)
+        if (allocated(f_e_vpp2b2_wpp2)) deallocate(f_e_vpp2b2_wpp2)
+        if (allocated(f_e_vpp2u_wpp2)) deallocate(f_e_vpp2u_wpp2)
+        if (allocated(f_e_vps_vss0)) deallocate(f_e_vps_vss0)
+        if (allocated(f_e_vps_vss2b)) deallocate(f_e_vps_vss2b)
+        if (allocated(f_e_vps_vss2u)) deallocate(f_e_vps_vss2u)
+        if (allocated(f_e_wps_vss0)) deallocate(f_e_wps_vss0)
+        if (allocated(f_e_wps_vss2b)) deallocate(f_e_wps_vss2b)
+        if (allocated(f_e_wps_vss2u)) deallocate(f_e_wps_vss2u)
+        if (allocated(f_e_vps_vps)) deallocate(f_e_vps_vps)
+        if (allocated(f_e_vps_wps)) deallocate(f_e_vps_wps)
+        if (allocated(f_e_wps_wps)) deallocate(f_e_wps_wps)
+        if (allocated(f_e_vpz_vsz)) deallocate(f_e_vpz_vsz)
+        if (allocated(f_e_vpz_vpz)) deallocate(f_e_vpz_vpz)
+
+        allocate(f_e_vpp0_vsp(0:ns_size-1,0:nt_size-1,0:nb_size-1, &
             & -lb_max:lb_max))
-        allocate(aux_f_e_vpp2b1_vsp, mold=aux_f_e_vpp0_vsp)
-        allocate(aux_f_e_vpp2b2_vsp, mold=aux_f_e_vpp0_vsp)
-        allocate(aux_f_e_vpp2u_vsp, mold=aux_f_e_vpp0_vsp)
-        allocate(aux_f_e_vpp0_wpp1, mold=aux_f_e_vpp0_vsp)
-        allocate(aux_f_e_vpp2b1_wpp1, mold=aux_f_e_vpp0_vsp)
-        allocate(aux_f_e_vpp2b2_wpp1, mold=aux_f_e_vpp0_vsp)
-        allocate(aux_f_e_vpp2u_wpp1, mold=aux_f_e_vpp0_vsp)
-        allocate(aux_f_e_vpp0_wpp2, mold=aux_f_e_vpp0_vsp)
-        allocate(aux_f_e_vpp2b1_wpp2, mold=aux_f_e_vpp0_vsp)
-        allocate(aux_f_e_vpp2b2_wpp2, mold=aux_f_e_vpp0_vsp)
-        allocate(aux_f_e_vpp2u_wpp2, mold=aux_f_e_vpp0_vsp)
-        allocate(aux_f_e_vps_vss0, mold=aux_f_e_vpp0_vsp)
-        allocate(aux_f_e_vps_vss2b, mold=aux_f_e_vpp0_vsp)
-        allocate(aux_f_e_vps_vss2u, mold=aux_f_e_vpp0_vsp)
-        allocate(aux_f_e_wps_vss0, mold=aux_f_e_vpp0_vsp)
-        allocate(aux_f_e_wps_vss2b, mold=aux_f_e_vpp0_vsp)
-        allocate(aux_f_e_wps_vss2u, mold=aux_f_e_vpp0_vsp)
-        allocate(aux_f_e_vps_vps, mold=aux_f_e_vpp0_vsp)
-        allocate(aux_f_e_vps_wps, mold=aux_f_e_vpp0_vsp)
-        allocate(aux_f_e_wps_wps, mold=aux_f_e_vpp0_vsp)
-        allocate(aux_f_e_vpz_vsz, mold=aux_f_e_vpp0_vsp)
-        allocate(aux_f_e_vpz_vpz, mold=aux_f_e_vpp0_vsp)
+        allocate(f_e_vpp0_vpp0, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpp0_vpp2b1, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpp0_vpp2b2, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpp0_vpp2u, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpp2b1_vpp2b1, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpp2b1_vpp2b2, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpp2b1_vpp2u, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpp2b2_vpp2b2, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpp2b2_vpp2u, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpp2u_vpp2u, mold=f_e_vpp0_vsp)
+        allocate(f_e_wpp1_wpp1, mold=f_e_vpp0_vsp)
+        allocate(f_e_wpp1_wpp2, mold=f_e_vpp0_vsp)
+        allocate(f_e_wpp2_wpp2, mold=f_e_vpp0_vsp)
+        allocate(f_e_vsp_vsp, mold=f_e_vpp0_vsp)
+        allocate(f_e_vss0_vss0, mold=f_e_vpp0_vsp)
+        allocate(f_e_vss0_vss2b, mold=f_e_vpp0_vsp)
+        allocate(f_e_vss0_vss2u, mold=f_e_vpp0_vsp)
+        allocate(f_e_vss2b_vss2b, mold=f_e_vpp0_vsp)
+        allocate(f_e_vss2b_vss2u, mold=f_e_vpp0_vsp)
+        allocate(f_e_vss2u_vss2u, mold=f_e_vpp0_vsp)
+        allocate(f_e_vsz_vsz, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpp2b1_vsp, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpp2b2_vsp, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpp2u_vsp, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpp0_wpp1, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpp2b1_wpp1, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpp2b2_wpp1, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpp2u_wpp1, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpp0_wpp2, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpp2b1_wpp2, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpp2b2_wpp2, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpp2u_wpp2, mold=f_e_vpp0_vsp)
+        allocate(f_e_vps_vss0, mold=f_e_vpp0_vsp)
+        allocate(f_e_vps_vss2b, mold=f_e_vpp0_vsp)
+        allocate(f_e_vps_vss2u, mold=f_e_vpp0_vsp)
+        allocate(f_e_wps_vss0, mold=f_e_vpp0_vsp)
+        allocate(f_e_wps_vss2b, mold=f_e_vpp0_vsp)
+        allocate(f_e_wps_vss2u, mold=f_e_vpp0_vsp)
+        allocate(f_e_vps_vps, mold=f_e_vpp0_vsp)
+        allocate(f_e_vps_wps, mold=f_e_vpp0_vsp)
+        allocate(f_e_wps_wps, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpz_vsz, mold=f_e_vpp0_vsp)
+        allocate(f_e_vpz_vpz, mold=f_e_vpp0_vsp)
+
+        ! vpp0 & vpp0
+        alp1 = params%vpp0%alp
+        b1 = params%vpp0%b
+        alp2 = alp1
+        b2 = b1
+        call calc_f_e_term(tot_energy, f_e_vpp0_vpp0, alp1, alp2, &
+            & b1, b2)
+
+        ! vpp0 & vpp2b1
+        alp1 = params%vpp0%alp
+        b1 = params%vpp0%b
+        alp2 = params%vpp2b%alp1
+        b2 = params%vpp2b%b1
+        call calc_f_e_term(tot_energy, f_e_vpp0_vpp2b1, alp1, alp2, &
+            & b1, b2)
+
+        ! vpp0 & vpp2b2
+        alp1 = params%vpp0%alp
+        b1 = params%vpp0%b
+        alp2 = params%vpp2b%alp2
+        b2 = params%vpp2b%b2
+        call calc_f_e_term(tot_energy, f_e_vpp0_vpp2b2, alp1, alp2, &
+            & b1, b2)
+
+        ! vpp0 & vpp2u
+        alp1 = params%vpp0%alp
+        b1 = params%vpp0%b
+        alp2 = params%vpp2u%alp
+        b2 = params%vpp2u%b
+        call calc_f_e_term(tot_energy, f_e_vpp0_vpp2u, alp1, alp2, &
+            & b1, b2)
+
+        ! vpp2b1 & vpp2b1
+        alp1 = params%vpp2b%alp1
+        b1 = params%vpp2b%b1
+        alp2 = alp1
+        b2 = b1
+        call calc_f_e_term(tot_energy, f_e_vpp2b1_vpp2b1, alp1, alp2, &
+            & b1, b2)
+
+        ! vpp2b1 & vpp2b2
+        alp1 = params%vpp2b%alp1
+        b1 = params%vpp2b%b1
+        alp2 = params%vpp2b%alp2
+        b2 = params%vpp2b%b2
+        call calc_f_e_term(tot_energy, f_e_vpp2b1_vpp2b2, alp1, alp2, &
+            & b1, b2)
+
+        ! vpp2b1 & vpp2u
+        alp1 = params%vpp2b%alp1
+        b1 = params%vpp2b%b1
+        alp2 = params%vpp2u%alp
+        b2 = params%vpp2u%b
+        call calc_f_e_term(tot_energy, f_e_vpp2b1_vpp2u, alp1, alp2, &
+            & b1, b2)
+
+        ! vpp2b2 & vpp2b2
+        alp1 = params%vpp2b%alp2
+        b1 = params%vpp2b%b2
+        alp2 = alp1
+        b2 = b1
+        call calc_f_e_term(tot_energy, f_e_vpp2b2_vpp2b2, alp1, alp2, &
+            & b1, b2)
+
+        ! vpp2b2 & vpp2u
+        alp1 = params%vpp2b%alp2
+        b1 = params%vpp2b%b2
+        alp2 = params%vpp2u%alp
+        b2 = params%vpp2u%b
+        call calc_f_e_term(tot_energy, f_e_vpp2b2_vpp2u, alp1, alp2, &
+            & b1, b2)
+
+        ! vpp2u & vpp2u
+        alp1 = params%vpp2u%alp
+        b1 = params%vpp2u%b
+        alp2 = alp1
+        b2 = b1
+        call calc_f_e_term(tot_energy, f_e_vpp2u_vpp2u, alp1, alp2, &
+            & b1, b2)
+
+        ! wpp1 & wpp1
+        alp1 = params%wpp%alp1
+        b1 = params%wpp%b1
+        alp2 = alp1
+        b2 = b1
+        call calc_f_e_term(tot_energy, f_e_wpp1_wpp1, alp1, alp2, &
+            & b1, b2)
+
+        ! wpp1 & wpp2
+        alp1 = params%wpp%alp1
+        b1 = params%wpp%b1
+        alp2 = params%wpp%alp2
+        b2 = params%wpp%b2
+        call calc_f_e_term(tot_energy, f_e_wpp1_wpp2, alp1, alp2, &
+            & b1, b2)
+
+        ! wpp2 & wpp2
+        alp1 = params%wpp%alp2
+        b1 = params%wpp%b2
+        alp2 = alp1
+        b2 = b1
+        call calc_f_e_term(tot_energy, f_e_wpp2_wpp2, alp1, alp2, &
+            & b1, b2)
+
+        ! vsp & vsp
+        alp1 = params%vsp%alp
+        b1 = params%vsp%b
+        alp2 = alp1
+        b2 = b1
+        call calc_f_e_term(tot_energy, f_e_vsp_vsp, alp1, alp2, &
+            & b1, b2)
+
+        ! vss0 & vss0
+        alp1 = params%vss0%alp
+        b1 = params%vss0%b
+        alp2 = alp1
+        b2 = b1
+        call calc_f_e_term(tot_energy, f_e_vss0_vss0, alp1, alp2, &
+            & b1, b2)
+
+        ! vss0 & vss2b
+        alp1 = params%vss0%alp
+        b1 = params%vss0%b
+        alp2 = params%vss2b%alp
+        b2 = params%vss2b%b
+        call calc_f_e_term(tot_energy, f_e_vss0_vss2b, alp1, alp2, &
+            & b1, b2)
+
+        ! vss0 & vss2u
+        alp1 = params%vss0%alp
+        b1 = params%vss0%b
+        alp2 = params%vss2u%alp
+        b2 = params%vss2u%b
+        call calc_f_e_term(tot_energy, f_e_vss0_vss2u, alp1, alp2, &
+            & b1, b2)
+
+        ! vss2b & vss2b
+        alp1 = params%vss2b%alp
+        b1 = params%vss2b%b
+        alp2 = alp1
+        b2 = b1
+        call calc_f_e_term(tot_energy, f_e_vss2b_vss2b, alp1, alp2, &
+            & b1, b2)
+
+        ! vss2b & vss2u
+        alp1 = params%vss2b%alp
+        b1 = params%vss2b%b
+        alp2 = params%vss2u%alp
+        b2 = params%vss2u%b
+        call calc_f_e_term(tot_energy, f_e_vss2b_vss2u, alp1, alp2, &
+            & b1, b2)
+
+        ! vss2u & vss2u
+        alp1 = params%vss2u%alp
+        b1 = params%vss2u%b
+        alp2 = params%vss2u%alp
+        b2 = params%vss2u%b
+        call calc_f_e_term(tot_energy, f_e_vss2u_vss2u, alp1, alp2, &
+            & b1, b2)
+
+        ! vsz & vsz
+        alp1 = params%vsz%alp
+        b1 = params%vsz%b
+        alp2 = alp1
+        b2 = b1
+        call calc_f_e_term(tot_energy, f_e_vsz_vsz, alp1, alp2, &
+            & b1, b2)
 
         ! vpp0 & vsp
         alp1 = params%vpp0%alp
         b1 = params%vpp0%b
         alp2 = params%vsp%alp
         b2 = params%vsp%b
-        call calc_f_e_term(tot_energy, aux_f_e_vpp0_vsp, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_vpp0_vsp, alp1, alp2, &
             & b1, b2)
 
         ! vpp2b1 & vsp
@@ -137,7 +369,7 @@ module fpotential_opt
         b1 = params%vpp2b%b1
         alp2 = params%vsp%alp
         b2 = params%vsp%b
-        call calc_f_e_term(tot_energy, aux_f_e_vpp2b1_vsp, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_vpp2b1_vsp, alp1, alp2, &
             & b1, b2)
 
         ! vpp2b2 & vsp
@@ -145,7 +377,7 @@ module fpotential_opt
         b1 = params%vpp2b%b2
         alp2 = params%vsp%alp
         b2 = params%vsp%b
-        call calc_f_e_term(tot_energy, aux_f_e_vpp2b2_vsp, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_vpp2b2_vsp, alp1, alp2, &
             & b1, b2)
 
         ! vpp2u & vsp
@@ -153,7 +385,7 @@ module fpotential_opt
         b1 = params%vpp2u%b
         alp2 = params%vsp%alp
         b2 = params%vsp%b
-        call calc_f_e_term(tot_energy, aux_f_e_vpp2u_vsp, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_vpp2u_vsp, alp1, alp2, &
             & b1, b2)
 
         ! vpp0 & wpp1
@@ -161,7 +393,7 @@ module fpotential_opt
         b1 = params%vpp0%b
         alp2 = params%wpp%alp1
         b2 = params%wpp%b1
-        call calc_f_e_term(tot_energy, aux_f_e_vpp0_wpp1, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_vpp0_wpp1, alp1, alp2, &
             & b1, b2)
 
         ! vpp2b1 & wpp1
@@ -169,7 +401,7 @@ module fpotential_opt
         b1 = params%vpp2b%b1
         alp2 = params%wpp%alp1
         b2 = params%wpp%b1
-        call calc_f_e_term(tot_energy, aux_f_e_vpp2b1_wpp1, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_vpp2b1_wpp1, alp1, alp2, &
             & b1, b2)
 
         ! vpp2b2 & wpp1
@@ -177,7 +409,7 @@ module fpotential_opt
         b1 = params%vpp2b%b2
         alp2 = params%wpp%alp1
         b2 = params%wpp%b1
-        call calc_f_e_term(tot_energy, aux_f_e_vpp2b2_wpp1, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_vpp2b2_wpp1, alp1, alp2, &
             & b1, b2)
 
         ! vpp2u & wpp1
@@ -185,7 +417,7 @@ module fpotential_opt
         b1 = params%vpp2u%b
         alp2 = params%wpp%alp1
         b2 = params%wpp%b1
-        call calc_f_e_term(tot_energy, aux_f_e_vpp2u_wpp1, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_vpp2u_wpp1, alp1, alp2, &
             & b1, b2)
 
         ! vpp0 & wpp2
@@ -193,7 +425,7 @@ module fpotential_opt
         b1 = params%vpp0%b
         alp2 = params%wpp%alp2
         b2 = params%wpp%b2
-        call calc_f_e_term(tot_energy, aux_f_e_vpp0_wpp2, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_vpp0_wpp2, alp1, alp2, &
             & b1, b2)
 
         ! vpp2b1 & wpp2
@@ -201,7 +433,7 @@ module fpotential_opt
         b1 = params%vpp2b%b1
         alp2 = params%wpp%alp2
         b2 = params%wpp%b2
-        call calc_f_e_term(tot_energy, aux_f_e_vpp2b1_wpp2, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_vpp2b1_wpp2, alp1, alp2, &
             & b1, b2)
 
         ! vpp2b2 & wpp2
@@ -209,7 +441,7 @@ module fpotential_opt
         b1 = params%vpp2b%b2
         alp2 = params%wpp%alp2
         b2 = params%wpp%b2
-        call calc_f_e_term(tot_energy, aux_f_e_vpp2b2_wpp2, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_vpp2b2_wpp2, alp1, alp2, &
             & b1, b2)
 
         ! vpp2u & wpp2
@@ -217,7 +449,7 @@ module fpotential_opt
         b1 = params%vpp2u%b
         alp2 = params%wpp%alp2
         b2 = params%wpp%b2
-        call calc_f_e_term(tot_energy, aux_f_e_vpp2u_wpp2, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_vpp2u_wpp2, alp1, alp2, &
             & b1, b2)
 
         ! vps & vss0
@@ -225,7 +457,7 @@ module fpotential_opt
         b1 = params%vps%b
         alp2 = params%vss0%alp
         b2 = params%vss0%b
-        call calc_f_e_term(tot_energy, aux_f_e_vps_vss0, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_vps_vss0, alp1, alp2, &
             & b1, b2)
 
         ! vps & vss2b
@@ -233,7 +465,7 @@ module fpotential_opt
         b1 = params%vps%b
         alp2 = params%vss2b%alp
         b2 = params%vss2b%b
-        call calc_f_e_term(tot_energy, aux_f_e_vps_vss2b, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_vps_vss2b, alp1, alp2, &
             & b1, b2)
 
         ! vps & vss2u
@@ -241,7 +473,7 @@ module fpotential_opt
         b1 = params%vps%b
         alp2 = params%vss2u%alp
         b2 = params%vss2u%b
-        call calc_f_e_term(tot_energy, aux_f_e_vps_vss2u, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_vps_vss2u, alp1, alp2, &
             & b1, b2)
 
         ! wps & vss0
@@ -249,7 +481,7 @@ module fpotential_opt
         b1 = params%wps%b
         alp2 = params%vss0%alp
         b2 = params%vss0%b
-        call calc_f_e_term(tot_energy, aux_f_e_wps_vss0, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_wps_vss0, alp1, alp2, &
             & b1, b2)
 
         ! wps & vss2b
@@ -257,7 +489,7 @@ module fpotential_opt
         b1 = params%wps%b
         alp2 = params%vss2b%alp
         b2 = params%vss2b%b
-        call calc_f_e_term(tot_energy, aux_f_e_wps_vss2b, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_wps_vss2b, alp1, alp2, &
             & b1, b2)
 
         ! wps & vss2u
@@ -265,7 +497,7 @@ module fpotential_opt
         b1 = params%wps%b
         alp2 = params%vss2u%alp
         b2 = params%vss2u%b
-        call calc_f_e_term(tot_energy, aux_f_e_wps_vss2u, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_wps_vss2u, alp1, alp2, &
             & b1, b2)
 
         ! vps & vps
@@ -273,7 +505,7 @@ module fpotential_opt
         b1 = params%vps%b
         alp2 = alp1
         b2 = b1
-        call calc_f_e_term(tot_energy, aux_f_e_vps_vps, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_vps_vps, alp1, alp2, &
             & b1, b2)
 
         ! vps & wps
@@ -281,7 +513,7 @@ module fpotential_opt
         b1 = params%vps%b
         alp2 = params%wps%alp
         b2 = params%wps%b
-        call calc_f_e_term(tot_energy, aux_f_e_vps_wps, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_vps_wps, alp1, alp2, &
             & b1, b2)
 
         ! wps & wps
@@ -289,7 +521,7 @@ module fpotential_opt
         b1 = params%wps%b
         alp2 = params%wps%alp
         b2 = params%wps%b
-        call calc_f_e_term(tot_energy, aux_f_e_wps_wps, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_wps_wps, alp1, alp2, &
             & b1, b2)
 
         ! vpz & vsz
@@ -297,7 +529,7 @@ module fpotential_opt
         b1 = params%vpz%b
         alp2 = params%vsz%alp
         b2 = params%vsz%b
-        call calc_f_e_term(tot_energy, aux_f_e_vpz_vsz, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_vpz_vsz, alp1, alp2, &
             & b1, b2)
 
         ! vpz & vpz
@@ -305,7 +537,7 @@ module fpotential_opt
         b1 = params%vpz%b
         alp2 = alp1
         b2 = b1
-        call calc_f_e_term(tot_energy, aux_f_e_vpz_vpz, alp1, alp2, &
+        call calc_f_e_term(tot_energy, f_e_vpz_vpz, alp1, alp2, &
             & b1, b2)
 
     end subroutine precalc_all_f_energy_terms
@@ -338,7 +570,8 @@ module fpotential_opt
                 do it = 0, nt_size - 1
                     do is = 0, ns_size - 1
                         ele = tot_energy - neutral_energy(is, it, ib)
-                        del = a * delta_int_opt(ele, alpha, beta, gal, piOsin, cosal)
+                        del = a * delta_int_opt(ele, alpha, beta, gal, &
+                            & piOsin, cosal)
                         if (ele < 0.0_rp) then
                             gm = 0.0_rp
                         else
@@ -355,144 +588,25 @@ module fpotential_opt
     ! apply energy operator f(E-H0) of one combination of continuum-coupling 
     ! terms given by string term on vector psi_in
     ! psi(ns,nt,nb,lb) = f(E-E0(ns,nt,nb)) * psi_in(ns,nt,nb,lb)
-    subroutine f_energy_op(psi_in, psi, term)
+    subroutine f_energy_op(psi_in, psi, f_term)
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
         complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
-        character(*), intent(in) :: term
-        complex(rp), pointer :: f(:,:,:,:)
+        complex(rp), intent(in) :: f_term(0:,0:,0:,-lb_max:)
         integer :: is, it, ib, lb, j
 
         psi = (0.0_rp, 0.0_rp)
-
-        ! select the precalculated and stored energy-dependent term
-        select case (term)
-            case ('vpp0_vsp')
-                f => aux_f_e_vpp0_vsp
-            case ('vsp_vpp0')
-                f => aux_f_e_vpp0_vsp
-            
-            case ('vpp2b1_vsp')
-                f => aux_f_e_vpp2b1_vsp
-            case ('vsp_vpp2b1')
-                f => aux_f_e_vpp2b1_vsp
-
-            case ('vpp2b2_vsp')
-                f => aux_f_e_vpp2b2_vsp
-            case ('vsp_vpp2b2')
-                f => aux_f_e_vpp2b2_vsp
-
-            case ('vpp2u_vsp')
-                f => aux_f_e_vpp2u_vsp
-            case ('vsp_vpp2u')
-                f => aux_f_e_vpp2u_vsp
-
-            case ('vpp0_wpp1')
-                f => aux_f_e_vpp0_wpp1
-            case ('wpp1_vpp0')
-                f => aux_f_e_vpp0_wpp1
-            
-            case ('vpp2b1_wpp1')
-                f => aux_f_e_vpp2b1_wpp1
-            case ('wpp1_vpp2b1')
-                f => aux_f_e_vpp2b1_wpp1
-
-            case ('vpp2b2_wpp1')
-                f => aux_f_e_vpp2b2_wpp1
-            case ('wpp1_vpp2b2')
-                f => aux_f_e_vpp2b2_wpp1
-
-            case ('vpp2u_wpp1')
-                f => aux_f_e_vpp2u_wpp1
-            case ('wpp1_vpp2u')
-                f => aux_f_e_vpp2u_wpp1
-
-            case ('vpp0_wpp2')
-                f => aux_f_e_vpp0_wpp2
-            case ('wpp2_vpp0')
-                f => aux_f_e_vpp0_wpp2
-            
-            case ('vpp2b1_wpp2')
-                f => aux_f_e_vpp2b1_wpp2
-            case ('wpp2_vpp2b1')
-                f => aux_f_e_vpp2b1_wpp2
-
-            case ('vpp2b2_wpp2')
-                f => aux_f_e_vpp2b2_wpp2
-            case ('wpp2_vpp2b2')
-                f => aux_f_e_vpp2b2_wpp2
-
-            case ('vpp2u_wpp2')
-                f => aux_f_e_vpp2u_wpp2
-            case ('wpp2_vpp2u')
-                f => aux_f_e_vpp2u_wpp2
-
-            case ('vps_vss0')
-                f => aux_f_e_vps_vss0
-            case ('vss0_vps')
-                f => aux_f_e_vps_vss0
-
-            case ('vps_vss2b')
-                f => aux_f_e_vps_vss2b
-            case ('vss2b_vps')
-                f => aux_f_e_vps_vss2b
-
-            case ('vps_vss2u')
-                f => aux_f_e_vps_vss2u
-            case ('vss2u_vps')
-                f => aux_f_e_vps_vss2u
-
-            case ('wps_vss0')
-                f => aux_f_e_wps_vss0
-            case ('vss0_wps')
-                f => aux_f_e_wps_vss0
-
-            case ('wps_vss2b')
-                f => aux_f_e_wps_vss2b
-            case ('vss2b_wps')
-                f => aux_f_e_wps_vss2b
-
-            case ('wps_vss2u')
-                f => aux_f_e_wps_vss2u
-            case ('vss2u_wps')
-                f => aux_f_e_wps_vss2u
-
-            case ('vps_vps')
-                f => aux_f_e_vps_vps
-
-            case ('vps_wps')
-                f => aux_f_e_vps_wps
-            case ('wps_vps')
-                f => aux_f_e_vps_wps
-
-            case ('wps_wps')
-                f => aux_f_e_wps_wps
-
-            case ('vpz_vsz')
-                f => aux_f_e_vpz_vsz
-            case ('vsz_vpz')
-                f => aux_f_e_vpz_vsz
-
-            case ('vpz_vpz')
-                f => aux_f_e_vpz_vpz
-
-            case default
-                print '(A)', 'f_energy_operator: Uknow term!'
-                print '(A)', 'STOP'
-                stop
-        end select
 
         do ib = 0, nb_size - 1
             j = lval(ib)
             do lb = -j, j, 2
                 do it = 0, nt_size - 1
                     do is = 0, ns_size - 1
-                        psi(is,it,ib,lb) = f(is,it,ib,lb) * psi_in(is,it,ib,lb)
+                        psi(is,it,ib,lb) = f_term(is,it,ib,lb) * &
+                            & psi_in(is,it,ib,lb)
                     end do
                 end do
             end do
         end do
-
-        nullify(f)
 
     end subroutine f_energy_op
 
@@ -535,6 +649,89 @@ module fpotential_opt
         end if
 
     end function delta_int_opt
+   ! #########################################################################
+
+   
+   ! -------------------------------------------------------------------------
+   ! F(E) elements
+   ! -------------------------------------------------------------------------
+   ! return F++|psi_in>, FS+|psi_in>, F-+|psi_in>
+   subroutine f_column1_op(psi_in, psi1, psi2, psi3, params) 
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(out) :: psi1(0:,0:,0:,-lb_max:)
+        complex(rp), intent(out) :: psi2(0:,0:,0:,-lb_max:)
+        complex(rp), intent(out) :: psi3(0:,0:,0:,-lb_max:)
+        type(TVdeParams), intent(in) :: params
+        complex(rp), allocatable :: rho2in1(:,:,:,:)
+        complex(rp), allocatable :: t2in1(:,:,:,:)
+        complex(rp), allocatable :: Qpin1(:,:,:,:)
+        complex(rp), allocatable :: Qp2in1(:,:,:,:)
+        complex(rp), allocatable :: tQpin1(:,:,:,:)
+        complex(rp), allocatable :: t2Qpin1(:,:,:,:)
+        complex(rp), allocatable :: vpp0_in1(:,:,:,:)
+        complex(rp), allocatable :: vpp2b1_rho2in1(:,:,:,:)
+        complex(rp), allocatable :: vpp2b2_rho2in1(:,:,:,:)
+        complex(rp), allocatable :: vpp2u_t2in1(:,:,:,:)
+        complex(rp), allocatable :: vps_Qpin1(:,:,:,:)
+        complex(rp), allocatable :: wps_t2Qpin1(:,:,:,:)
+        complex(rp), allocatable :: wpp1_Qp2in1(:,:,:,:)
+        complex(rp), allocatable :: wpp2_Qp2in1(:,:,:,:)
+        complex(rp), allocatable :: vpz_tQpin1(:,:,:,:)
+        complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
+
+        psi1 = (0.0_rp, 0.0_rp)
+        psi2 = (0.0_rp, 0.0_rp)
+        psi3 = (0.0_rp, 0.0_rp)
+
+        allocate(rho2in1, mold=psi_in)
+        allocate(t2in1, mold=psi_in)
+        allocate(Qpin1, mold=psi_in)
+        allocate(Qp2in1, mold=psi_in)
+        allocate(tQpin1, mold=psi_in)
+        allocate(t2Qpin1, mold=psi_in)
+
+        allocate(vpp0_in1, mold=psi_in)
+        allocate(vpp2b1_rho2in1, mold=psi_in)
+        allocate(vpp2b2_rho2in1, mold=psi_in)
+        allocate(vpp2u_t2in1, mold=psi_in)
+        allocate(vps_Qpin1, mold=psi_in)
+        allocate(wps_t2Qpin1, mold=psi_in)
+        allocate(wpp1_Qp2in1, mold=psi_in)
+        allocate(wpp2_Qp2in1, mold=psi_in)
+        allocate(vpz_tQpin1, mold=psi_in)
+
+        allocate(pp, mold=psi_in)
+        allocate(pp2, mold=psi_in)
+
+        call rho2_on_psi(psi_in, rho2in1)
+        call t2_on_psi(psi_in, t2in1)
+        call Qp_on_psi(psi_in, Qpin1)
+        call Qp_on_psi(Qpin1, Qp2in1)
+        call t_on_psi(Qpin1, tQpin1)
+        call t_on_psi(tQpin1, t2Qpin1)
+
+        call spoly_on_psi(psi_in, vpp0_in1, params%vpp0%a%coefs)
+        call spoly_on_psi(rho2in1, vpp2b1_rho2in1, params%vpp2b%a1%coefs)
+        call spoly_on_psi(rho2in1, vpp2b2_rho2in1, params%vpp2b%a2%coefs)
+        call spoly_on_psi(t2in1, vpp2u_t2in1, params%vpp2u%a%coefs)
+        call spoly_on_psi(Qpin1, vps_Qpin1, params%vps%a%coefs)
+        call spoly_on_psi(t2Qpin1, wps_t2Qpin1, params%wps%a%coefs)
+        call spoly_on_psi(Qp2in1, wpp1_Qp2in1, params%wpp%a1%coefs)
+        call spoly_on_psi(Qp2in1, wpp2_Qp2in1, params%wpp%a2%coefs)
+        call spoly_on_psi(tQpin1, vpz_tQpin1, params%vpz%a%coefs)
+
+        ! F++ = F++_p+ + F++_s + F++_p- + F++_pz
+        ! F++_p+ |psi_in>
+        ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp0|psi_in>
+        !call f_energy_op(vpp0_in1, pp, 'vpp0_vpp0')
+
+        deallocate(rho2in1, t2in1, Qpin1, Qp2in1, tQpin1, t2Qpin1)
+        deallocate(vpp0_in1, vpp2b1_rho2in1, vpp2b2_rho2in1, vpp2u_t2in1)
+        deallocate(vps_Qpin1, wps_t2Qpin1, wpp1_Qp2in1, wpp2_Qp2in1)
+        deallocate(vpz_tQpin1)
+        deallocate(pp, pp2)
+
+   end subroutine f_column1_op
    ! #########################################################################
 
 end module fpotential_opt
