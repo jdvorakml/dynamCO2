@@ -22,6 +22,7 @@ module fpotential
     use basis
     use psi_operators
     use h0_and_hd
+    implicit none
 
     contains
 
@@ -32,7 +33,7 @@ module fpotential
     ! return f(e) = delta(e) - i/2 * gamma(e) for given energy
     !  Vde1_epart = (b1*e)^alp1 * exp(-b1*e)
     !  Vde2_epart = (b1*e)^alp1 * exp(-b1*e)
-    !  delta(x) = v.p.\int dx vdx1 * vdx2 / (e - x) = 
+    !  delta(e) = v.p.\int dx vdx1 * vdx2 / (e - x) = 
     !           = b1^alp1 * b2^alp2 * delta_int(e, alp1+alp2, b1+b2)
     !  gamma(e) = 2 * pi * vde1 * vde2 
     !           = 2 * pi * b1^alp1 * b2^alp2 * e^(alp1+alp2) * exp(-(b1+b2)*e)

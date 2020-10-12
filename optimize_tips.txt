@@ -2,3 +2,7 @@ Ideas for optimization:
 
 - vde operators - auxiliary array pp, pp2 - make them module variables
     - now allocation in each subroutine
+
+- optimize sqrt in LHO operators
+
+- calc_f_e_term - optimize En energies

@@ -25,8 +25,8 @@ if meson.get_compiler('fortran').get_id() == 'gcc'
         '-fcheck=all',
         ]
     release_flags = [
-        '-O3',
-        '-Wall',
+#'-O3',
+#        '-Wall',
         ]
     fast_flags = [
         '-0fast',
@@ -63,6 +63,7 @@ fsrcs = [
         'basis.f90',
         'envir.f90',
         'fpotential.f90',
+        'fpotential_opt.f90',
         'fpotential_x_repr.f90',
         'general.f90',
         'h0_and_hd.f90',
@@ -85,6 +86,7 @@ endforeach
 test_modules = [
         'test_basis',
         'test_fpotential',
+        'test_fpotential_opt',
         'test_general',
         'test_h0_and_hd',
         'test_lho',
@@ -166,7 +168,7 @@ foreach name : test_modules
             fortran_args: extra_flags,
            )
 
-    test(exename, test_exe, timeout: 60)
+    test(exename, test_exe, timeout: 120)
 
 endforeach
 # =============================================================================
