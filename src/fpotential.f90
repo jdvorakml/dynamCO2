@@ -270,7 +270,9 @@ module fpotential
         allocate(pp3, mold=psi)
 
         ! Q+^2
-        call Qp2_on_psi(psi_in, pp)
+        !call Qp2_on_psi(psi_in, pp)
+        call Qp_on_psi(psi_in, pp3)
+        call Qp_on_psi(pp3, pp)
         ! wpp1 * Q+^2
         call spoly_on_psi(pp, pp2, params%wpp%a1%coefs)
         alp = params%wpp%alp1
@@ -354,7 +356,7 @@ module fpotential
         call spoly_on_psi(pp, pp2, params%wps%a%coefs)
         psi = psi + pp2
 
-
+        
         ! F_Pi+Pi+_p- part
         ! wpp1 x VPi+_p-^*
         alp = params%wpp%alp1
@@ -372,7 +374,7 @@ module fpotential
         call spoly_on_psi(pp2, pp, params%wpp%a2%coefs)
         psi = psi + pp
 
-
+        
         ! F_Pi+Pi+_pz part
         ! vpz*t*Q- x vpz*t*Qp
         call Qp_on_psi(psi_in, pp)

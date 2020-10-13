@@ -4,12 +4,14 @@ module test_fpotential_opt
     use general
     use basis
     use model
+    use psi_operators
     use fpotential
     use fpotential_opt
     use zofu
     implicit none
 
-    complex(rp), allocatable, private :: psi(:,:,:,:), psi_in(:,:,:,:)
+    complex(rp), allocatable, private :: psi(:,:,:,:), psi_in(:,:,:,:), &
+        & psi1(:,:,:,:), psi2(:,:,:,:), psi3(:,:,:,:)
 
     contains
 
@@ -23,17 +25,23 @@ module test_fpotential_opt
 
         allocate(psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max))
         allocate(psi_in(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max))
+        allocate(psi1, mold=psi)
+        allocate(psi2, mold=psi)
+        allocate(psi3, mold=psi)
         psi = (0.0_rp, 0.0_rp)
         psi_in = (0.0_rp, 0.0_rp)
+        psi1 = (0.0_rp, 0.0_rp)
+        psi2 = (0.0_rp, 0.0_rp)
+        psi3 = (0.0_rp, 0.0_rp)
 
-        do ib = 0, nb_size - 1
+        do ib = 0, nb_size - 4
             j = lval(ib)
             do lb = 0, 0, 2
-                do it = 0, nt_size - 1
-                    do is = 0, ns_size - 1
+                do it = 0, nt_size - 4
+                    do is = 0, ns_size - 4
                         pp = is+it+ib+lb
                         psi_in(is,it,ib,lb) = (-1)*pp &
-                            & * (0.175_rp, -0.23_rp) * exp(-3.5_rp * pp)
+                            & * (0.175_rp, -0.23_rp) * exp(-0.1_rp * pp)
                     end do
                 end do
             end do
@@ -44,395 +52,743 @@ module test_fpotential_opt
 
     subroutine teardown()
 
-        deallocate(psi, psi_in)
+        deallocate(psi, psi_in, psi1, psi2, psi3)
 
     end subroutine teardown
 
 
-    subroutine test_f_energy_op(test)
+!    subroutine test_f_energy_op(test)
+!        class(unit_test_type), intent(inout) :: test
+!        real(rp) :: tot_energy, tol, alp1, alp2, b1, b2, g, f
+!        type(TVdeParams) :: params
+!
+!        tol = 1e-14_rp
+!        tot_energy = 0.087_rp
+!
+!        call init_vde_params(params)
+!        call precalc_all_f_energy_terms(tot_energy, params)
+!
+!        ! vpp0 & vpp0 
+!        alp1 = params%vpp0%alp
+!        b1 = params%vpp0%b
+!        alp2 = params%vpp0%alp
+!        b2 = params%vpp0%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp0_vpp0)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vpp0 & vpp2b1 
+!        alp1 = params%vpp0%alp
+!        b1 = params%vpp0%b
+!        alp2 = params%vpp2b%alp1
+!        b2 = params%vpp2b%b1
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp0_vpp2b1)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vpp0 & vpp2b2 
+!        alp1 = params%vpp0%alp
+!        b1 = params%vpp0%b
+!        alp2 = params%vpp2b%alp2
+!        b2 = params%vpp2b%b2
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp0_vpp2b2)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vpp0 & vpp2u
+!        alp1 = params%vpp0%alp
+!        b1 = params%vpp0%b
+!        alp2 = params%vpp2u%alp
+!        b2 = params%vpp2u%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp0_vpp2u)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vpp2b1 & vpp2b1
+!        alp1 = params%vpp2b%alp1
+!        b1 = params%vpp2b%b1
+!        alp2 = params%vpp2b%alp1
+!        b2 = params%vpp2b%b1
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp2b1_vpp2b1)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vpp2b1 & vpp2b2
+!        alp1 = params%vpp2b%alp1
+!        b1 = params%vpp2b%b1
+!        alp2 = params%vpp2b%alp2
+!        b2 = params%vpp2b%b2
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp2b1_vpp2b2)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vpp2b1 & vpp2u
+!        alp1 = params%vpp2b%alp1
+!        b1 = params%vpp2b%b1
+!        alp2 = params%vpp2u%alp
+!        b2 = params%vpp2u%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp2b1_vpp2u)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vpp2b2 & vpp2b2
+!        alp1 = params%vpp2b%alp2
+!        b1 = params%vpp2b%b2
+!        alp2 = params%vpp2b%alp2
+!        b2 = params%vpp2b%b2
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp2b2_vpp2b2)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vpp2b2 & vpp2u
+!        alp1 = params%vpp2b%alp2
+!        b1 = params%vpp2b%b2
+!        alp2 = params%vpp2u%alp
+!        b2 = params%vpp2u%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp2b2_vpp2u)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!      
+!        ! vpp2u & vpp2u
+!        alp1 = params%vpp2u%alp
+!        b1 = params%vpp2u%b
+!        alp2 = params%vpp2u%alp
+!        b2 = params%vpp2u%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp2u_vpp2u)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!      
+!        ! wpp1 & wpp1
+!        alp1 = params%wpp%alp1
+!        b1 = params%wpp%b1
+!        alp2 = params%wpp%alp1
+!        b2 = params%wpp%b1
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_wpp1_wpp1)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!       
+!        ! wpp1 & wpp2
+!        alp1 = params%wpp%alp1
+!        b1 = params%wpp%b1
+!        alp2 = params%wpp%alp2
+!        b2 = params%wpp%b2
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_wpp1_wpp2)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! wpp2 & wpp2
+!        alp1 = params%wpp%alp2
+!        b1 = params%wpp%b2
+!        alp2 = params%wpp%alp2
+!        b2 = params%wpp%b2
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_wpp2_wpp2)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vsp & vsp
+!        alp1 = params%vsp%alp
+!        b1 = params%vsp%b
+!        alp2 = params%vsp%alp
+!        b2 = params%vsp%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vsp_vsp)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vss0 & vss0
+!        alp1 = params%vss0%alp
+!        b1 = params%vss0%b
+!        alp2 = params%vss0%alp
+!        b2 = params%vss0%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vss0_vss0)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vss0 & vss2b
+!        alp1 = params%vss0%alp
+!        b1 = params%vss0%b
+!        alp2 = params%vss2b%alp
+!        b2 = params%vss2b%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vss0_vss2b)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vss0 & vss2u
+!        alp1 = params%vss0%alp
+!        b1 = params%vss0%b
+!        alp2 = params%vss2u%alp
+!        b2 = params%vss2u%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vss0_vss2u)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vss2b & vss2b
+!        alp1 = params%vss2b%alp
+!        b1 = params%vss2b%b
+!        alp2 = params%vss2b%alp
+!        b2 = params%vss2b%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vss2b_vss2b)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vss2b & vss2u
+!        alp1 = params%vss2b%alp
+!        b1 = params%vss2b%b
+!        alp2 = params%vss2u%alp
+!        b2 = params%vss2u%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vss2b_vss2u)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!       
+!        ! vss2u & vss2u
+!        alp1 = params%vss2u%alp
+!        b1 = params%vss2u%b
+!        alp2 = params%vss2u%alp
+!        b2 = params%vss2u%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vss2u_vss2u)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!       
+!        ! vsz & vsz
+!        alp1 = params%vsz%alp
+!        b1 = params%vsz%b
+!        alp2 = params%vsz%alp
+!        b2 = params%vsz%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vsz_vsz)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!        ! vpp0 & vsp 
+!        alp1 = params%vpp0%alp
+!        b1 = params%vpp0%b
+!        alp2 = params%vsp%alp
+!        b2 = params%vsp%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp0_vsp)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!
+!
+!
+!
+!        ! vpp2b1 & vsp 
+!        alp1 = params%vpp2b%alp1
+!        b1 = params%vpp2b%b1
+!        alp2 = params%vsp%alp
+!        b2 = params%vsp%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp2b1_vsp)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vpp2b2 & vsp 
+!        alp1 = params%vpp2b%alp2
+!        b1 = params%vpp2b%b2
+!        alp2 = params%vsp%alp
+!        b2 = params%vsp%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp2b2_vsp)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vpp2u & vsp 
+!        alp1 = params%vpp2u%alp
+!        b1 = params%vpp2u%b
+!        alp2 = params%vsp%alp
+!        b2 = params%vsp%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp2u_vsp)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vpp0 & wpp1
+!        alp1 = params%vpp0%alp
+!        b1 = params%vpp0%b
+!        alp2 = params%wpp%alp1
+!        b2 = params%wpp%b1
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp0_wpp1)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vpp2b1 & wpp1
+!        alp1 = params%vpp2b%alp1
+!        b1 = params%vpp2b%b1
+!        alp2 = params%wpp%alp1
+!        b2 = params%wpp%b1
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp2b1_wpp1)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vpp2b2 & wpp1
+!        alp1 = params%vpp2b%alp2
+!        b1 = params%vpp2b%b2
+!        alp2 = params%wpp%alp1
+!        b2 = params%wpp%b1
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp2b2_wpp1)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vpp2u & wpp1
+!        alp1 = params%vpp2u%alp
+!        b1 = params%vpp2u%b
+!        alp2 = params%wpp%alp1
+!        b2 = params%wpp%b1
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp2u_wpp1)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vpp0 & wpp2
+!        alp1 = params%vpp0%alp
+!        b1 = params%vpp0%b
+!        alp2 = params%wpp%alp2
+!        b2 = params%wpp%b2
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp0_wpp2)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vpp2b1 & wpp2
+!        alp1 = params%vpp2b%alp1
+!        b1 = params%vpp2b%b1
+!        alp2 = params%wpp%alp2
+!        b2 = params%wpp%b2
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp2b1_wpp2)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vpp2b2 & wpp2
+!        alp1 = params%vpp2b%alp2
+!        b1 = params%vpp2b%b2
+!        alp2 = params%wpp%alp2
+!        b2 = params%wpp%b2
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp2b2_wpp2)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vpp2u & wpp2
+!        alp1 = params%vpp2u%alp
+!        b1 = params%vpp2u%b
+!        alp2 = params%wpp%alp2
+!        b2 = params%wpp%b2
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpp2u_wpp2)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vps & vss0
+!        alp1 = params%vps%alp
+!        b1 = params%vps%b
+!        alp2 = params%vss0%alp
+!        b2 = params%vss0%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vps_vss0)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vps & vss2b
+!        alp1 = params%vps%alp
+!        b1 = params%vps%b
+!        alp2 = params%vss2b%alp
+!        b2 = params%vss2b%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vps_vss2b)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vps & vss2u
+!        alp1 = params%vps%alp
+!        b1 = params%vps%b
+!        alp2 = params%vss2u%alp
+!        b2 = params%vss2u%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vps_vss2u)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! wps & vss0
+!        alp1 = params%wps%alp
+!        b1 = params%wps%b
+!        alp2 = params%vss0%alp
+!        b2 = params%vss0%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_wps_vss0)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! wps & vss2b
+!        alp1 = params%wps%alp
+!        b1 = params%wps%b
+!        alp2 = params%vss2b%alp
+!        b2 = params%vss2b%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_wps_vss2b)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! wps & vss2u
+!        alp1 = params%wps%alp
+!        b1 = params%wps%b
+!        alp2 = params%vss2u%alp
+!        b2 = params%vss2u%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_wps_vss2u)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vps & vps
+!        alp1 = params%vps%alp
+!        b1 = params%vps%b
+!        alp2 = alp1
+!        b2 = b1
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vps_vps)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vps & wps
+!        alp1 = params%vps%alp
+!        b1 = params%vps%b
+!        alp2 = params%wps%alp
+!        b2 = params%wps%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vps_wps)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! wps & wps
+!        alp1 = params%wps%alp
+!        b1 = params%wps%b
+!        alp2 = params%wps%alp
+!        b2 = params%wps%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_wps_wps)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vpz & vsz
+!        alp1 = params%vpz%alp
+!        b1 = params%vpz%b
+!        alp2 = params%vsz%alp
+!        b2 = params%vsz%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpz_vsz)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! vpz & vpz
+!        alp1 = params%vpz%alp
+!        b1 = params%vpz%b
+!        alp2 = params%vpz%alp
+!        b2 = params%vpz%b
+!        call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
+!        g = abs(sum(psi))
+!        call f_energy_op(psi_in, psi, f_e_vpz_vpz)
+!        f = abs(sum(psi))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!    end subroutine test_f_energy_op
+
+
+    subroutine test_f_column1_op(test)
         class(unit_test_type), intent(inout) :: test
-        character(:), allocatable :: term
-        real(rp) :: tot_energy, tol, alp1, alp2, b1, b2, g, f
+        real(rp) :: tot_energy, tol, g, f, time
         type(TVdeParams) :: params
+        integer :: i, is, it, ib, lb, j
+        real(rp) :: hlp, diff, error, error_sum
 
-        allocate(character(1) :: term)
-
-        tol = 1e-10_rp
+        tol = 1e-14_rp
         tot_energy = 0.087_rp
 
         call init_vde_params(params)
         call precalc_all_f_energy_terms(tot_energy, params)
 
-  !      ! vpp0 & vsp 
-  !      alp1 = params%vpp0%alp
-  !      b1 = params%vpp0%b
-  !      alp2 = params%vsp%alp
-  !      b2 = params%vsp%b
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'vpp0_vsp'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
+        time = tick()
+        call f_pp_element_op(psi_in, psi, tot_energy, params)
+        print *, 'time old = ', tock(time)
+
+        time = tick()
+        call f_column1_op(psi_in, psi1, psi2, psi3, params)
+        print *, 'time new = ', tock(time)
+
+        !error_sum= 0.0_rp
+        !do ib = 0, nb_size - 1
+        !    j = lval(ib)
+        !    do lb = -j, j, 2
+        !        do it = 0, nt_size - 1
+        !            do is = 0, ns_size - 1
+
+        !                hlp = abs(psi(is,it,ib,lb))
+        !                diff = abs(psi(is,it,ib,lb) &
+        !                    & - psi1(is,it,ib,lb))
+
+        !                if (hlp == 0.0_rp) then
+        !                    error = diff
+        !                else
+        !                    error = diff / hlp
+        !                end if
+        !                !print *, error
+        !                if (error > 1e-12_rp) print *, error
+        !                error_sum = error_sum + error
+        !            end do
+        !        end do
+        !    end do
+        !end do
+        !print *, 'error sum = ', error_sum
+
+        g = abs(sum(psi))
+        f = abs(sum(psi1))
+
+        print *, g
+        print *, f
+
+        call test%assert(g, f, tol=tol)
+        
+    end subroutine test_f_column1_op
 
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! vpp2b1 & vsp 
-  !      alp1 = params%vpp2b%alp1
-  !      b1 = params%vpp2b%b1
-  !      alp2 = params%vsp%alp
-  !      b2 = params%vsp%b
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'vpp2b1_vsp'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! vpp2b2 & vsp 
-  !      alp1 = params%vpp2b%alp2
-  !      b1 = params%vpp2b%b2
-  !      alp2 = params%vsp%alp
-  !      b2 = params%vsp%b
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'vpp2b2_vsp'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! vpp2u & vsp 
-  !      alp1 = params%vpp2u%alp
-  !      b1 = params%vpp2u%b
-  !      alp2 = params%vsp%alp
-  !      b2 = params%vsp%b
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'vpp2u_vsp'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! vpp0 & wpp1
-  !      alp1 = params%vpp0%alp
-  !      b1 = params%vpp0%b
-  !      alp2 = params%wpp%alp1
-  !      b2 = params%wpp%b1
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'vpp0_wpp1'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! vpp2b1 & wpp1
-  !      alp1 = params%vpp2b%alp1
-  !      b1 = params%vpp2b%b1
-  !      alp2 = params%wpp%alp1
-  !      b2 = params%wpp%b1
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'vpp2b1_wpp1'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! vpp2b2 & wpp1
-  !      alp1 = params%vpp2b%alp2
-  !      b1 = params%vpp2b%b2
-  !      alp2 = params%wpp%alp1
-  !      b2 = params%wpp%b1
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'vpp2b2_wpp1'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! vpp2u & wpp1
-  !      alp1 = params%vpp2u%alp
-  !      b1 = params%vpp2u%b
-  !      alp2 = params%wpp%alp1
-  !      b2 = params%wpp%b1
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'vpp2u_wpp1'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! vpp0 & wpp2
-  !      alp1 = params%vpp0%alp
-  !      b1 = params%vpp0%b
-  !      alp2 = params%wpp%alp2
-  !      b2 = params%wpp%b2
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'vpp0_wpp2'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! vpp2b1 & wpp2
-  !      alp1 = params%vpp2b%alp1
-  !      b1 = params%vpp2b%b1
-  !      alp2 = params%wpp%alp2
-  !      b2 = params%wpp%b2
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'vpp2b1_wpp2'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! vpp2b2 & wpp2
-  !      alp1 = params%vpp2b%alp2
-  !      b1 = params%vpp2b%b2
-  !      alp2 = params%wpp%alp2
-  !      b2 = params%wpp%b2
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'vpp2b2_wpp2'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! vpp2u & wpp2
-  !      alp1 = params%vpp2u%alp
-  !      b1 = params%vpp2u%b
-  !      alp2 = params%wpp%alp2
-  !      b2 = params%wpp%b2
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'vpp2u_wpp2'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! vps & vss0
-  !      alp1 = params%vps%alp
-  !      b1 = params%vps%b
-  !      alp2 = params%vss0%alp
-  !      b2 = params%vss0%b
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'vps_vss0'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! vps & vss2b
-  !      alp1 = params%vps%alp
-  !      b1 = params%vps%b
-  !      alp2 = params%vss2b%alp
-  !      b2 = params%vss2b%b
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'vps_vss2b'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! vps & vss2u
-  !      alp1 = params%vps%alp
-  !      b1 = params%vps%b
-  !      alp2 = params%vss2u%alp
-  !      b2 = params%vss2u%b
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'vps_vss2u'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! wps & vss0
-  !      alp1 = params%wps%alp
-  !      b1 = params%wps%b
-  !      alp2 = params%vss0%alp
-  !      b2 = params%vss0%b
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'wps_vss0'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! wps & vss2b
-  !      alp1 = params%wps%alp
-  !      b1 = params%wps%b
-  !      alp2 = params%vss2b%alp
-  !      b2 = params%vss2b%b
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'wps_vss2b'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! wps & vss2u
-  !      alp1 = params%wps%alp
-  !      b1 = params%wps%b
-  !      alp2 = params%vss2u%alp
-  !      b2 = params%vss2u%b
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'wps_vss2u'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! vps & vps
-  !      alp1 = params%vps%alp
-  !      b1 = params%vps%b
-  !      alp2 = alp1
-  !      b2 = b1
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'vps_vps'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! vps & wps
-  !      alp1 = params%vps%alp
-  !      b1 = params%vps%b
-  !      alp2 = params%wps%alp
-  !      b2 = params%wps%b
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'vps_wps'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! wps & wps
-  !      alp1 = params%wps%alp
-  !      b1 = params%wps%b
-  !      alp2 = params%wps%alp
-  !      b2 = params%wps%b
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'wps_wps'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! vpz & vsz
-  !      alp1 = params%vpz%alp
-  !      b1 = params%vpz%b
-  !      alp2 = params%vsz%alp
-  !      b2 = params%vsz%b
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'vpz_vsz'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-  !      ! vpz & vpz
-  !      alp1 = params%vpz%alp
-  !      b1 = params%vpz%b
-  !      alp2 = params%vpz%alp
-  !      b2 = params%vpz%b
-  !      call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-  !      g = abs(sum(psi))
-  !      term = 'vpz_vpz'
-  !      call f_energy_op(psi_in, psi, term)
-  !      f = abs(sum(psi))
-
-  !      !print *, g
-  !      !print *, f
-
-  !      call test%assert(g, f, tol=tol)
-
-        deallocate(term)
-
-    end subroutine test_f_energy_op
 
 end module test_fpotential_opt

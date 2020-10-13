@@ -27,50 +27,52 @@ module fpotential_opt
     implicit none
 
     ! auxiliary arrays to store energy-dependent terms of F(E) operator
-    complex(rp), allocatable, target, save, private :: f_e_vpp0_vpp0(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpp0_vpp2b1(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpp0_vpp2b2(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpp0_vpp2u(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpp2b1_vpp2b1(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpp2b1_vpp2b2(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpp2b1_vpp2u(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpp2b2_vpp2b2(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpp2b2_vpp2u(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpp2u_vpp2u(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_wpp1_wpp1(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_wpp1_wpp2(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_wpp2_wpp2(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vsp_vsp(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vss0_vss0(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vss0_vss2b(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vss0_vss2u(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vss2b_vss2b(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vss2b_vss2u(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vss2u_vss2u(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vsz_vsz(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpp0_vsp(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpp2b1_vsp(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpp2b2_vsp(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpp2u_vsp(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpp0_wpp1(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpp2b1_wpp1(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpp2b2_wpp1(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpp2u_wpp1(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpp0_wpp2(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpp2b1_wpp2(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpp2b2_wpp2(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpp2u_wpp2(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vps_vss0(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vps_vss2b(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vps_vss2u(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_wps_vss0(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_wps_vss2b(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_wps_vss2u(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vps_vps(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vps_wps(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_wps_wps(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpz_vsz(:,:,:,:)
-    complex(rp), allocatable, target, save, private :: f_e_vpz_vpz(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp0_vpp0(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp0_vpp2b1(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp0_vpp2b2(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp0_vpp2u(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp2b1_vpp2b1(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp2b1_vpp2b2(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp2b1_vpp2u(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp2b2_vpp2b2(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp2b2_vpp2u(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp2u_vpp2u(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_wpp1_wpp1(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_wpp1_wpp2(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_wpp2_wpp2(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vsp_vsp(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vss0_vss0(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vss0_vss2b(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vss0_vss2u(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vss2b_vss2b(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vss2b_vss2u(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vss2u_vss2u(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vsz_vsz(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp0_vsp(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp2b1_vsp(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp2b2_vsp(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp2u_vsp(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp0_wpp1(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp2b1_wpp1(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp2b2_wpp1(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp2u_wpp1(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp0_wpp2(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp2b1_wpp2(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp2b2_wpp2(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpp2u_wpp2(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vps_vss0(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vps_vss2b(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vps_vss2u(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_wps_vss0(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_wps_vss2b(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_wps_vss2u(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vps_vps(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vps_wps(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_wps_wps(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpz_vsz(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vpz_vpz(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vsp_wpp1(:,:,:,:)
+    complex(rp), allocatable, target, save, protected :: f_e_vsp_wpp2(:,:,:,:)
 
     contains
  
@@ -80,7 +82,8 @@ module fpotential_opt
 
     ! precalculate all energy-dependent term of F(E) operator for 
     !  given total energy E
-    ! in total, there are 23 different combination of continuum-coupling terms
+    ! in total, there are 46 different combination of continuum-coupling terms
+    !
     ! psi(ns,nt,nb,lb) = f(E-En, alp1, alp2, b1, b2) * phi(ns,nt,nb,lb),
     !  where En = E0(ns,nt,nb) = ns * (omg_s + 1/2) + nt * (omg_t + 1/2) 
     !           + nb * (omg_b + 1),
@@ -117,7 +120,6 @@ module fpotential_opt
         if (allocated(f_e_vss2b_vss2u)) deallocate(f_e_vss2b_vss2u)
         if (allocated(f_e_vss2u_vss2u)) deallocate(f_e_vss2u_vss2u)
         if (allocated(f_e_vsz_vsz)) deallocate(f_e_vsz_vsz)
-
         if (allocated(f_e_vpp0_vsp)) deallocate(f_e_vpp0_vsp)
         if (allocated(f_e_vpp2b1_vsp)) deallocate(f_e_vpp2b1_vsp)
         if (allocated(f_e_vpp2b2_vsp)) deallocate(f_e_vpp2b2_vsp)
@@ -141,6 +143,8 @@ module fpotential_opt
         if (allocated(f_e_wps_wps)) deallocate(f_e_wps_wps)
         if (allocated(f_e_vpz_vsz)) deallocate(f_e_vpz_vsz)
         if (allocated(f_e_vpz_vpz)) deallocate(f_e_vpz_vpz)
+        if (allocated(f_e_vsp_wpp1)) deallocate(f_e_vsp_wpp1)
+        if (allocated(f_e_vsp_wpp2)) deallocate(f_e_vsp_wpp2)
 
         allocate(f_e_vpp0_vsp(0:ns_size-1,0:nt_size-1,0:nb_size-1, &
             & -lb_max:lb_max))
@@ -187,6 +191,8 @@ module fpotential_opt
         allocate(f_e_wps_wps, mold=f_e_vpp0_vsp)
         allocate(f_e_vpz_vsz, mold=f_e_vpp0_vsp)
         allocate(f_e_vpz_vpz, mold=f_e_vpp0_vsp)
+        allocate(f_e_vsp_wpp1, mold=f_e_vpp0_vsp)
+        allocate(f_e_vsp_wpp2, mold=f_e_vpp0_vsp)
 
         ! vpp0 & vpp0
         alp1 = params%vpp0%alp
@@ -540,6 +546,23 @@ module fpotential_opt
         call calc_f_e_term(tot_energy, f_e_vpz_vpz, alp1, alp2, &
             & b1, b2)
 
+        ! vsp & wpp1
+        alp1 = params%vsp%alp
+        b1 = params%vsp%b
+        alp2 = params%wpp%alp1
+        b2 = params%wpp%b1
+        call calc_f_e_term(tot_energy, f_e_vsp_wpp1, alp1, alp2, &
+            & b1, b2)
+
+        ! vsp & wpp2
+        alp1 = params%vsp%alp
+        b1 = params%vsp%b
+        alp2 = params%wpp%alp2
+        b2 = params%wpp%b2
+        call calc_f_e_term(tot_energy, f_e_vsp_wpp2, alp1, alp2, &
+            & b1, b2)
+
+
     end subroutine precalc_all_f_energy_terms
 
     ! calculate energy-dependent term of F(E) for one combination of
@@ -586,7 +609,7 @@ module fpotential_opt
     end subroutine calc_f_e_term
 
     ! apply energy operator f(E-H0) of one combination of continuum-coupling 
-    ! terms given by string term on vector psi_in
+    ! terms given by array f_term
     ! psi(ns,nt,nb,lb) = f(E-E0(ns,nt,nb)) * psi_in(ns,nt,nb,lb)
     subroutine f_energy_op(psi_in, psi, f_term)
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
@@ -655,7 +678,10 @@ module fpotential_opt
    ! -------------------------------------------------------------------------
    ! F(E) elements
    ! -------------------------------------------------------------------------
-   ! return F++|psi_in>, FS+|psi_in>, F-+|psi_in>
+   ! return
+   !  |psi1> = F++|psi_in>
+   !  |psi2> = FS+|psi_in>
+   !  |psi3> = F-+|psi_in>
    subroutine f_column1_op(psi_in, psi1, psi2, psi3, params) 
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
         complex(rp), intent(out) :: psi1(0:,0:,0:,-lb_max:)
@@ -677,6 +703,7 @@ module fpotential_opt
         complex(rp), allocatable :: wpp1_Qp2in1(:,:,:,:)
         complex(rp), allocatable :: wpp2_Qp2in1(:,:,:,:)
         complex(rp), allocatable :: vpz_tQpin1(:,:,:,:)
+        complex(rp), allocatable :: vpz_t_vpz_tQpin1(:,:,:,:)
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
 
         psi1 = (0.0_rp, 0.0_rp)
@@ -699,6 +726,7 @@ module fpotential_opt
         allocate(wpp1_Qp2in1, mold=psi_in)
         allocate(wpp2_Qp2in1, mold=psi_in)
         allocate(vpz_tQpin1, mold=psi_in)
+        allocate(vpz_t_vpz_tQpin1, mold=psi_in)
 
         allocate(pp, mold=psi_in)
         allocate(pp2, mold=psi_in)
@@ -720,15 +748,231 @@ module fpotential_opt
         call spoly_on_psi(Qp2in1, wpp2_Qp2in1, params%wpp%a2%coefs)
         call spoly_on_psi(tQpin1, vpz_tQpin1, params%vpz%a%coefs)
 
+        call f_energy_op(vpz_tQpin1, pp2, f_e_vpz_vpz)
+        call t_on_psi(pp2, pp)
+        call spoly_on_psi(pp, vpz_t_vpz_tQpin1, params%vpz%a%coefs)
+
         ! F++ = F++_p+ + F++_s + F++_p- + F++_pz
         ! F++_p+ |psi_in>
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp0|psi_in>
-        !call f_energy_op(vpp0_in1, pp, 'vpp0_vpp0')
+        call f_energy_op(vpp0_in1, pp, f_e_vpp0_vpp0)
+        call spoly_on_psi(pp, pp2, params%vpp0%a%coefs)
+        psi1 = psi1 + pp2
+
+        call f_energy_op(vpp0_in1, pp, f_e_vpp0_vpp2b1)
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpp2b%a1%coefs)
+        psi1 = psi1 + pp
+
+        call f_energy_op(vpp0_in1, pp, f_e_vpp0_vpp2b2)
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpp2b%a2%coefs)
+        psi1 = psi1 + pp
+
+        call f_energy_op(vpp0_in1, pp, f_e_vpp0_vpp2u)
+        call t2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpp2u%a%coefs)
+        psi1 = psi1 + pp
+
+        ! (vpp0+vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp2b1*rho^2|psi_in>
+        call f_energy_op(vpp2b1_rho2in1, pp, f_e_vpp0_vpp2b1)
+        call spoly_on_psi(pp, pp2, params%vpp0%a%coefs)
+        psi1 = psi1 + pp2
+
+        call f_energy_op(vpp2b1_rho2in1, pp, f_e_vpp2b1_vpp2b1)
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpp2b%a1%coefs)
+        psi1 = psi1 + pp
+
+        call f_energy_op(vpp2b1_rho2in1, pp, f_e_vpp2b1_vpp2b2)
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpp2b%a2%coefs)
+        psi1 = psi1 + pp
+
+        call f_energy_op(vpp2b1_rho2in1, pp, f_e_vpp2b1_vpp2u)
+        call t2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpp2u%a%coefs)
+        psi1 = psi1 + pp
+
+        ! (vpp0+vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp2b2*rho^2|psi_in>
+        call f_energy_op(vpp2b2_rho2in1, pp, f_e_vpp0_vpp2b2)
+        call spoly_on_psi(pp, pp2, params%vpp0%a%coefs)
+        psi1 = psi1 + pp2
+
+        call f_energy_op(vpp2b2_rho2in1, pp, f_e_vpp2b1_vpp2b2)
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpp2b%a1%coefs)
+        psi1 = psi1 + pp
+
+        call f_energy_op(vpp2b2_rho2in1, pp, f_e_vpp2b2_vpp2b2)
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpp2b%a2%coefs)
+        psi1 = psi1 + pp
+
+        call f_energy_op(vpp2b2_rho2in1, pp, f_e_vpp2b2_vpp2u)
+        call t2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpp2u%a%coefs)
+        psi1 = psi1 + pp
+
+        ! (vpp0+vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp2u*t^2|psi_in>
+        call f_energy_op(vpp2u_t2in1, pp, f_e_vpp0_vpp2u)
+        call spoly_on_psi(pp, pp2, params%vpp0%a%coefs)
+        psi1 = psi1 + pp2
+
+        call f_energy_op(vpp2u_t2in1, pp, f_e_vpp2b1_vpp2u)
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpp2b%a1%coefs)
+        psi1 = psi1 + pp
+
+        call f_energy_op(vpp2u_t2in1, pp, f_e_vpp2b2_vpp2u)
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpp2b%a2%coefs)
+        psi1 = psi1 + pp
+
+        call f_energy_op(vpp2u_t2in1, pp, f_e_vpp2u_vpp2u)
+        call t2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpp2u%a%coefs)
+        psi1 = psi1 + pp
+
+
+        ! F++_s |psi_in>
+        ! (vps*Q- + wps*t^2*Q-) x vps*Q+|psi_in>
+        call f_energy_op(vps_Qpin1, pp, f_e_vps_vps)
+        call Qm_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
+        psi1 = psi1 + pp
+
+        call f_energy_op(vps_Qpin1, pp, f_e_vps_wps)
+        call Qm_on_psi(pp, pp2)
+        call t2_on_psi(pp2, pp)
+        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
+        psi1 = psi1 + pp2
+
+        ! (vps*Q- + wps*t^2*Q-) x wps*t^2*Q+|psi_in>
+        call f_energy_op(wps_t2Qpin1, pp, f_e_vps_wps)
+        call Qm_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
+        psi1 = psi1 + pp
+
+        call f_energy_op(wps_t2Qpin1, pp, f_e_wps_wps)
+        call Qm_on_psi(pp, pp2)
+        call t2_on_psi(pp2, pp)
+        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
+        psi1 = psi1 + pp2
+
+        ! F++_p- |psi_in>
+        ! (wpp1*Q-^2 + wpp2*Q-^2) x wpp1*Q+^2|psi_in>
+        call f_energy_op(wpp1_Qp2in1, pp, f_e_wpp1_wpp1)
+        call Qm2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%wpp%a1%coefs)
+        psi1 = psi1 + pp
+
+        call f_energy_op(wpp1_Qp2in1, pp, f_e_wpp1_wpp2)
+        call Qm2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%wpp%a2%coefs)
+        psi1 = psi1 + pp
+
+        ! (wpp1*Q-^2 + wpp2*Q-^2) x wpp2*Q+^2|psi_in>
+        call f_energy_op(wpp2_Qp2in1, pp, f_e_wpp1_wpp2)
+        call Qm2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%wpp%a1%coefs)
+        psi1 = psi1 + pp
+
+        call f_energy_op(wpp2_Qp2in1, pp, f_e_wpp2_wpp2)
+        call Qm2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%wpp%a2%coefs)
+        psi1 = psi1 + pp
+
+        ! F++_pz |psi_in>
+        ! vpz*t*Q- x vpz*t*Q+
+        call Qm_on_psi(vpz_t_vpz_tQpin1, pp)
+        psi1 = psi1 + pp
+
+
+        
+        ! FS+ = FS+_p+ + FS+_s + FS+_p- + FS+_pz
+        ! FS+_p+ |psi_in>
+        ! vspQ+ x vpp0|psi_in>
+        call f_energy_op(vpp0_in1, pp, f_e_vpp0_vsp)
+        call Qp_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
+        psi2 = psi2 + pp
+
+        ! vspQ+ x vpp2b1*rho^2|psi_in>
+        call f_energy_op(vpp2b1_rho2in1, pp, f_e_vpp2b1_vsp)
+        call Qp_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
+        psi2 = psi2 + pp
+
+        ! vspQ+ x vpp2b2*rho^2|psi_in>
+        call f_energy_op(vpp2b2_rho2in1, pp, f_e_vpp2b2_vsp)
+        call Qp_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
+        psi2 = psi2 + pp
+
+        ! vspQ+ x vpp2u*t^2|psi_in>
+        call f_energy_op(vpp2u_t2in1, pp, f_e_vpp2u_vsp)
+        call Qp_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
+        psi2 = psi2 + pp
+
+        ! FS+_s |psi_in>
+        ! (vss0 + vss2b*rho^2 + vss2u*t^2) x vps*Q+|psi_in>
+        call f_energy_op(vps_Qpin1, pp, f_e_vps_vss0)
+        call spoly_on_psi(pp, pp2, params%vss0%a%coefs)
+        psi2 = psi2 + pp2
+
+        call f_energy_op(vps_Qpin1, pp, f_e_vps_vss2b)
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vss2b%a%coefs)
+        psi2 = psi2 + pp
+
+        call f_energy_op(vps_Qpin1, pp, f_e_vps_vss2u)
+        call t2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vss2u%a%coefs)
+        psi2 = psi2 + pp
+
+        ! (vss0 + vss2b*rho^2 + vss2u*t^2) x wps*t^2*Q+|psi_in>
+        call f_energy_op(wps_t2Qpin1, pp, f_e_wps_vss0)
+        call spoly_on_psi(pp, pp2, params%vss0%a%coefs)
+        psi2 = psi2 + pp2
+
+        call f_energy_op(wps_t2Qpin1, pp, f_e_wps_vss2b)
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vss2b%a%coefs)
+        psi2 = psi2 + pp
+
+        call f_energy_op(wps_t2Qpin1, pp, f_e_wps_vss2u)
+        call t2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vss2u%a%coefs)
+        psi2 = psi2 + pp
+
+        ! FS+_p- |psi_in>
+        ! vsp*Q- x wpp1*Q+^2|psi_in>
+        call f_energy_op(wpp1_Qp2in1, pp, f_e_vsp_wpp1)
+        call Qm_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
+        psi2 = psi2 + pp
+
+        ! vsp*Q- x wpp2*Q+^2|psi_in>
+        call f_energy_op(wpp2_Qp2in1, pp, f_e_vsp_wpp2)
+        call Qm_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
+        psi2 = psi2 + pp
+
+        ! FS+_pz |psi_in>
+        ! vsz*t x vpz*t*Q+|psi_in>
+        call f_energy_op(vpz_tQpin1, pp, f_e_vpz_vsz)
+        call t_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vsz%a%coefs)
+        psi2 = psi2 + pp
+
+
 
         deallocate(rho2in1, t2in1, Qpin1, Qp2in1, tQpin1, t2Qpin1)
         deallocate(vpp0_in1, vpp2b1_rho2in1, vpp2b2_rho2in1, vpp2u_t2in1)
         deallocate(vps_Qpin1, wps_t2Qpin1, wpp1_Qp2in1, wpp2_Qp2in1)
-        deallocate(vpz_tQpin1)
+        deallocate(vpz_tQpin1, vpz_t_vpz_tQpin1)
         deallocate(pp, pp2)
 
    end subroutine f_column1_op
