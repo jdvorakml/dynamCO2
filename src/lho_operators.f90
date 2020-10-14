@@ -28,7 +28,7 @@ module lho_operators
         real(rp) :: fc, x00
         integer :: i, n
 
-        psi = (0.0_rp, 0.0_rp)
+        !psi = (0.0_rp, 0.0_rp)
 
         if (present(x0)) then
             x00 = x0
@@ -58,7 +58,7 @@ module lho_operators
         real(rp) :: x00, fc
         integer :: i, n
 
-        psi = (0.0_rp, 0.0_rp)
+        !psi = (0.0_rp, 0.0_rp)
 
         if (present(x0)) then
             x00 = x0
@@ -201,16 +201,22 @@ module lho_operators
         complex(rp), intent(out) :: psi(0:,-lb_max:)
         real(rp), optional, intent(in) :: r0
         complex(rp) :: pp
-        real(rp) :: fc
+        real(rp) :: r00, fc
         integer :: n, lb, i
+
+        if (present(r0)) then
+            r00 = r0
+        else
+            r00 = 1.0_rp
+        end if
 
         psi = (0.0_rp, 0.0_rp)
         n = size(phi,1)
-        fc = 1.0_rp / sqrt(2.0_rp)
+        fc = r00 / sqrt(2.0_rp)
 
         ! possible values of l = -2, -1, 0, 1, 2
         ! (0,0)
-        psi(0,0) = phi(1,-1)
+        psi(0,0) = r00 * phi(1,-1)
 
         ! (n,-2) - already zero
      
@@ -232,8 +238,6 @@ module lho_operators
             end do
         end do
 
-        if (present(r0)) psi = r0 * psi
-
     end subroutine operator_Qp
 
     ! coordinate operator Q- = rho * exp(-i*theta)
@@ -244,16 +248,22 @@ module lho_operators
         complex(rp), intent(out) :: psi(0:,-lb_max:)
         real(rp), optional, intent(in) :: r0
         complex(rp) :: pp
-        real(rp) :: fc
+        real(rp) :: r00, fc
         integer :: n, lb, i
+
+        if (present(r0)) then
+            r00 = r0
+        else
+            r00 = 1.0_rp
+        end if
 
         psi = (0.0_rp, 0.0_rp)
         n = size(phi,1)
-        fc = 1.0_rp / sqrt(2.0_rp)
+        fc = r00 / sqrt(2.0_rp)
 
         ! possible values of l = -2, -1, 0, 1, 2
         ! (0,0)
-        psi(0,0) = phi(1,1)
+        psi(0,0) = r00 * phi(1,1)
         ! (n,2) can be non zero only if there are states with l=3
         ! (n,2) - already zero
      
@@ -275,8 +285,6 @@ module lho_operators
             end do
         end do
 
-        if (present(r0)) psi = r0 * psi
-
     end subroutine operator_Qm
 
     ! coordinate operator Q+^2 = rho^2 * exp(2*i*theta)
@@ -290,14 +298,20 @@ module lho_operators
         real(rp) :: fc, r2, sqrt2
         integer :: n, lb, i
 
+        if (present(r0)) then
+            r2 = r0 * r0
+        else
+            r2 = 1.0_rp
+        end if
+
         psi = (0.0_rp, 0.0_rp)
         n = size(phi,1)
-        fc = 0.5_rp
+        fc = r2 * 0.5_rp
         sqrt2 = sqrt(2.0_rp)
 
         ! possible values of l = -2, -1, 0, 1, 2
         ! (0,0)
-        psi(0,0) = sqrt2 * phi(2,-2)
+        psi(0,0) = r2 * sqrt2 * phi(2,-2)
         ! results for l=-1, -2 have to be zero, because
         !  we constrain ourselves to |l|<=2, so for nonzero results
         !  with l=-1 and -2 we need states with l=-3 and -4, respectively
@@ -305,12 +319,14 @@ module lho_operators
         ! (n,-1) - already zero
 
         ! (1,1)
-        psi(1,1) = -sqrt2 * phi(3,-1) + 2.0_rp * phi(1,-1)
+        pp = -sqrt2 * phi(3,-1) + 2.0_rp * phi(1,-1)
+        psi(1,1) = r2 * pp
         ! (2,0)
-        psi(2,0) = sqrt(6.0_rp) * phi(4,-2) - 2.0_rp * sqrt2 * phi(2,-2)
+        pp = sqrt(6.0_rp) * phi(4,-2) - 2.0_rp * sqrt2 * phi(2,-2)
+        psi(2,0) = r2 * pp
         ! (2,2)
         pp = phi(4,0) - 2.0_rp * phi(2,0) + phi(0,0)
-        psi(2,2) = sqrt2 * pp
+        psi(2,2) = r2 * sqrt2 * pp
 
         ! (nmax-1,lb)
         ! nmax - 1 = n - 2
@@ -343,11 +359,6 @@ module lho_operators
             end do
         end do
 
-        if (present(r0)) then
-            r2 = r0 * r0
-            psi = r2 * psi
-        end if
-
     end subroutine operator_Qp2
 
     ! coordinate operator Q-^2 = rho^2 * exp(-2*i*theta)
@@ -361,14 +372,20 @@ module lho_operators
         real(rp) :: fc, r2, sqrt2
         integer :: n, lb, i
 
+        if (present(r0)) then
+            r2 = r0 * r0
+        else
+            r2 = 1.0_rp
+        end if
+
         psi = (0.0_rp, 0.0_rp)
         n = size(phi,1)
-        fc = 0.5_rp
+        fc = r2 * 0.5_rp
         sqrt2 = sqrt(2.0_rp)
 
         ! possible values of l = -2, -1, 0, 1, 2
         ! (0,0)
-        psi(0,0) = sqrt2 * phi(2,2)
+        psi(0,0) = r2 * sqrt2 * phi(2,2)
         ! results for l=1, 2 have to be zero, because
         !  we constrain ourselves to |l|<=2, so for nonzero results
         !  with l=1 and 2 we need states with l=3 and 4, respectively
@@ -376,12 +393,14 @@ module lho_operators
         ! (n,1) - already zero
 
         ! (1,-1)
-        psi(1,-1) = -sqrt2 * phi(3,1) + 2.0_rp * phi(1,1)
+        pp = -sqrt2 * phi(3,1) + 2.0_rp * phi(1,1)
+        psi(1,-1) = r2 * pp
         ! (2,0)
-        psi(2,0) = sqrt(6.0_rp) * phi(4,2) - 2.0_rp * sqrt2 * phi(2,2)
+        pp = sqrt(6.0_rp) * phi(4,2) - 2.0_rp * sqrt2 * phi(2,2)
+        psi(2,0) = r2 * pp
         ! (2,-2)
         pp = phi(4,0) - 2.0_rp * phi(2,0) + phi(0,0)
-        psi(2,-2) = sqrt2 * pp
+        psi(2,-2) = r2 * sqrt2 * pp
 
         ! (nmax-1,lb)
         ! nmax = n - 2
@@ -414,11 +433,6 @@ module lho_operators
             end do
         end do
 
-        if (present(r0)) then
-            r2 = r0 * r0
-            psi = r2 * psi
-        end if
-
     end subroutine operator_Qm2
 
     ! coordinate operator rho^2 = Q+Q- = Q-Q+
@@ -432,17 +446,26 @@ module lho_operators
         real(rp) :: fc, r2, sqrt2
         integer :: n, lb, i, l2
 
+        if (present(r0)) then
+            r2 = r0 * r0
+        else
+            r2 = 1.0_rp
+        end if
+ 
         psi = (0.0_rp, 0.0_rp)
 
-        fc = 0.5_rp
+        fc = r2 * 0.5_rp
         n = size(phi,1)
 
         ! (0,0)
-        psi(0,0) = phi(0,0) - phi(2,0)
+        pp = phi(0,0) - phi(2,0)
+        psi(0,0) = r2 * pp
         sqrt2 = sqrt(2.0_rp)
         ! (1,l)
-        psi(1,-1) = 2.0_rp * phi(1,-1) - sqrt2 * phi(3,-1)
-        psi(1,1) = 2.0_rp * phi(1,1) - sqrt2 * phi(3,1)
+        pp = 2.0_rp * phi(1,-1) - sqrt2 * phi(3,-1)
+        psi(1,-1) = r2 * pp
+        pp = 2.0_rp * phi(1,1) - sqrt2 * phi(3,1)
+        psi(1,1) = r2 * pp
 
         do lb = -2, 2
             l2 = lb * lb
@@ -468,11 +491,6 @@ module lho_operators
                 & - sqrt(1.0_rp*((n-1)*(n-1)-lb*lb)) * phi(n-3,lb)
             psi(n-1,lb) = fc * pp
         end do
-
-        if (present(r0)) then
-            r2 = r0 * r0
-            psi = r2 * psi
-        end if
 
     end subroutine operator_rho2
 
