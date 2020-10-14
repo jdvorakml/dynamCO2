@@ -751,7 +751,7 @@ module fpotential_opt
         allocate(pp, mold=psi_in)
         allocate(pp2, mold=psi_in)
 
-        ! precalculated right-hand side parts of Vpe_a * f(E-H0) * Vqe_a^*
+        ! precalculate right-hand side parts of Vpe_a * f(E-H0) * Vqe_a^*
         call rho2_on_psi(psi_in, rho2in1)
         call t2_on_psi(psi_in, t2in1)
         call Qp_on_psi(psi_in, Qpin1)
@@ -1120,6 +1120,303 @@ module fpotential_opt
         deallocate(pp, pp2)
 
    end subroutine f_column1_op
+   ! #########################################################################
+
+   ! -------------------------------------------------------------------------
+   ! Second column elements of F(E)
+   ! -------------------------------------------------------------------------
+   ! elements of F(E) in the second column, i.e.
+   ! return
+   !  |psi1> = F+S|psi_in>
+   !  |psi2> = FSS|psi_in>
+   !  |psi3> = F-S|psi_in>
+   subroutine f_column2_op(psi_in, psi1, psi2, psi3, params) 
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(out) :: psi1(0:,0:,0:,-lb_max:)
+        complex(rp), intent(out) :: psi2(0:,0:,0:,-lb_max:)
+        complex(rp), intent(out) :: psi3(0:,0:,0:,-lb_max:)
+        type(TVdeParams), intent(in) :: params
+        complex(rp), allocatable :: tin2(:,:,:,:)
+        complex(rp), allocatable :: vsp_in2(:,:,:,:)
+        complex(rp), allocatable :: vss0_in2(:,:,:,:)
+        complex(rp), allocatable :: vss2b_rho2in2(:,:,:,:)
+        complex(rp), allocatable :: vss2u_t2in2(:,:,:,:)
+        complex(rp), allocatable :: vsp_Qpin2(:,:,:,:)
+        complex(rp), allocatable :: vsp_Qmin2(:,:,:,:)
+        complex(rp), allocatable :: vsz_tin2(:,:,:,:)
+        complex(rp), allocatable :: vpz_t_vsz_tin2(:,:,:,:)
+        complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
+
+        psi1 = (0.0_rp, 0.0_rp)
+        psi2 = (0.0_rp, 0.0_rp)
+        psi3 = (0.0_rp, 0.0_rp)
+
+        allocate(tin2, mold=psi_in)
+        allocate(vsp_in2, mold=psi_in)
+        allocate(vss0_in2, mold=psi_in)
+        allocate(vss2b_rho2in2, mold=psi_in)
+        allocate(vss2u_t2in2, mold=psi_in)
+        allocate(vsp_Qpin2, mold=psi_in)
+        allocate(vsp_Qmin2, mold=psi_in)
+        allocate(vsz_tin2, mold=psi_in)
+        allocate(vpz_t_vsz_tin2, mold=psi_in)
+
+        allocate(pp, mold=psi_in)
+        allocate(pp2, mold=psi_in)
+
+        ! precalculate right-hand side parts of Vpe_a * f(E-H0) * Vqe_a^*
+        call t_on_psi(psi_in, tin2)
+        call spoly_on_psi(psi_in, vsp_in2, params%vsp%a%coefs)
+        call Qm_on_psi(vsp_in2, vsp_Qmin2)
+        call Qp_on_psi(vsp_in2, vsp_Qpin2)
+        call spoly_on_psi(psi_in, vss0_in2, params%vss0%a%coefs)
+        
+        call rho2_on_psi(psi_in, pp)
+        call spoly_on_psi(pp, vss2b_rho2in2, params%vss2b%a%coefs)
+        call t_on_psi(tin2, pp)
+        call spoly_on_psi(pp, vss2u_t2in2, params%vss2u%a%coefs)
+
+        call spoly_on_psi(tin2, vsz_tin2, params%vsz%a%coefs)
+
+        call f_energy_op(vsz_tin2, pp, f_e_vpz_vsz)
+        call t_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, vpz_t_vsz_tin2, params%vpz%a%coefs)
+
+        
+        ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+        ! F+S element of F(E)
+        ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+        ! F+S = F+S_p+ + F+S_s + F+S_p- + F+S_pz
+        ! F+S_p+ |psi_in>
+        ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vsp*Q-|psi_in>
+        call f_energy_op(vsp_Qmin2, pp, f_e_vpp0_vsp)
+        call spoly_on_psi(pp, pp2, params%vpp0%a%coefs)
+        psi1 = psi1 + pp2
+
+        call f_energy_op(vsp_Qmin2, pp, f_e_vpp2b1_vsp)
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpp2b%a1%coefs)
+        psi1 = psi1 + pp
+
+        call f_energy_op(vsp_Qmin2, pp, f_e_vpp2b2_vsp)
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpp2b%a2%coefs)
+        psi1 = psi1 + pp
+
+        call f_energy_op(vsp_Qmin2, pp, f_e_vpp2u_vsp)
+        call t2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpp2u%a%coefs)
+        psi1 = psi1 + pp
+
+        ! F+S_s |psi_in>
+        ! (vps*Q- + wps*t^2*Q-) x vss0|psi_in>
+        call f_energy_op(vss0_in2, pp, f_e_vps_vss0)
+        call Qm_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
+        psi1 = psi1 + pp
+
+        call f_energy_op(vss0_in2, pp, f_e_wps_vss0)
+        call Qm_on_psi(pp, pp2)
+        call t2_on_psi(pp2, pp)
+        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
+        psi1 = psi1 + pp2
+
+        ! (vps*Q- + wps*t^2*Q-) x vss2b*rho^2|psi_in>
+        call f_energy_op(vss2b_rho2in2, pp, f_e_vps_vss2b)
+        call Qm_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
+        psi1 = psi1 + pp
+
+        call f_energy_op(vss2b_rho2in2, pp, f_e_wps_vss2b)
+        call Qm_on_psi(pp, pp2)
+        call t2_on_psi(pp2, pp)
+        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
+        psi1 = psi1 + pp2
+
+        ! (vps*Q- + wps*t^2*Q-) x vss2u*t^2|psi_in>
+        call f_energy_op(vss2u_t2in2, pp, f_e_vps_vss2u)
+        call Qm_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
+        psi1 = psi1 + pp
+
+        call f_energy_op(vss2u_t2in2, pp, f_e_wps_vss2u)
+        call Qm_on_psi(pp, pp2)
+        call t2_on_psi(pp2, pp)
+        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
+        psi1 = psi1 + pp2
+
+        ! F+S_p- |psi_in>
+        ! (wpp1*Q-^2 + wpp2*Q-^2) x vsp*Qp|psi_in>
+        call f_energy_op(vsp_Qpin2, pp, f_e_vsp_wpp1)
+        call Qm2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%wpp%a1%coefs)
+        psi1 = psi1 + pp
+
+        call f_energy_op(vsp_Qpin2, pp, f_e_vsp_wpp2)
+        call Qm2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%wpp%a2%coefs)
+        psi1 = psi1 + pp
+
+        ! F+S_pz |psi_in>
+        ! vpz*t*Q- x vsz*t|psi_in>
+        call Qm_on_psi(vpz_t_vsz_tin2, pp)
+        psi1 = psi1 + pp
+
+        ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+        ! FSS element of F(E)
+        ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+        ! FSS = FSS_p+ + FSS_s + FSS_p- + FSS_pz
+        ! FSS_p+ |psi_in>
+        call f_energy_op(vsp_Qmin2, pp, f_e_vsp_vsp)
+        call Qp_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
+        psi2 = psi2 + pp
+
+        ! FSS_s |psi_in>
+        ! (vss0 + vss2b*rho^2 + vss2u*t^2) x vss0|psi_in>
+        call f_energy_op(vss0_in2, pp, f_e_vss0_vss0)
+        call spoly_on_psi(pp, pp2, params%vss0%a%coefs)
+        psi2 = psi2 + pp2
+
+        call f_energy_op(vss0_in2, pp, f_e_vss0_vss2b)
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vss2b%a%coefs)
+        psi2 = psi2 + pp
+
+        call f_energy_op(vss0_in2, pp, f_e_vss0_vss2u)
+        call t2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vss2u%a%coefs)
+        psi2 = psi2 + pp
+
+        ! (vss0 + vss2b*rho^2 + vss2u*t^2) x vss2b*rho^2|psi_in>
+        call f_energy_op(vss2b_rho2in2, pp, f_e_vss0_vss2b)
+        call spoly_on_psi(pp, pp2, params%vss0%a%coefs)
+        psi2 = psi2 + pp2
+
+        call f_energy_op(vss2b_rho2in2, pp, f_e_vss2b_vss2b)
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vss2b%a%coefs)
+        psi2 = psi2 + pp
+
+        call f_energy_op(vss2b_rho2in2, pp, f_e_vss2b_vss2u)
+        call t2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vss2u%a%coefs)
+        psi2 = psi2 + pp
+
+        ! (vss0 + vss2b*rho^2 + vss2u*t^2) x vss2u*t^2|psi_in>
+        call f_energy_op(vss2u_t2in2, pp, f_e_vss0_vss2u)
+        call spoly_on_psi(pp, pp2, params%vss0%a%coefs)
+        psi2 = psi2 + pp2
+
+        call f_energy_op(vss2u_t2in2, pp, f_e_vss2b_vss2u)
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vss2b%a%coefs)
+        psi2 = psi2 + pp
+
+        call f_energy_op(vss2u_t2in2, pp, f_e_vss2u_vss2u)
+        call t2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vss2u%a%coefs)
+        psi2 = psi2 + pp
+
+        ! FSS_p- |psi_in>
+        ! vsp*Q- x vsp*Q+|psi_in>
+        call f_energy_op(vsp_Qpin2, pp, f_e_vsp_vsp)
+        call Qm_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
+        psi2 = psi2 + pp
+
+        ! FSS_pz |psi_in>
+        ! vsz*t x vsz*t|psi_in>
+        call f_energy_op(vsz_tin2, pp, f_e_vsz_vsz)
+        call t_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vsz%a%coefs)
+        psi2 = psi2 + pp
+
+
+        ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+        ! F-S element of F(E)
+        ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+        ! F-S = F-S_p+ + F-S_s + F-S_p- + F-S_pz
+        ! F-S_p+ |psi_in>
+        ! (wpp1*Q+^2 + wpp2*Q+^2) x vsp*Q-|psi_in>
+        call f_energy_op(vsp_Qmin2, pp, f_e_vsp_wpp1)
+        call Qp2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%wpp%a1%coefs)
+        psi3 = psi3 + pp
+
+        call f_energy_op(vsp_Qmin2, pp, f_e_vsp_wpp2)
+        call Qp2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%wpp%a2%coefs)
+        psi3 = psi3 + pp
+
+        ! F-S_s |psi_in>
+        ! (vps*Q+ + wps*t^2*Q+) x vss0|psi_in>
+        call f_energy_op(vss0_in2, pp, f_e_vps_vss0)
+        call Qp_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
+        psi3 = psi3 + pp
+
+        call f_energy_op(vss0_in2, pp, f_e_wps_vss0)
+        call Qp_on_psi(pp, pp2)
+        call t2_on_psi(pp2, pp)
+        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
+        psi3 = psi3 + pp2
+
+        ! (vps*Q+ + wps*t^2*Q+) x vss2b*rho^2|psi_in>
+        call f_energy_op(vss2b_rho2in2, pp, f_e_vps_vss2b)
+        call Qp_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
+        psi3 = psi3 + pp
+
+        call f_energy_op(vss2b_rho2in2, pp, f_e_wps_vss2b)
+        call Qp_on_psi(pp, pp2)
+        call t2_on_psi(pp2, pp)
+        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
+        psi3 = psi3 + pp2
+
+        ! (vps*Q+ + wps*t^2*Q+) x vss2u*t^2|psi_in>
+        call f_energy_op(vss2u_t2in2, pp, f_e_vps_vss2u)
+        call Qp_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
+        psi3 = psi3 + pp
+
+        call f_energy_op(vss2u_t2in2, pp, f_e_wps_vss2u)
+        call Qp_on_psi(pp, pp2)
+        call t2_on_psi(pp2, pp)
+        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
+        psi3 = psi3 + pp2
+
+        ! F-S_p- |psi_in>
+        ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vsp*Q+|psi_in>
+        call f_energy_op(vsp_Qpin2, pp, f_e_vpp0_vsp)
+        call spoly_on_psi(pp, pp2, params%vpp0%a%coefs)
+        psi3 = psi3 + pp2
+
+        call f_energy_op(vsp_Qpin2, pp, f_e_vpp2b1_vsp)
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpp2b%a1%coefs)
+        psi3 = psi3 + pp
+
+        call f_energy_op(vsp_Qpin2, pp, f_e_vpp2b2_vsp)
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpp2b%a2%coefs)
+        psi3 = psi3 + pp
+
+        call f_energy_op(vsp_Qpin2, pp, f_e_vpp2u_vsp)
+        call t2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%vpp2u%a%coefs)
+        psi3 = psi3 + pp
+
+        ! F-S_pz |psi_in>
+        ! vpz*t*Q+ x vsz*t|psi_in>
+        call Qp_on_psi(vpz_t_vsz_tin2, pp)
+        psi3 = psi3 + pp
+
+        deallocate(tin2, vsp_in2, vss0_in2, vss2b_rho2in2, vss2u_t2in2)
+        deallocate(vsp_Qmin2, vsp_Qpin2, vsz_tin2, vpz_t_vsz_tin2)
+        deallocate(pp, pp2)
+ 
+   end subroutine f_column2_op
    ! #########################################################################
 
 end module fpotential_opt
