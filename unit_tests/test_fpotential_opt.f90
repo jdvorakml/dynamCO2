@@ -12,11 +12,13 @@ module test_fpotential_opt
 
     complex(rp), allocatable, private :: psi(:,:,:,:), psi_in(:,:,:,:), &
         & psi1(:,:,:,:), psi2(:,:,:,:), psi3(:,:,:,:)
+    complex(rp), allocatable, private :: full_psi_in(:,:,:,:,:), &
+        & full_psi(:,:,:,:,:)
 
     contains
 
     subroutine setup()
-        integer :: ns, nt, nb, is, it, ib, lb, j, pp
+        integer :: ns, nt, nb, is, it, ib, lb, j, pp, d
 
         ns = 30
         nt = 20
@@ -47,12 +49,33 @@ module test_fpotential_opt
             end do
         end do
 
+        allocate(full_psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
+        allocate(full_psi_in(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
+        full_psi = (0.0_rp, 0.0_rp)
+        full_psi_in = (0.0_rp, 0.0_rp)
+
+        do d = 1, 3
+            do ib = 0, nb_size - 1
+                j = lval(ib)
+                do lb = 0, 0, 2
+                    do it = 0, nt_size - 1
+                        do is = 0, ns_size - 1
+                            pp = is+it+ib+lb+d
+                            full_psi_in(is,it,ib,lb,d) = (-1)*pp &
+                                & * (0.675_rp, 0.73_rp) * exp(-2.5_rp * pp)
+                        end do
+                    end do
+                end do
+            end do
+        end do
+
     end subroutine setup
 
 
     subroutine teardown()
 
         deallocate(psi, psi_in, psi1, psi2, psi3)
+        deallocate(full_psi, full_psi_in)
 
     end subroutine teardown
 
@@ -819,89 +842,188 @@ module test_fpotential_opt
 !    end subroutine test_f_column1_op
 
 
-    subroutine test_f_column2_op(test)
+!    subroutine test_f_column2_op(test)
+!        class(unit_test_type), intent(inout) :: test
+!        real(rp) :: tot_energy, tol, g, f, time
+!        type(TVdeParams) :: params
+!       ! integer :: i, is, it, ib, lb, j
+!       ! real(rp) :: hlp, diff, error, error_sum
+!
+!        tol = 1e-14_rp
+!        tot_energy = 0.162_rp
+!
+!        call init_vde_params(params)
+!        call precalc_all_f_energy_terms(tot_energy, params)
+!
+!        ! F+S|psi_in>
+!        time = tick()
+!        call f_ps_element_op(psi_in, psi, tot_energy, params)
+!        print *, 'time old = ', tock(time)
+!
+!        time = tick()
+!        call f_column2_op(psi_in, psi1, psi2, psi3, params)
+!        print *, 'time new = ', tock(time)
+!
+!        g = abs(sum(psi))
+!        f = abs(sum(psi1))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+! 
+!        ! FSS|psi_in>
+!        time = tick()
+!        call f_ss_element_op(psi_in, psi, tot_energy, params)
+!        print *, 'time old = ', tock(time)
+!
+!        g = abs(sum(psi))
+!        f = abs(sum(psi2))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! F-S|psi_in>
+!        time = tick()
+!        call f_ms_element_op(psi_in, psi, tot_energy, params)
+!        print *, 'time old = ', tock(time)
+!
+!        g = abs(sum(psi))
+!        f = abs(sum(psi3))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!              
+!      !  error_sum= 0.0_rp
+!      !  do ib = 0, nb_size - 1
+!      !      j = lval(ib)
+!      !      do lb = -j, j, 2
+!      !          do it = 0, nt_size - 1
+!      !              do is = 0, ns_size - 1
+!
+!      !                  hlp = abs(psi(is,it,ib,lb))
+!      !                  diff = abs(psi(is,it,ib,lb) &
+!      !                      & - psi2(is,it,ib,lb))
+!
+!      !                  if (hlp == 0.0_rp) then
+!      !                      error = diff
+!      !                  else
+!      !                      error = diff / hlp
+!      !                  end if
+!      !                  print *, error
+!      !                  !if (error > 1e-12_rp) print *, error
+!      !                  error_sum = error_sum + error
+!      !              end do
+!      !          end do
+!      !      end do
+!      !  end do
+!      !  print *, 'error sum = ', error_sum
+!
+!
+!    end subroutine test_f_column2_op
+
+
+!    subroutine test_f_column3_op(test)
+!        class(unit_test_type), intent(inout) :: test
+!        real(rp) :: tot_energy, tol, g, f, time
+!        type(TVdeParams) :: params
+!
+!        tol = 1e-14_rp
+!        tot_energy = 0.203_rp
+!
+!        call init_vde_params(params)
+!        call precalc_all_f_energy_terms(tot_energy, params)
+!
+!        ! F+-|psi_in>
+!        time = tick()
+!        call f_pm_element_op(psi_in, psi, tot_energy, params)
+!        print *, 'time old = ', tock(time)
+!
+!        time = tick()
+!        call f_column3_op(psi_in, psi1, psi2, psi3, params)
+!        print *, 'time new = ', tock(time)
+!
+!        g = abs(sum(psi))
+!        f = abs(sum(psi1))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+! 
+!        ! FS-|psi_in>
+!        time = tick()
+!        call f_sm_element_op(psi_in, psi, tot_energy, params)
+!        print *, 'time old = ', tock(time)
+!
+!        g = abs(sum(psi))
+!        f = abs(sum(psi2))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!
+!        ! F--|psi_in>
+!        time = tick()
+!        call f_mm_element_op(psi_in, psi, tot_energy, params)
+!        print *, 'time old = ', tock(time)
+!
+!        g = abs(sum(psi))
+!        f = abs(sum(psi3))
+!
+!        print *, g
+!        print *, f
+!
+!        call test%assert(g, f, tol=tol)
+!              
+!    end subroutine test_f_column3_op
+
+    
+    subroutine test_full_f_op_opt(test)
         class(unit_test_type), intent(inout) :: test
         real(rp) :: tot_energy, tol, g, f, time
         type(TVdeParams) :: params
-       ! integer :: i, is, it, ib, lb, j
-       ! real(rp) :: hlp, diff, error, error_sum
 
         tol = 1e-14_rp
-        tot_energy = 0.162_rp
+        tot_energy = 0.203_rp
 
         call init_vde_params(params)
-        call precalc_all_f_energy_terms(tot_energy, params)
-
-        ! F+S|psi_in>
-        time = tick()
-        call f_ps_element_op(psi_in, psi, tot_energy, params)
-        print *, 'time old = ', tock(time)
 
         time = tick()
-        call f_column2_op(psi_in, psi1, psi2, psi3, params)
-        print *, 'time new = ', tock(time)
+        call full_f_op(full_psi_in, full_psi, tot_energy, params)
+        print *, 'old time = ', tock(time)
 
-        g = abs(sum(psi))
-        f = abs(sum(psi1))
+        g = abs(sum(full_psi))
 
-        print *, g
-        print *, f
-
-        call test%assert(g, f, tol=tol)
- 
-        ! FSS|psi_in>
         time = tick()
-        call f_ss_element_op(psi_in, psi, tot_energy, params)
-        print *, 'time old = ', tock(time)
+        call full_f_op_opt(full_psi_in, full_psi, tot_energy, params)
+        print *, 'new time = ', tock(time)
 
-        g = abs(sum(psi))
-        f = abs(sum(psi2))
+        f = abs(sum(full_psi))
 
         print *, g
         print *, f
 
         call test%assert(g, f, tol=tol)
 
-        ! F-S|psi_in>
+       
         time = tick()
-        call f_ms_element_op(psi_in, psi, tot_energy, params)
-        print *, 'time old = ', tock(time)
+        call full_f_op_opt(full_psi_in, full_psi, tot_energy, params)
+        print *, 'new time = ', tock(time)
 
-        g = abs(sum(psi))
-        f = abs(sum(psi3))
+        f = abs(sum(full_psi))
 
         print *, g
         print *, f
 
         call test%assert(g, f, tol=tol)
-              
-      !  error_sum= 0.0_rp
-      !  do ib = 0, nb_size - 1
-      !      j = lval(ib)
-      !      do lb = -j, j, 2
-      !          do it = 0, nt_size - 1
-      !              do is = 0, ns_size - 1
 
-      !                  hlp = abs(psi(is,it,ib,lb))
-      !                  diff = abs(psi(is,it,ib,lb) &
-      !                      & - psi2(is,it,ib,lb))
-
-      !                  if (hlp == 0.0_rp) then
-      !                      error = diff
-      !                  else
-      !                      error = diff / hlp
-      !                  end if
-      !                  print *, error
-      !                  !if (error > 1e-12_rp) print *, error
-      !                  error_sum = error_sum + error
-      !              end do
-      !          end do
-      !      end do
-      !  end do
-      !  print *, 'error sum = ', error_sum
-
-
-    end subroutine test_f_column2_op
+    end subroutine test_full_f_op_opt
 
 
 end module test_fpotential_opt
