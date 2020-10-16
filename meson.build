@@ -31,7 +31,7 @@ if meson.get_compiler('fortran').get_id() == 'gcc'
     fast_flags = [
         '-0fast',
         '-ffast-math',
-        '-march-native',
+        '-march=native',
         '-funroll-loops',
         '-flto',
         ]
@@ -66,6 +66,7 @@ fsrcs = [
         'fpotential_opt.f90',
         'fpotential_x_repr.f90',
         'general.f90',
+        'hamiltonian.f90',
         'h0_and_hd.f90',
         'h0_and_hd_x_repr.f90',
         'lho.f90',
@@ -88,6 +89,7 @@ test_modules = [
         'test_fpotential',
         'test_fpotential_opt',
         'test_general',
+        'test_hamiltonian',
         'test_h0_and_hd',
         'test_lho',
         'test_lho_operators',

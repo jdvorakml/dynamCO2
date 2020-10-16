@@ -15,7 +15,7 @@ module test_fpotential
     contains
 
     subroutine setup()
-        integer :: ns, nt, nb, is, it, ib, lb, j, pp, d
+        integer :: ns, nt, nb, is, it, ib, lb, pp, d
 
         ns = 30
         nt = 20
@@ -27,15 +27,13 @@ module test_fpotential
         psi = (0.0_rp, 0.0_rp)
         psi_in = (0.0_rp, 0.0_rp)
 
-        do ib = 0, nb_size - 1
-            j = lval(ib)
-            do lb = 0, 0, 2
-                do it = 0, nt_size - 1
-                    do is = 0, ns_size - 1
-                        pp = is+it+ib+lb
-                        psi_in(is,it,ib,lb) = (-1)*pp &
-                            & * (0.175_rp, -0.23_rp) * exp(-3.5_rp * pp)
-                    end do
+        lb = 0
+        do ib = 0, nb_size - 1, 2
+            do it = 0, nt_size - 1
+                do is = 0, ns_size - 1
+                    pp = is+it+ib+lb
+                    psi_in(is,it,ib,lb) = (-1)*pp &
+                        & * (0.175_rp, -0.23_rp) * exp(-3.5_rp * pp)
                 end do
             end do
         end do
@@ -45,16 +43,14 @@ module test_fpotential
         full_psi = (0.0_rp, 0.0_rp)
         full_psi_in = (0.0_rp, 0.0_rp)
 
+        lb = 0
         do d = 1, 3
-            do ib = 0, nb_size - 1
-                j = lval(ib)
-                do lb = 0, 0, 2
-                    do it = 0, nt_size - 1
-                        do is = 0, ns_size - 1
-                            pp = is+it+ib+lb+d
-                            full_psi_in(is,it,ib,lb,d) = (-1)*pp &
-                                & * (0.675_rp, 0.73_rp) * exp(-2.5_rp * pp)
-                        end do
+            do ib = 0, nb_size - 1, 2
+                do it = 0, nt_size - 1
+                    do is = 0, ns_size - 1
+                        pp = is+it+ib+lb+d
+                        full_psi_in(is,it,ib,lb,d) = (-1)*pp &
+                            & * (0.675_rp, 0.73_rp) * exp(-2.5_rp * pp)
                     end do
                 end do
             end do

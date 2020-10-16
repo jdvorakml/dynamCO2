@@ -4,7 +4,6 @@ module test_fpotential_opt
     use general
     use basis
     use model
-    use psi_operators
     use fpotential
     use fpotential_opt
     use zofu
@@ -18,7 +17,7 @@ module test_fpotential_opt
     contains
 
     subroutine setup()
-        integer :: ns, nt, nb, is, it, ib, lb, j, pp, d
+        integer :: ns, nt, nb, is, it, ib, lb, pp, d
 
         ns = 30
         nt = 20
@@ -36,15 +35,13 @@ module test_fpotential_opt
         psi2 = (0.0_rp, 0.0_rp)
         psi3 = (0.0_rp, 0.0_rp)
 
-        do ib = 0, nb_size - 1
-            j = lval(ib)
-            do lb = 0, 0, 2
-                do it = 0, nt_size - 1
-                    do is = 0, ns_size - 1
-                        pp = is+it+ib+lb
-                        psi_in(is,it,ib,lb) = (-1)*pp &
-                            & * (0.175_rp, -0.23_rp) * exp(-2.1_rp * pp)
-                    end do
+        lb = 0
+        do ib = 0, nb_size - 1, 2
+            do it = 0, nt_size - 1
+                do is = 0, ns_size - 1
+                    pp = is+it+ib+lb
+                    psi_in(is,it,ib,lb) = (-1)*pp &
+                        & * (0.175_rp, -0.23_rp) * exp(-3.5_rp * pp)
                 end do
             end do
         end do
@@ -54,16 +51,14 @@ module test_fpotential_opt
         full_psi = (0.0_rp, 0.0_rp)
         full_psi_in = (0.0_rp, 0.0_rp)
 
+        lb = 0
         do d = 1, 3
-            do ib = 0, nb_size - 1
-                j = lval(ib)
-                do lb = 0, 0, 2
-                    do it = 0, nt_size - 1
-                        do is = 0, ns_size - 1
-                            pp = is+it+ib+lb+d
-                            full_psi_in(is,it,ib,lb,d) = (-1)*pp &
-                                & * (0.675_rp, 0.73_rp) * exp(-2.5_rp * pp)
-                        end do
+            do ib = 0, nb_size - 1, 2
+                do it = 0, nt_size - 1
+                    do is = 0, ns_size - 1
+                        pp = is+it+ib+lb+d
+                        full_psi_in(is,it,ib,lb,d) = (-1)*pp &
+                            & * (0.675_rp, 0.73_rp) * exp(-2.5_rp * pp)
                     end do
                 end do
             end do
@@ -995,25 +990,17 @@ module test_fpotential_opt
         call init_vde_params(params)
 
         time = tick()
+        call precalc_all_f_energy_terms(tot_energy, params)
+        print *, 'energy time = ', tock(time)
+
+        time = tick()
         call full_f_op(full_psi_in, full_psi, tot_energy, params)
         print *, 'old time = ', tock(time)
 
         g = abs(sum(full_psi))
 
         time = tick()
-        call full_f_op_opt(full_psi_in, full_psi, tot_energy, params)
-        print *, 'new time = ', tock(time)
-
-        f = abs(sum(full_psi))
-
-        print *, g
-        print *, f
-
-        call test%assert(g, f, tol=tol)
-
-       
-        time = tick()
-        call full_f_op_opt(full_psi_in, full_psi, tot_energy, params)
+        call full_f_op_opt(full_psi_in, full_psi, params)
         print *, 'new time = ', tock(time)
 
         f = abs(sum(full_psi))

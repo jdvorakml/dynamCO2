@@ -11,6 +11,9 @@ module h0_and_hd
 
     implicit none
 
+    ! store precalculated energies E - E(ns,nt,nb) for (E-H0) operator
+    real(rp), allocatable, save, private :: aux_h0_energies(:,:,:)
+
     contains
 
     ! energy of vibrational states of neutral potential
@@ -30,12 +33,57 @@ module h0_and_hd
     ! -------------------------------------------------------------------------
     ! Neutral Hamiltonian H0
     ! -------------------------------------------------------------------------
+    ! precalculate array of energies E - E0(ns,nt,nb) for given total energy E
+    subroutine precalc_h0_energies(tot_energy)
+        real(rp), intent(in) :: tot_energy
+        integer :: is, it, ib
+
+        if (allocated(aux_h0_energies)) deallocate(aux_h0_energies)
+        allocate(aux_h0_energies(0:ns_size-1, 0:nt_size-1, 0:nb_size-1))
+
+        do ib = 0, nb_size - 1
+            do it = 0, nt_size - 1
+                do is = 0, ns_size - 1
+                    aux_h0_energies(is,it,ib) = tot_energy &
+                        & - neutral_energy(is, it, ib)
+                end do
+            end do
+        end do
+
+    end subroutine precalc_h0_energies
+
+    ! (E - H0) operator
+    subroutine emh0_op(psi_in, psi)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        integer :: is, it, ib, lb, j, d
+
+        psi = (0.0_rp, 0.0_rp)
+
+        do d = 1, 3
+            do ib = 0, nb_size - 1
+                j = lval(ib)
+                do lb = -j, j, 2
+                    do it = 0, nt_size - 1
+                        do is = 0, ns_size - 1
+                            psi(is,it,ib,lb,d) = aux_h0_energies(is,it,ib) &
+                                & * psi_in(is,it,ib,lb,d)
+                        end do
+                    end do
+                end do
+            end do
+        end do
+
+    end subroutine emh0_op
+
+    ! neutral Hamiltonian H0 - not used
     subroutine h0(psi_in, psi)
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
         complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
         real(rp) :: energy
         integer :: is, it, ib, lb, j, d
 
+        psi = (0.0_rp, 0.0_rp)
         do d = 1, 3
             do ib = 0, nb_size - 1
                 j = lval(ib)
@@ -56,6 +104,66 @@ module h0_and_hd
     ! -------------------------------------------------------------------------
     ! Resonant energy Hd
     ! -------------------------------------------------------------------------
+    ! resonant energy part of Hamiltonian Hd
+    subroutine hd_op(psi_in, psi, params)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        type(THdParams), intent(in) :: params
+        complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
+
+        psi = (0.0_rp, 0.0_rp)
+        allocate(pp, mold=psi(:,:,:,:,1))
+        allocate(pp2, mold=psi(:,:,:,:,1))
+
+        ! Epi * psi_Pi+ + lbd*Q- * psi_Sigma + (g + kappa*rho^2)*Q-^2*psi_Pi-
+        call hd_epi(psi_in(:,:,:,:,1), pp, params)
+        psi(:,:,:,:,1) = pp
+
+        call Qm_on_psi(psi_in(:,:,:,:,2), pp)
+        call spoly_on_psi(pp, pp2, params%lbd%coefs)
+        psi(:,:,:,:,1) = psi(:,:,:,:,1) + pp2
+
+        call Qm2_on_psi(psi_in(:,:,:,:,3), pp)
+        call spoly_on_psi(pp, pp2, params%g%coefs)
+        psi(:,:,:,:,1) = psi(:,:,:,:,1) + pp2
+
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%kappa%coefs)
+        psi(:,:,:,:,1) = psi(:,:,:,:,1) + pp
+
+
+        ! lbd*Q+ * psi_Pi+ + E_Sigma * psi_Sigma + lbd*Q- * psi_Pi-
+        call hd_esigma(psi_in(:,:,:,:,2), pp, params)
+        psi(:,:,:,:,2) = pp
+
+        call Qp_on_psi(psi_in(:,:,:,:,1), pp)
+        call spoly_on_psi(pp, pp2, params%lbd%coefs)
+        psi(:,:,:,:,2) = psi(:,:,:,:,2) + pp2
+
+        call Qm_on_psi(psi_in(:,:,:,:,3), pp)
+        call spoly_on_psi(pp, pp2, params%lbd%coefs)
+        psi(:,:,:,:,2) = psi(:,:,:,:,2) + pp2
+
+        ! (g + kappa*rho^2)*Q-^2*psi_Pi+ + lbd*Q+*psi_Sigma + E_Pi * psi_Pi-
+        call hd_epi(psi_in(:,:,:,:,3), pp, params)
+        psi(:,:,:,:,3) = pp
+
+        call Qp2_on_psi(psi_in(:,:,:,:,1), pp)
+        call spoly_on_psi(pp, pp2, params%g%coefs)
+        psi(:,:,:,:,3) = psi(:,:,:,:,3) + pp2
+
+        call rho2_on_psi(pp, pp2)
+        call spoly_on_psi(pp2, pp, params%kappa%coefs)
+        psi(:,:,:,:,3) = psi(:,:,:,:,3) + pp
+
+        call Qp_on_psi(psi_in(:,:,:,:,2), pp)
+        call spoly_on_psi(pp, pp2, params%lbd%coefs)
+        psi(:,:,:,:,3) = psi(:,:,:,:,3) + pp2
+        
+        deallocate(pp, pp2)
+
+    end subroutine hd_op
+
     ! diagonal element Epi = Ep0 + Ep2b * rho^2 + Ep2u * t^2 + Ep4b * rho^4
     subroutine hd_epi(psi_in, psi, params)
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
@@ -124,66 +232,6 @@ module h0_and_hd
         deallocate(pp, pp2, pp3)
 
     end subroutine hd_esigma
-
-    ! resonant energy hd
-    subroutine hd(psi_in, psi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
-        type(THdParams), intent(in) :: params
-        complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
-
-        psi = (0.0_rp, 0.0_rp)
-        allocate(pp, mold=psi(:,:,:,:,1))
-        allocate(pp2, mold=psi(:,:,:,:,1))
-
-        ! Epi * psi_Pi+ + lbd*Q- * psi_Sigma + (g + kappa*rho^2)*Q-^2*psi_Pi-
-        call hd_epi(psi_in(:,:,:,:,1), pp, params)
-        psi(:,:,:,:,1) = pp
-
-        call Qm_on_psi(psi_in(:,:,:,:,2), pp)
-        call spoly_on_psi(pp, pp2, params%lbd%coefs)
-        psi(:,:,:,:,1) = psi(:,:,:,:,1) + pp2
-
-        call Qm2_on_psi(psi_in(:,:,:,:,3), pp)
-        call spoly_on_psi(pp, pp2, params%g%coefs)
-        psi(:,:,:,:,1) = psi(:,:,:,:,1) + pp2
-
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%kappa%coefs)
-        psi(:,:,:,:,1) = psi(:,:,:,:,1) + pp
-
-
-        ! lbd*Q+ * psi_Pi+ + E_Sigma * psi_Sigma + lbd*Q- * psi_Pi-
-        call hd_esigma(psi_in(:,:,:,:,2), pp, params)
-        psi(:,:,:,:,2) = pp
-
-        call Qp_on_psi(psi_in(:,:,:,:,1), pp)
-        call spoly_on_psi(pp, pp2, params%lbd%coefs)
-        psi(:,:,:,:,2) = psi(:,:,:,:,2) + pp2
-
-        call Qm_on_psi(psi_in(:,:,:,:,3), pp)
-        call spoly_on_psi(pp, pp2, params%lbd%coefs)
-        psi(:,:,:,:,2) = psi(:,:,:,:,2) + pp2
-
-        ! (g + kappa*rho^2)*Q-^2*psi_Pi+ + lbd*Q+*psi_Sigma + E_Pi * psi_Pi-
-        call hd_epi(psi_in(:,:,:,:,3), pp, params)
-        psi(:,:,:,:,3) = pp
-
-        call Qp2_on_psi(psi_in(:,:,:,:,1), pp)
-        call spoly_on_psi(pp, pp2, params%g%coefs)
-        psi(:,:,:,:,3) = psi(:,:,:,:,3) + pp2
-
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%kappa%coefs)
-        psi(:,:,:,:,3) = psi(:,:,:,:,3) + pp
-
-        call Qp_on_psi(psi_in(:,:,:,:,2), pp)
-        call spoly_on_psi(pp, pp2, params%lbd%coefs)
-        psi(:,:,:,:,3) = psi(:,:,:,:,3) + pp2
-        
-        deallocate(pp, pp2)
-
-    end subroutine hd
     ! #########################################################################
 
 end module h0_and_hd

@@ -14,7 +14,7 @@ module test_h0_and_hd
     contains
 
     subroutine setup()
-        integer :: ns, nt, nb, is, it, ib, lb, j, d, pp
+        integer :: ns, nt, nb, is, it, ib, lb, d, pp
 
         ns = 30
         nt = 20
@@ -26,16 +26,14 @@ module test_h0_and_hd
         psi = (0.0_rp, 0.0_rp)
         psi_in = (0.0_rp, 0.0_rp)
 
+        lb = 0
         do d = 1, 3
-            do ib = 0, nb_size - 1
-                j = lval(ib)
-                do lb = 0, 0, 2
-                    do it = 0, nt_size - 1
-                        do is = 0, ns_size - 1
-                            pp = is+it+ib+lb+d
-                            psi_in(is,it,ib,lb,d) = (-1)*pp &
-                                & * (0.175_rp, -0.23_rp) * exp(-3.5_rp * pp)
-                        end do
+            do ib = 0, nb_size - 1, 2
+                do it = 0, nt_size - 1
+                    do is = 0, ns_size - 1
+                        pp = is+it+ib+lb+d
+                        psi_in(is,it,ib,lb,d) = (-1)*pp &
+                            & * (0.175_rp, -0.23_rp) * exp(-1.5_rp * pp)
                     end do
                 end do
             end do
@@ -126,9 +124,9 @@ module test_h0_and_hd
 
         call init_hd_params(params)
 
-        call hd_x_repr(psi_in, s, t, rho, phi, g, params)
+        call hd_op_x_repr(psi_in, s, t, rho, phi, g, params)
 
-        call hd(psi_in, psi, params)
+        call hd_op(psi_in, psi, params)
         do d = 1, 3
             f(d) = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
         end do
@@ -142,5 +140,53 @@ module test_h0_and_hd
         end do
 
     end subroutine test_hd
+
+    
+    subroutine test_emh0_op(test)
+        class(unit_test_type), intent(inout) :: test
+        real(rp) :: tol, tot_energy, gg, ff, s, t, rho, phi
+        type(THdParams) :: params
+        complex(rp) :: g(3), f(3)
+        integer :: d
+
+        tot_energy = 0.036_rp
+        tol = 1.0e-10_rp
+        s = 0.73_rp
+        t = 0.32_rp
+        rho = 0.81_rp
+        phi = -5.16_rp
+
+        call init_hd_params(params)
+        call emh0_op_x_repr(psi_in, tot_energy, s, t, rho, phi, g)
+
+        call precalc_h0_energies(tot_energy)
+        call emh0_op(psi_in, psi)
+        do d = 1, 3
+            f(d) = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
+        end do
+
+        do d = 1, 3
+            !print *, g(d)
+            !print *, f(d)
+
+            call test%assert(real(g(d)), real(f(d)), tol=tol)
+            call test%assert(aimag(g(d)), aimag(f(d)), tol=tol)
+        end do
+
+        tol = 1.0e-14_rp
+
+        call h0(psi_in, psi)
+        psi = tot_energy * psi_in - psi
+        gg = abs(sum(psi))
+
+        call precalc_h0_energies(tot_energy)
+        call emh0_op(psi_in, psi)
+        ff = abs(sum(psi))
+
+        !print *, gg
+        !print *, ff
+        call test%assert(gg, ff, tol=tol)
+
+    end subroutine test_emh0_op
 
 end module test_h0_and_hd

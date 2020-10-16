@@ -26,8 +26,6 @@ module fpotential_opt
     use h0_and_hd
     implicit none
 
-    real(rp), save, private :: current_total_energy = -1000.0_rp
-
     ! auxiliary arrays to store energy-dependent terms of F(E) operator
     complex(rp), allocatable, save, protected :: f_e_vpp0_vpp0(:,:,:,:)
     complex(rp), allocatable, save, protected :: f_e_vpp0_vpp2b1(:,:,:,:)
@@ -694,28 +692,14 @@ module fpotential_opt
    ! can be precalculated for elements in the same column for given initial 
    ! vector.
 
-
-   subroutine full_f_op_opt(psi_in, psi, tot_energy, params)
+   ! full F(E) operator 
+   subroutine full_f_op_opt(psi_in, psi, params)
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
         complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
-        real(rp), intent(in) :: tot_energy
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: psi1(:,:,:,:)
         complex(rp), allocatable :: psi2(:,:,:,:)
         complex(rp), allocatable :: psi3(:,:,:,:)
-        real(rp) :: diff, eps
-
-        eps = 1.0e-12_rp
-        diff = abs(current_total_energy - tot_energy)
-        if (diff < eps) then
-            print '(A, G0.8, A)', 'full_f_op_opt: energy terms of F &
-                &for E = ', tot_energy, ' have been already calculated...'
-        else
-            print '(A G14.8)', 'full_f_op_opt: calculating energy terms of &
-                &F for E = ', tot_energy
-            call precalc_all_f_energy_terms(tot_energy, params)
-            current_total_energy = tot_energy
-        end if
 
         psi = (0.0_rp, 0.0_rp)
         allocate(psi1, mold=psi(:,:,:,:,1))

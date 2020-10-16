@@ -7,10 +7,40 @@ module h0_and_hd_x_repr
     use envir
     use basis
     use model
+    use h0_and_hd
 
     implicit none
 
     contains
+
+    subroutine emh0_op_x_repr(psi, tot_energy, s, t, rho, phi, f)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
+        real(rp), intent(in) :: tot_energy, s, t, rho, phi
+        complex(rp), intent(out) :: f(3)
+        complex(rp) :: c
+        real(rp) :: ele
+        integer :: d, ib, j, lb, it, is
+
+        
+        f = (0.0_rp, 0.0_rp)
+        do d = 1, 3
+            do ib = 0, nb_size - 1
+                j = lval(ib)
+                do lb = -j, j, 2
+                    do it = 0, nt_size - 1
+                        do is = 0, ns_size - 1
+                            c = psi(is, it, ib, lb, d)
+                            ele = tot_energy - neutral_energy(is, it, ib)
+                            f(d) = f(d) + ele * c * vib_basis_fn_x_repr(is, &
+                                & it, ib, lb, s, t, rho, phi)
+                        end do
+                    end do
+                end do
+            end do
+        end do
+
+    end subroutine emh0_op_x_repr
+
 
     complex(rp) function hd_epi_x_repr(psi, s, t, rho, phi, params)
         complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
@@ -50,7 +80,7 @@ module h0_and_hd_x_repr
     end function hd_esigma_x_repr
 
 
-    subroutine hd_x_repr(psi, s, t, rho, phi, f, params)
+    subroutine hd_op_x_repr(psi, s, t, rho, phi, f, params)
         complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
         real(rp), intent(in) :: s, t, rho, phi
         complex(rp), intent(out) :: f(3)
@@ -80,6 +110,6 @@ module h0_and_hd_x_repr
         f(3) = f(3) + h * rho**2 * exp(2.0_rp*imag_i*phi) * g(1)
         f(3) = f(3) + params%lbd%eval(s) * rho * exp(imag_i*phi) * g(2)
 
-    end subroutine hd_x_repr
+    end subroutine hd_op_x_repr
 
 end module h0_and_hd_x_repr

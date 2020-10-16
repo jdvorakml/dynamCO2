@@ -16,11 +16,11 @@ module basis
     ! nt_size - number of asymmetric stretch vibrational states
     ! nb_size - number of bending vibrational states with angular momentum
     !  l in interval -lb_max, -lb_max + 2, ..., lb_max
-    integer, save, protected :: Nd_size = 3
-    integer, save, protected :: Ns_size = 10
-    integer, save, protected :: Nt_size = 4
-    integer, save, protected :: Nb_size = 5
-    integer, save, protected :: Lb_max = 2
+    integer, save, protected :: nd_size = 3
+    integer, save, protected :: ns_size = 10
+    integer, save, protected :: nt_size = 4
+    integer, save, protected :: nb_size = 5
+    integer, save, protected :: lb_max = 2
     ! #########################################################################
 
     contains
@@ -29,18 +29,18 @@ module basis
     subroutine init_basis_size(ns, nt, nb)
         integer, intent(in) :: ns, nt, nb
 
-        Ns_size = ns
-        Nt_size = nt
-        Nb_size = nb
+        ns_size = ns
+        nt_size = nt
+        nb_size = nb
 
         print '(A)', repeat('=', 80)
         print '(A)', 'Setting basis size...'
         print '(A)', repeat('=', 80)
-        print '(A, I0)', 'nd_size = ', Nd_size
-        print '(A, I0)', 'ns_size = ', Ns_size
-        print '(A, I0)', 'nt_size = ', Nt_size
-        print '(A, I0)', 'nb_size = ', Nb_size
-        print '(A, I0)', 'lb_max = ', Lb_max
+        print '(A, I0)', 'nd_size = ', nd_size
+        print '(A, I0)', 'ns_size = ', ns_size
+        print '(A, I0)', 'nt_size = ', nt_size
+        print '(A, I0)', 'nb_size = ', nb_size
+        print '(A, I0)', 'lb_max = ', lb_max
         print '(A)', repeat('#', 80)
 
     end subroutine init_basis_size

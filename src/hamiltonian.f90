@@ -1,0 +1,78 @@
+module hamiltonian
+
+    ! =========================================================================
+    ! Hamiltonian H = H0 + Hd + F(E)
+    ! =========================================================================
+
+    use envir
+    use h0_and_hd
+    use fpotential_opt
+    implicit none
+
+    ! total energy being calculated - if changed, energy terms of (E-H0) 
+    !  and F(E) are calculated
+    real(rp), save, private :: current_total_energy = -1000.0_rp
+    ! parameters of resonant energy
+    type(THdParams), save, private :: hd_parameters
+    ! parameters of continuum coupling
+    type(TVdeParams), save, private :: vde_parameters
+
+    contains
+
+    ! initialize model parameters
+    subroutine init_ham_parameters()
+
+        print '(A)', 'init_ham_parameters: initiating parameters &
+            &of resonant energy...'
+        call init_hd_params(hd_parameters)
+
+        print '(A)', 'init_ham_parameters: initiating parameters &
+            &of continuum coupling...'
+        call init_vde_params(vde_parameters)
+
+    end subroutine init_ham_parameters
+
+    ! -------------------------------------------------------------------------
+    ! Full operator E - H = E - H0 - Hd - F(E)
+    ! -------------------------------------------------------------------------
+    subroutine full_op(psi_in, psi, tot_energy)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        real(rp), intent(in) :: tot_energy
+        complex(rp), allocatable :: pp(:,:,:,:,:)
+        real(rp) :: diff, eps
+
+        allocate(pp, mold=psi_in)
+
+        ! for new total energy precalculate energy terms of E-H0 and F(E)
+        eps = 1.0e-12_rp
+        diff = abs(current_total_energy - tot_energy)
+        if (diff < eps) then
+            print '(A, G0.8, A)', 'full_op: energy terms &
+                &for E = ', tot_energy, ' have been already calculated...'
+        else
+            print '(A G0.8)', 'full_op: calculating energy terms &
+                &for E = ', tot_energy
+
+            call precalc_h0_energies(tot_energy)
+            call precalc_all_f_energy_terms(tot_energy, vde_parameters)
+            current_total_energy = tot_energy
+        end if
+
+        psi = (0.0_rp, 0.0_rp)
+        ! E - H0
+        call emh0_op(psi_in, pp)
+        psi = psi + pp
+        ! Hd
+        call hd_op(psi_in, pp, hd_parameters)
+        psi = psi - pp
+        ! F(E)
+        call full_f_op_opt(psi_in, pp, vde_parameters)
+        psi = psi - pp
+
+        deallocate(pp)
+
+    end subroutine full_op
+    ! #########################################################################
+
+end module hamiltonian
