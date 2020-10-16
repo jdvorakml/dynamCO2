@@ -4,6 +4,7 @@ module test_vde
     use general
     use basis
     use model
+    use lho_operators
     use vde
     use vde_x_repr
     use zofu
@@ -20,6 +21,7 @@ module test_vde
         nt = 20
         nb = 60
         call init_basis_size(ns,nt,nb)
+        call precalc_sqrt_for_lho_ops(80)
 
         allocate(psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
         allocate(vib_in(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max))

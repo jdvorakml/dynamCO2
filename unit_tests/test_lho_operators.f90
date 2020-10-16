@@ -8,6 +8,15 @@ module test_lho_operators
 
     contains
 
+    subroutine setup()
+        integer :: n
+
+        n = 1000
+        call precalc_sqrt_for_lho_ops(n)
+
+    end subroutine setup
+
+
     subroutine test_operator_q(test)
         class(unit_test_type), intent(inout) :: test
         complex(rp) :: coefs(0:60), f, qf, qcoefs(0:60)

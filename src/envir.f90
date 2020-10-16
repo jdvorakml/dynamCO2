@@ -6,40 +6,18 @@ module envir
     
     integer, parameter :: rp = selected_real_kind(15,300) ! real precision
     complex(rp), parameter :: imag_i = (0.0_rp, 1.0_rp) ! imaginary unit
-    real(rp), parameter :: pi=3.1415926535897932d0
-    integer, save, protected :: DEBUG = 0
+    real(rp), parameter :: pi = 3.1415926535897932_rp
+    real(rp), parameter :: sqrt2 = sqrt(2.0_rp)
     !physical constants:
     real(rp), parameter :: &
     ! Bohr radius (in angstroms) 
-    phys_a0=0.52917706, &
+    phys_a0 = 0.52917706_rp, &
     ! 1 Hartree in eV
-    phys_h0=27.2113961, &
+    phys_h0 = 27.2113961_rp, &
     ! Boltzman konstant in eV/K
-    phys_k=8.617385d-5   
+    phys_k = 8.617385e-5_rp   
 
     contains
-
-    subroutine set_debug_mod(debug_mod)
-        integer, intent(in) :: debug_mod
-
-        DEBUG = debug_mod
-
-        print '(A)', 'set_debug_mod: options:'
-        print '(A)', '  0 - no debug info'
-        print '(A)', '  1 - some debug info'
-        print '(A)', '  2 - all debug info'
-
-        print '(A,I0)', 'set_debug_mod: setting debug level = ', DEBUG
-        print *
-
-    end subroutine set_debug_mod
-
-
-    integer function return_debug_mod()
-
-        return_debug_mod = DEBUG
-
-    end function return_debug_mod
 
     ! -------------------------------------------------------------------------
     ! time measuring

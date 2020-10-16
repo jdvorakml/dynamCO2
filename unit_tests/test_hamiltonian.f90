@@ -3,6 +3,7 @@ module test_hamiltonian
     use envir
     use general
     use basis
+    use lho_operators
     use h0_and_hd_x_repr
     use fpotential_x_repr
     use hamiltonian
@@ -21,6 +22,7 @@ module test_hamiltonian
         nt = 20
         nb = 60
         call init_basis_size(ns,nt,nb)
+        call precalc_sqrt_for_lho_ops(80)
 
         allocate(psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
         allocate(psi_in(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
@@ -84,7 +86,7 @@ module test_hamiltonian
         g = g - g2
 
         ! oscil repr
-        call init_ham_parameters()
+        call init_ham_calc()
         call full_op(psi_in, psi, tot_energy)
 
         do d = 1, 3

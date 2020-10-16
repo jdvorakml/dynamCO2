@@ -5,6 +5,8 @@ module hamiltonian
     ! =========================================================================
 
     use envir
+    use basis
+    use lho_operators, only: precalc_sqrt_for_lho_ops
     use h0_and_hd
     use fpotential_opt
     implicit none
@@ -19,8 +21,13 @@ module hamiltonian
 
     contains
 
-    ! initialize model parameters
-    subroutine init_ham_parameters()
+    ! initialize hamiltonian calculation
+    subroutine init_ham_calc()
+        integer :: n
+
+        print '(A)', repeat('-', 80)
+        print '(A)', 'Initializing calculation of Hamiltonian'
+        print '(A)', repeat('-', 80)
 
         print '(A)', 'init_ham_parameters: initiating parameters &
             &of resonant energy...'
@@ -30,7 +37,11 @@ module hamiltonian
             &of continuum coupling...'
         call init_vde_params(vde_parameters)
 
-    end subroutine init_ham_parameters
+        n = max(ns_size, nt_size, nb_size)
+        call precalc_sqrt_for_lho_ops(n + 10)
+        print '(A)', repeat('#', 80)
+
+    end subroutine init_ham_calc
 
     ! -------------------------------------------------------------------------
     ! Full operator E - H = E - H0 - Hd - F(E)

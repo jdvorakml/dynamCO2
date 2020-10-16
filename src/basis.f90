@@ -33,9 +33,9 @@ module basis
         nt_size = nt
         nb_size = nb
 
-        print '(A)', repeat('=', 80)
-        print '(A)', 'Setting basis size...'
-        print '(A)', repeat('=', 80)
+        print '(A)', repeat('-', 80)
+        print '(A)', 'Setting basis size'
+        print '(A)', repeat('-', 80)
         print '(A, I0)', 'nd_size = ', nd_size
         print '(A, I0)', 'ns_size = ', ns_size
         print '(A, I0)', 'nt_size = ', nt_size

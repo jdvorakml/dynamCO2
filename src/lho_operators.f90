@@ -8,7 +8,33 @@ module lho_operators
     use basis
     implicit none
 
+    real(rp), allocatable, save, private :: sqrt_for_lho_q_op(:)
+    real(rp), allocatable, save, private :: sqrt_for_lho_q2_op(:)
+
     contains
+
+    subroutine precalc_sqrt_for_lho_ops(nmax)
+        integer, intent(in) :: nmax
+        integer :: i
+
+        print '(A)', 'precalc_sqrt_for_lho_ops: calculating square roots...'
+
+        if (allocated(sqrt_for_lho_q_op)) deallocate(sqrt_for_lho_q_op)
+        allocate(sqrt_for_lho_q_op(nmax))
+
+        if (allocated(sqrt_for_lho_q2_op)) deallocate(sqrt_for_lho_q2_op)
+        allocate(sqrt_for_lho_q2_op(0:nmax-1))
+
+        do i = 1, nmax
+            sqrt_for_lho_q_op(i) = sqrt(1.0_rp * i)
+        end do
+
+        do i = 0, nmax - 1
+            sqrt_for_lho_q2_op(i) = sqrt(1.0_rp * (i+1) * (i+2))
+        end do
+
+
+    end subroutine precalc_sqrt_for_lho_ops
 
     ! -------------------------------------------------------------------------
     ! LHO operators - q, q^2, q^4
@@ -36,13 +62,16 @@ module lho_operators
             x00 = 1.0_rp
         end if
 
-        fc = x00 / sqrt(2.0_rp)
+        fc = x00 / sqrt2
         n = size(phi)
 
         psi(0) = fc * phi(1)
-        psi(n-1) = sqrt(1.0_rp*(n-1)) * fc * phi(n-2)
+        !psi(n-1) = sqrt(1.0_rp*(n-1)) * fc * phi(n-2)
+        psi(n-1) = sqrt_for_lho_q_op(n-1) * fc * phi(n-2)
         do i = 1, n - 2
-            pp = sqrt(1.0_rp*(i+1)) * phi(i+1) + sqrt(1.0_rp*i) * phi(i-1)
+            !pp = sqrt(1.0_rp*(i+1)) * phi(i+1) + sqrt(1.0_rp*i) * phi(i-1)
+            pp = sqrt_for_lho_q_op(i+1) * phi(i+1) & 
+                & + sqrt_for_lho_q_op(i) * phi(i-1)
             psi(i) =  fc * pp
         end do 
 
@@ -74,16 +103,22 @@ module lho_operators
         pp = 3.0_rp * phi(1) + sqrt(6.0_rp) * phi(3)
         psi(1) = fc * pp
 
-        pp = sqrt(1.0_rp*(n-2)*(n-3)) * phi(n-4) &
+        !pp = sqrt(1.0_rp*(n-2)*(n-3)) * phi(n-4) &
+        !    & + (2.0_rp*(n-2)+1) * phi(n-2)
+        pp = sqrt_for_lho_q2_op(n-4) * phi(n-4) &
             & + (2.0_rp*(n-2)+1) * phi(n-2)
-        psi(n-2) = fc * pp
-        pp = sqrt(1.0_rp*(n-1)*(n-2)) * phi(n-3) &
+         psi(n-2) = fc * pp
+        !pp = sqrt(1.0_rp*(n-1)*(n-2)) * phi(n-3) &
+        !    & + (2.0_rp*(n-1)+1) * phi(n-1)
+        pp = sqrt_for_lho_q2_op(n-3) * phi(n-3) &
             & + (2.0_rp*(n-1)+1) * phi(n-1)
         psi(n-1) = fc * pp
 
         do i = 2, n - 3
-            pp = sqrt(1.0_rp*i*(i-1)) * phi(i-2) + (2.0_rp*i+1) * phi(i) &
-                & + sqrt(1.0_rp*(i+1)*(i+2)) * phi(i+2)
+            !pp = sqrt(1.0_rp*i*(i-1)) * phi(i-2) + (2.0_rp*i+1) * phi(i) &
+            !    & + sqrt(1.0_rp*(i+1)*(i+2)) * phi(i+2)
+            pp = sqrt_for_lho_q2_op(i-2) * phi(i-2) + (2.0_rp*i+1) * phi(i) &
+                & + sqrt_for_lho_q2_op(i) * phi(i+2)
             psi(i) = fc * pp
         end do
 
@@ -295,7 +330,7 @@ module lho_operators
         complex(rp), intent(out) :: psi(0:,-lb_max:)
         real(rp), optional, intent(in) :: r0
         complex(rp) :: pp
-        real(rp) :: fc, r2, sqrt2
+        real(rp) :: fc, r2
         integer :: n, lb, i
 
         if (present(r0)) then
@@ -307,7 +342,6 @@ module lho_operators
         psi = (0.0_rp, 0.0_rp)
         n = size(phi,1)
         fc = r2 * 0.5_rp
-        sqrt2 = sqrt(2.0_rp)
 
         ! possible values of l = -2, -1, 0, 1, 2
         ! (0,0)
@@ -369,7 +403,7 @@ module lho_operators
         complex(rp), intent(out) :: psi(0:,-lb_max:)
         real(rp), optional, intent(in) :: r0
         complex(rp) :: pp
-        real(rp) :: fc, r2, sqrt2
+        real(rp) :: fc, r2
         integer :: n, lb, i
 
         if (present(r0)) then
@@ -381,7 +415,6 @@ module lho_operators
         psi = (0.0_rp, 0.0_rp)
         n = size(phi,1)
         fc = r2 * 0.5_rp
-        sqrt2 = sqrt(2.0_rp)
 
         ! possible values of l = -2, -1, 0, 1, 2
         ! (0,0)
@@ -443,7 +476,7 @@ module lho_operators
         complex(rp), intent(out) :: psi(0:,-lb_max:)
         real(rp), optional, intent(in) :: r0
         complex(rp) :: pp
-        real(rp) :: fc, r2, sqrt2
+        real(rp) :: fc, r2
         integer :: n, lb, i, l2
 
         if (present(r0)) then
@@ -460,7 +493,6 @@ module lho_operators
         ! (0,0)
         pp = phi(0,0) - phi(2,0)
         psi(0,0) = r2 * pp
-        sqrt2 = sqrt(2.0_rp)
         ! (1,l)
         pp = 2.0_rp * phi(1,-1) - sqrt2 * phi(3,-1)
         psi(1,-1) = r2 * pp
@@ -502,14 +534,13 @@ module lho_operators
         complex(rp), intent(out) :: psi(0:,-lb_max:)
         real(rp), optional, intent(in) :: r0
         complex(rp) :: pp
-        real(rp) :: fc, r2, r4, sqrt2
+        real(rp) :: fc, r2, r4
         integer :: n, lb, i, l2
 
         psi = (0.0_rp, 0.0_rp)
 
         fc = 0.25_rp
         n = size(phi,1)
-        sqrt2 = sqrt(2.0_rp)
 
         ! (0,0)
         psi(0,0) = 2.0_rp * phi(0,0) - 4.0_rp * phi(2,0) + 2.0_rp * phi(4,0)

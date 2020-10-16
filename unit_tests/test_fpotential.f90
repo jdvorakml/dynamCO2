@@ -4,6 +4,7 @@ module test_fpotential
     use general
     use basis
     use model
+    use lho_operators
     use fpotential
     use fpotential_x_repr
     use zofu
@@ -21,6 +22,8 @@ module test_fpotential
         nt = 20
         nb = 60
         call init_basis_size(ns,nt,nb)
+
+        call precalc_sqrt_for_lho_ops(80)
 
         allocate(psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max))
         allocate(psi_in(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max))
