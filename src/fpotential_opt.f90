@@ -702,9 +702,9 @@ module fpotential_opt
         complex(rp), allocatable :: psi3(:,:,:,:)
 
         psi = (0.0_rp, 0.0_rp)
-        allocate(psi1, mold=psi(:,:,:,:,1))
-        allocate(psi2, mold=psi(:,:,:,:,1))
-        allocate(psi3, mold=psi(:,:,:,:,1))
+        allocate(psi1(0:ns_size-1, 0:nt_size-1, 0:nb_size-1, -lb_max:lb_max))
+        allocate(psi2, mold=psi1)
+        allocate(psi3, mold=psi1)
 
         call f_column1_op(psi_in(:,:,:,:,1), psi1, psi2, psi3, params)
         psi(:,:,:,:,1) = psi1

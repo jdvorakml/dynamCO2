@@ -60,7 +60,7 @@ module hamiltonian
         diff = abs(current_total_energy - tot_energy)
         if (diff < eps) then
             print '(A, G0.8, A)', 'full_op: energy terms &
-                &for E = ', tot_energy, ' have been already calculated...'
+                &for E = ', tot_energy, ' have already been calculated...'
         else
             print '(A G0.8)', 'full_op: calculating energy terms &
                 &for E = ', tot_energy

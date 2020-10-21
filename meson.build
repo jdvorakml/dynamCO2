@@ -94,6 +94,7 @@ test_modules = [
         'test_lho',
         'test_lho_operators',
         'test_psi_operators',
+        'test_symetries',
         'test_vde',
         ]
 

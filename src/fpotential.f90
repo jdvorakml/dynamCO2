@@ -131,7 +131,7 @@ module fpotential
         complex(rp), allocatable :: pp(:,:,:,:)
 
         psi = (0.0_rp, 0.0_rp)
-        allocate(pp, mold=psi(:,:,:,:,1))
+        allocate(pp(0:ns_size-1, 0:nt_size-1, 0:nb_size-1, -lb_max:lb_max))
 
         ! Psi+ = F++*psi+ + F+S*psiS + F+-*psi-
         call f_pp_element_op(psi_in(:,:,:,:,1), pp, tot_energy, params)
