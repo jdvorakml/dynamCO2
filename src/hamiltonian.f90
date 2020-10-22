@@ -58,10 +58,7 @@ module hamiltonian
         ! for new total energy precalculate energy terms of E-H0 and F(E)
         eps = 1.0e-12_rp
         diff = abs(current_total_energy - tot_energy)
-        if (diff < eps) then
-            print '(A, G0.8, A)', 'full_op: energy terms &
-                &for E = ', tot_energy, ' have already been calculated...'
-        else
+        if (diff > eps) then
             print '(A G0.8)', 'full_op: calculating energy terms &
                 &for E = ', tot_energy
 

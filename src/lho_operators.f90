@@ -17,7 +17,8 @@ module lho_operators
         integer, intent(in) :: nmax
         integer :: i
 
-        print '(A)', 'precalc_sqrt_for_lho_ops: calculating square roots...'
+        print '(A, I0, A)', 'precalc_sqrt_for_lho_ops: calculating square &
+            &roots up to n = ', nmax, '...'
 
         if (allocated(sqrt_for_lho_q_op)) deallocate(sqrt_for_lho_q_op)
         allocate(sqrt_for_lho_q_op(nmax))

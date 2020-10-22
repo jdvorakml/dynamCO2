@@ -49,7 +49,7 @@ module test_hamiltonian
 
     subroutine teardown()
 
-        deallocate(psi, psi_in)
+        deallocate(psi, psi_in, psi2)
 
     end subroutine teardown
 
