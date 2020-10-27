@@ -45,14 +45,27 @@ module hamiltonian
     end subroutine init_ham_calc
 
     ! -------------------------------------------------------------------------
-    ! Full operator E - H = E - H0 - Hd - F(E)
+    ! Full operator E - H(E) = E - H0 - Hd - F(E)
     ! -------------------------------------------------------------------------
-    subroutine full_op(psi_in, psi, tot_energy)
+    ! return (E-H)|psi>
+    ! if herm_conjg = False, then return (E-H)|psi>
+    ! if herm_conjg = True, then return (E-H)^T*|psi> (apply hermitian conjugate
+    !  of (E-H))
+    ! herm_conjg - optional, default is False
+    subroutine full_op(psi_in, psi, tot_energy, herm_conjg)
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
         complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
         real(rp), intent(in) :: tot_energy
+        logical, optional, intent(in) :: herm_conjg
         complex(rp), allocatable :: pp(:,:,:,:,:)
         real(rp) :: diff, eps
+        logical :: hconjg
+
+        if (present(herm_conjg)) then
+            hconjg = herm_conjg
+        else
+            hconjg = .false.
+        end if
 
         allocate(pp, mold=psi_in)
 
@@ -76,7 +89,7 @@ module hamiltonian
         call hd_op(psi_in, pp, hd_parameters)
         psi = psi - pp
         ! F(E)
-        call full_f_op_opt(psi_in, pp, vde_parameters)
+        call full_f_op_opt(psi_in, pp, vde_parameters, hconjg)
         psi = psi - pp
 
         deallocate(pp)

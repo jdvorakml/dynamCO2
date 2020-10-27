@@ -11,9 +11,9 @@ module test_fpotential_opt
     implicit none
 
     complex(rp), allocatable, private :: psi(:,:,:,:), psi_in(:,:,:,:), &
-        & psi1(:,:,:,:), psi2(:,:,:,:), psi3(:,:,:,:)
+        & psi1(:,:,:,:), psi2(:,:,:,:), psi3(:,:,:,:), psi_in2(:,:,:,:)
     complex(rp), allocatable, private :: full_psi_in(:,:,:,:,:), &
-        & full_psi(:,:,:,:,:)
+        & full_psi(:,:,:,:,:), full_psi_in2(:,:,:,:,:)
 
     contains
 
@@ -31,11 +31,13 @@ module test_fpotential_opt
         allocate(psi1, mold=psi)
         allocate(psi2, mold=psi)
         allocate(psi3, mold=psi)
+        allocate(psi_in2, mold=psi_in)
         psi = (0.0_rp, 0.0_rp)
         psi_in = (0.0_rp, 0.0_rp)
         psi1 = (0.0_rp, 0.0_rp)
         psi2 = (0.0_rp, 0.0_rp)
         psi3 = (0.0_rp, 0.0_rp)
+        psi_in2 = (0.0_rp, 0.0_rp)
 
         lb = 0
         do ib = 0, nb_size - 1, 2
@@ -48,10 +50,23 @@ module test_fpotential_opt
             end do
         end do
 
+        lb = 0
+        do ib = 0, nb_size - 1, 2
+            do it = 0, nt_size - 1
+                do is = 0, ns_size - 1
+                    pp = is+it+ib+lb
+                    psi_in2(is,it,ib,lb) = (-1)*pp &
+                        & * (0.175_rp, 0.0_rp) * exp(-3.5_rp * pp)
+                end do
+            end do
+        end do
+
         allocate(full_psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
         allocate(full_psi_in(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
+        allocate(full_psi_in2(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
         full_psi = (0.0_rp, 0.0_rp)
         full_psi_in = (0.0_rp, 0.0_rp)
+        full_psi_in2 = (0.0_rp, 0.0_rp)
 
         lb = 0
         do d = 1, 3
@@ -66,13 +81,26 @@ module test_fpotential_opt
             end do
         end do
 
+        lb = 0
+        do d = 1, 3
+            do ib = 0, nb_size - 1, 2
+                do it = 0, nt_size - 1
+                    do is = 0, ns_size - 1
+                        pp = is+it+ib+lb+d
+                        full_psi_in2(is,it,ib,lb,d) = (-1)*pp &
+                            & * (0.728_rp, 0.0_rp) * exp(-2.5_rp * pp)
+                    end do
+                end do
+            end do
+        end do
+
     end subroutine setup
 
 
     subroutine teardown()
 
-        deallocate(psi, psi_in, psi1, psi2, psi3)
-        deallocate(full_psi, full_psi_in)
+        deallocate(psi, psi_in, psi1, psi2, psi3, psi_in2)
+        deallocate(full_psi, full_psi_in, full_psi_in2)
 
     end subroutine teardown
 
@@ -1013,6 +1041,7 @@ module test_fpotential_opt
     subroutine test_full_f_op_opt(test)
         class(unit_test_type), intent(inout) :: test
         real(rp) :: tot_energy, tol, g, f, time
+        complex(rp) :: gg, ff
         type(TVdeParams) :: params
 
         tol = 1e-14_rp
@@ -1041,7 +1070,50 @@ module test_fpotential_opt
 
         call test%assert(g, f, tol=tol)
 
+       
+        ! test hermitian conjugate
+        call full_f_op_opt(full_psi_in2, full_psi, params, herm_conjg=.true.)
+        gg = sum(full_psi)
+
+        call full_f_op_opt(full_psi_in2, full_psi, params)
+        ff = conjg(sum(full_psi))
+
+        print *, gg
+        print *, ff
+
+        call test%assert(real(gg), real(ff), tol=tol)
+        call test%assert(aimag(gg), aimag(ff), tol=tol)
+
     end subroutine test_full_f_op_opt
 
 
+    subroutine test_f_energy_op2(test)
+        class(unit_test_type), intent(inout) :: test
+        real(rp) :: tot_energy, tol
+        complex(rp) :: g, f
+        type(TVdeParams) :: params
+
+        tol = 1e-14_rp
+        tot_energy = 0.087_rp
+
+        call init_vde_params(params)
+        call precalc_all_f_energy_terms(tot_energy, params)
+
+
+        psi_in = 0.0_rp
+        call f_energy_op(psi_in2, psi, f_e_vpp0_vpp0, herm_conjg=.false.)
+        g = sum(psi)
+
+        call f_energy_op(psi_in2, psi, f_e_vpp0_vpp0, herm_conjg=.true.)
+        f = conjg(sum(psi))
+
+        print *, g
+        print *, f
+
+        call test%assert(real(g), real(f), tol=tol)
+        call test%assert(aimag(g), aimag(f), tol=tol)
+
+    end subroutine test_f_energy_op2
+
+ 
 end module test_fpotential_opt

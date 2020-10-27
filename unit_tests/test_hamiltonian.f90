@@ -11,7 +11,7 @@ module test_hamiltonian
     implicit none
 
     complex(rp), allocatable, private :: psi_in(:,:,:,:,:), &
-        & psi(:,:,:,:,:), psi2(:,:,:,:,:)
+        & psi(:,:,:,:,:), psi2(:,:,:,:,:), psi_in2(:,:,:,:,:)
 
     contains
 
@@ -26,10 +26,12 @@ module test_hamiltonian
 
         allocate(psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
         allocate(psi_in(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
+        allocate(psi_in2(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
         allocate(psi2, mold=psi)
         psi = (0.0_rp, 0.0_rp)
         psi2 = (0.0_rp, 0.0_rp)
         psi_in = (0.0_rp, 0.0_rp)
+        psi_in2 = (0.0_rp, 0.0_rp)
 
         lb = 0
         do d = 1, 3
@@ -39,6 +41,19 @@ module test_hamiltonian
                         pp = is+it+ib+lb+d
                         psi_in(is,it,ib,lb,d) = (-1)*pp &
                             & * (0.675_rp, 0.73_rp) * exp(-2.5_rp * pp)
+                    end do
+                end do
+            end do
+        end do
+
+        lb = 0
+        do d = 1, 3
+            do ib = 0, nb_size - 1, 2
+                do it = 0, nt_size - 1
+                    do is = 0, ns_size - 1
+                        pp = is+it+ib+lb+d
+                        psi_in2(is,it,ib,lb,d) = (-1)*pp &
+                            & * (0.198_rp, 0.0_rp) * exp(-2.5_rp * pp)
                     end do
                 end do
             end do
@@ -102,6 +117,19 @@ module test_hamiltonian
             call test%assert(aimag(g(d)), aimag(f(d)), tol=tol)
         end do
  
+        call full_op(psi_in2, psi, tot_energy, herm_conjg=.true.)
+        g(1) = sum(psi)
+
+        call full_op(psi_in2, psi, tot_energy)
+        f(1) = conjg(sum(psi))
+
+        print *, g(1)
+        print *, f(1)
+
+        call test%assert(real(g(1)), real(f(1)), tol=tol)
+        call test%assert(aimag(g(1)), aimag(f(1)), tol=tol)
+
+
     end subroutine test_full_op
 
 
