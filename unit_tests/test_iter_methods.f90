@@ -295,7 +295,7 @@ module test_iter_methods
         complex(rp), allocatable :: x(:), b(:), c(:), x_true(:), r(:)
         real(rp) :: tol, hlp
         integer :: n
-        integer :: i
+        !integer :: i
 
         tol = 1e-8_rp
         n = 100
@@ -375,46 +375,85 @@ module test_iter_methods
 
         print *
         print *
+        
+        x_true = (1.0_rp, 1.0_rp)
+        b = matmul(matrix_b, x_true)
         x = (0.0_rp, 0.0_rp)
-        call bicg_solve_simple_matrix(matrix_b, b, x, tol=1e-12_rp)
 
-        print *, 'test matrix B - bicg'
-        hlp =  real(sum(conjg(x - x_true) * (x - x_true)) / n)
-        print *, hlp
+        !call cocg_solve_simple_matrix(matrix_b, b, x, tol=1e-6_rp)
+
+        !print *, 'test matrix B - cocg'
+        !hlp =  real(sum(conjg(x - x_true) * (x - x_true)) / n)
+        !print *, hlp
         !call test%assert(hlp, 0.0_rp, tol=tol)
 
         r = b - matmul(matrix_b, x)
-        print *, real(sqrt(sum(conjg(r) * r))) / real(sqrt(sum(conjg(b) * b)))
+        !print *, real(sqrt(sum(conjg(r) * r))) / real(sqrt(sum(conjg(b) * b)))
         !do i = 1, n
         !    print *, i, x(i)
         !end do
 
+        x = (0.0_rp, 0.0_rp)
+        call bicg_solve_simple_matrix(matrix_b, b, x, tol=1e-6_rp)
 
+        print *, 'test matrix B - bicg'
+        hlp =  real(sum(conjg(x - x_true) * (x - x_true)) / n)
+        print *, hlp
+        call test%assert(hlp, 0.0_rp, tol=tol)
 
+        r = b - matmul(matrix_b, x)
+        !print *, real(sqrt(sum(conjg(r) * r))) / real(sqrt(sum(conjg(b) * b)))
+        !do i = 1, n
+        !    print *, i, x(i)
+        !end do
 
     end subroutine test_iter_method_simple_matrix
 
-
    
-    subroutine test_cocg_solve(test)
+!    subroutine test_cocg_solve(test)
+!        class(unit_test_type), intent(inout) :: test
+!        type(TVdeParams) :: vde_params
+!        real(rp) :: tot_energy, ele_in
+!
+!        !ele_in = 0.036_rp
+!        ele_in = 0.001_rp
+!        tot_energy = ele_in + neutral_energy(0,0,0)
+!
+!        call init_ham_calc()
+!        call init_vde_params(vde_params)
+!
+!        call vde_in(tot_energy, 'Pi+', 's', vib_in, psi_in, vde_params)
+!
+!        psi = (0.0_rp, 0.0_rp)
+!        call cocg_solve(psi_in, psi, tot_energy, info=.true.)
+!
+!        call full_op(psi, psi2, tot_energy)
+!        print *, psi_norm(psi2 - psi_in)
+!
+!    end subroutine test_cocg_solve
+
+    
+    subroutine test_bicg_solve(test)
         class(unit_test_type), intent(inout) :: test
         type(TVdeParams) :: vde_params
         real(rp) :: tot_energy, ele_in
 
         ele_in = 0.036_rp
+        !ele_in = 0.001_rp
         tot_energy = ele_in + neutral_energy(0,0,0)
 
-        !call init_ham_calc()
-        !call init_vde_params(vde_params)
+        call init_ham_calc()
+        call init_vde_params(vde_params)
 
-        !call vde_in(tot_energy, 'Pi+', 's', vib_in, psi_in, vde_params)
+        call vde_in(tot_energy, 'Pi+', 's', vib_in, psi_in, vde_params)
 
-        !psi = (0.0_rp, 0.0_rp)
-        !call cocg_solve(psi_in, psi, tot_energy, info=.true.)
+        psi = (0.0_rp, 0.0_rp)
+        call bicg_solve(psi_in, psi, tot_energy, info=.true.)
 
-        !call full_op(psi, psi2, tot_energy)
-        !print *, abs(sum(psi2 - psi_in))
+        call full_op(psi, psi2, tot_energy)
+        print *, psi_norm(psi2 - psi_in)
 
-    end subroutine test_cocg_solve
+    end subroutine test_bicg_solve
+
 
 end module test_iter_methods

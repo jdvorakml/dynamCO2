@@ -1,24 +1,37 @@
 module iter_methods
 
+    ! =========================================================================
+    ! Solve (E-H)|psi> = |psi_in> using iterative methods
+    ! =========================================================================
+
     use envir
-    use basis
+    use general
     use hamiltonian
     implicit none
 
     contains
 
+    ! -------------------------------------------------------------------------
+    ! Dot products for full wave functions
+    ! -------------------------------------------------------------------------
+
+    ! Euclidean norm of full wave function psi
     real(rp) function psi_norm(psi)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
         complex(rp) :: suma, hlp
-        integer :: is, it, ib, lb, j, d
+        integer :: ns, nt, nb, is, it, ib, lb, j, d
+
+        ns = size(psi, 1)
+        nt = size(psi, 2)
+        nb = size(psi, 3)
 
         suma = 0.0_rp
         do d = 1, 3
-            do ib = 0, nb_size - 1
+            do ib = 0, nb - 1
                 j = lval(ib)
                 do lb = -j, j, 2
-                    do it = 0, nt_size - 1
-                        do is = 0, ns_size - 1
+                    do it = 0, nt - 1
+                        do is = 0, ns - 1
                             hlp = psi(is,it,ib,lb,d)
                             suma = suma + conjg(hlp) * hlp
                         end do
@@ -31,20 +44,57 @@ module iter_methods
 
     end function psi_norm
 
-
-    complex(rp) function psi_sym_product(psi1, psi2)
-        complex(rp), intent(in) :: psi1(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(in) :: psi2(0:,0:,0:,-lb_max:,:)
+    ! dot product of two psi vectors 
+    ! <psi1|psi2> = \sum_i psi1_i^* * psi2_i = psi1^T* psi2, where ^* is 
+    !  complex conjugate and ^T* is Hermitian conjugate
+    complex(rp) function psi_dot_product(psi1, psi2)
+        complex(rp), intent(in) :: psi1(0:,0:,0:,-2:,:)
+        complex(rp), intent(in) :: psi2(0:,0:,0:,-2:,:)
         complex(rp) :: suma
-        integer :: is, it, ib, lb, j, d
+        integer :: ns, nt, nb, is, it, ib, lb, j, d
+
+        ns = size(psi1, 1)
+        nt = size(psi1, 2)
+        nb = size(psi1, 3)
 
         suma = (0.0_rp, 0.0_rp)
         do d = 1, 3
-            do ib = 0, nb_size - 1
+            do ib = 0, nb - 1
                 j = lval(ib)
                 do lb = -j, j, 2
-                    do it = 0, nt_size - 1
-                        do is = 0, ns_size - 1
+                    do it = 0, nt - 1
+                        do is = 0, ns - 1
+                            suma = suma + conjg(psi1(is,it,ib,lb,d)) & 
+                                & * psi2(is,it,ib,lb,d)
+                        end do
+                    end do
+                end do
+            end do
+        end do
+    
+        psi_dot_product = suma
+
+    end function psi_dot_product
+
+    ! symmetric dot product of two psi vectors 
+    ! [<psi1,psi2]> = \sum_i psi1_i * psi2_i - no complex conjugate
+    complex(rp) function psi_sym_product(psi1, psi2)
+        complex(rp), intent(in) :: psi1(0:,0:,0:,-2:,:)
+        complex(rp), intent(in) :: psi2(0:,0:,0:,-2:,:)
+        complex(rp) :: suma
+        integer :: ns, nt, nb, is, it, ib, lb, j, d
+
+        ns = size(psi1, 1)
+        nt = size(psi1, 2)
+        nb = size(psi1, 3)
+
+        suma = (0.0_rp, 0.0_rp)
+        do d = 1, 3
+            do ib = 0, nb - 1
+                j = lval(ib)
+                do lb = -j, j, 2
+                    do it = 0, nt - 1
+                        do is = 0, ns - 1
                             suma = suma + psi1(is,it,ib,lb,d) & 
                                 & * psi2(is,it,ib,lb,d)
                         end do
@@ -56,11 +106,24 @@ module iter_methods
         psi_sym_product = suma
 
     end function psi_sym_product
+    ! #########################################################################
 
+    ! -------------------------------------------------------------------------
+    ! Krylov subspace methods
+    ! -------------------------------------------------------------------------
+    ! solve (E-H)|psi> = |psi_b>  <=> Ax=b
+    ! arguments:
+    ! psi_b - right-hand side vector b
+    ! psi - on input - initial guess x0, on output - the solution x
+    ! tol - tolerance to stop iterations - if ||r||/||b|| < tol, then stop,
+    !  optional, default tol = 1.0e-6
+    ! niter_max - maximum number of iterations - optional, default 10k
+    ! info - if true, print information about iterations
 
+    ! Conjugate Orthogonal Conjugate Gradient method
     subroutine cocg_solve(psi_b, psi, tot_energy, tol, niter_max, info)
-        complex(rp), intent(in) :: psi_b(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(inout) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi_b(0:,0:,0:,-2:,:)
+        complex(rp), intent(inout) :: psi(0:,0:,0:,-2:,:)
         real(rp), intent(in) :: tot_energy
         real(rp), optional, intent(in) :: tol
         integer, optional, intent(in) :: niter_max
@@ -74,6 +137,10 @@ module iter_methods
         allocate(r, mold=psi)
         allocate(p, mold=psi)
         allocate(q, mold=psi)
+
+        r = (0.0_rp, 0.0_rp)
+        p = (0.0_rp, 0.0_rp)
+        q = (0.0_rp, 0.0_rp)
 
         if (present(tol)) then
             tolerance = tol
@@ -140,5 +207,117 @@ module iter_methods
 
     end subroutine cocg_solve
 
+   
+    ! Biconjugated gradient method
+    subroutine bicg_solve(psi_b, psi, tot_energy, tol, niter_max, info)
+        complex(rp), intent(in) :: psi_b(0:,0:,0:,-2:,:)
+        complex(rp), intent(inout) :: psi(0:,0:,0:,-2:,:)
+        real(rp), intent(in) :: tot_energy
+        real(rp), optional, intent(in) :: tol
+        integer, optional, intent(in) :: niter_max
+        logical, optional, intent(in) :: info
+        real(rp) :: tolerance, b_norm, r_norm, error
+        integer :: nmax_iter, niter
+        logical :: print_info
+        complex(rp), allocatable :: y(:,:,:,:,:)
+        complex(rp), allocatable :: r(:,:,:,:,:)
+        complex(rp), allocatable :: s(:,:,:,:,:)
+        complex(rp), allocatable :: p(:,:,:,:,:)
+        complex(rp), allocatable :: q(:,:,:,:,:)
+        complex(rp), allocatable :: Ap(:,:,:,:,:)
+        complex(rp), allocatable :: Aq(:,:,:,:,:)
+        complex(rp) :: alpha, beta, kappa, lambda
+    
+        allocate(y, mold=psi)
+        allocate(r, mold=psi)
+        allocate(s, mold=psi)
+        allocate(p, mold=psi)
+        allocate(q, mold=psi)
+        allocate(Ap, mold=psi)
+        allocate(Aq, mold=psi)
+
+        y = (0.0_rp, 0.0_rp)
+        r = (0.0_rp, 0.0_rp)
+        s = (0.0_rp, 0.0_rp)
+        p = (0.0_rp, 0.0_rp)
+        q = (0.0_rp, 0.0_rp)
+        Ap = (0.0_rp, 0.0_rp)
+        Aq = (0.0_rp, 0.0_rp)
+
+        if (present(tol)) then
+            tolerance = tol
+        else
+            tolerance = 1.0e-6_rp
+        end if
+
+        if (present(niter_max)) then
+            nmax_iter = niter_max
+        else
+            nmax_iter = 1000 * 10
+        end if
+
+        if (present(info)) then
+            print_info = info
+        else
+            print_info = .false.
+        end if
+
+        niter = 0
+        b_norm = psi_norm(psi_b)
+
+        ! r = b - Ax
+        call full_op(psi, r, tot_energy)
+        r = psi_b - r
+        r_norm = psi_norm(r)
+        ! s = c - A^T*y, assume c = b, y = 0
+        s = psi_b
+
+        p = r
+        q = s
+        kappa = psi_dot_product(s, r)
+        error = r_norm / b_norm
+
+        do while (error > tolerance)
+           if (niter > nmax_iter) then
+                print '(A)', 'bicg_solve: Maximum number of &
+                    &iterations exceeded!'
+                exit
+            end if
+
+            if (print_info) then
+                print '(A,I0,A,G0.8)', 'bicg_solve: niter = ', niter, &
+                    & ', error estimate = ', error
+            end if
+
+            ! Ap
+            call full_op(p, Ap, tot_energy)
+            ! A^T*q
+            call full_op(q, Aq, tot_energy, herm_conjg=.true.)
+
+            lambda = psi_dot_product(q, Ap)
+            alpha = kappa / lambda
+
+            psi = psi + alpha * p
+            r = r - alpha * Ap
+            y = y + conjg(alpha) * q
+            s = s - conjg(alpha) * Aq
+
+            beta = kappa
+            kappa = psi_dot_product(s, r)
+            beta = kappa / beta
+
+            p = r + beta * p
+            q = s + conjg(beta) * q
+
+            r_norm = psi_norm(r)
+            error = r_norm / b_norm
+            niter = niter + 1
+
+        end do
+
+        deallocate(y, r, s, p, q, Ap, Aq)
+
+    end subroutine bicg_solve
+    ! #########################################################################
 
 end module iter_methods

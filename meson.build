@@ -24,12 +24,12 @@ if meson.get_compiler('fortran').get_id() == 'gcc'
         '-fimplicit-none',
         '-fcheck=all',
         ]
-    release_flags = [
+#    release_flags = [
 #'-O3',
 #        '-Wall',
-        ]
+#        ]
     fast_flags = [
-        '-0fast',
+        '-Ofast',
         '-ffast-math',
         '-march=native',
         '-funroll-loops',
@@ -41,7 +41,8 @@ if get_option('buildtype').startswith('debug')
     extra_flags = debug_flags
 endif
 if get_option('buildtype').startswith('release')
-    extra_flags = release_flags
+    #extra_flags = release_flags
+    extra_flags = fast_flags
 endif
 
 # name of executable

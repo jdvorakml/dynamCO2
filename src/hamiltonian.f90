@@ -53,8 +53,8 @@ module hamiltonian
     !  of (E-H))
     ! herm_conjg - optional, default is False
     subroutine full_op(psi_in, psi, tot_energy, herm_conjg)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
         real(rp), intent(in) :: tot_energy
         logical, optional, intent(in) :: herm_conjg
         complex(rp), allocatable :: pp(:,:,:,:,:)

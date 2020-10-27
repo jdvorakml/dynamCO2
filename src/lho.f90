@@ -51,6 +51,7 @@ module lho
      
         h0 = 0.0_rp
         h1 = 1.0_rp
+        hh = 0.0_rp
         if (n == 0) then
             laguerre = h1    
         else
