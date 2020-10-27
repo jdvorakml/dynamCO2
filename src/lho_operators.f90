@@ -5,7 +5,7 @@ module lho_operators
     ! =========================================================================
 
     use envir
-    use basis
+    use general
     implicit none
 
     real(rp), allocatable, save, private :: sqrt_for_lho_q_op(:)
@@ -233,8 +233,8 @@ module lho_operators
     ! if r0 is given, then acting by operator r+ = r0 * Q+
     !  (r+ in bohrs)
     subroutine operator_Qp(phi, psi, r0)
-        complex(rp), intent(in) :: phi(0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,-lb_max:)
+        complex(rp), intent(in) :: phi(0:,-2:)
+        complex(rp), intent(out) :: psi(0:,-2:)
         real(rp), optional, intent(in) :: r0
         complex(rp) :: pp
         real(rp) :: r00, fc
@@ -280,8 +280,8 @@ module lho_operators
     ! if r0 is given, then acting by operator r- = r0 * Q-
     !  (r- in bohrs)
     subroutine operator_Qm(phi, psi, r0)
-        complex(rp), intent(in) :: phi(0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,-lb_max:)
+        complex(rp), intent(in) :: phi(0:,-2:)
+        complex(rp), intent(out) :: psi(0:,-2:)
         real(rp), optional, intent(in) :: r0
         complex(rp) :: pp
         real(rp) :: r00, fc
@@ -327,8 +327,8 @@ module lho_operators
     ! if r0 is given, then acting by operator r+^2 = (r0 * Q+)^2
     !  (r+ in bohrs)
     subroutine operator_Qp2(phi, psi, r0)
-        complex(rp), intent(in) :: phi(0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,-lb_max:)
+        complex(rp), intent(in) :: phi(0:,-2:)
+        complex(rp), intent(out) :: psi(0:,-2:)
         real(rp), optional, intent(in) :: r0
         complex(rp) :: pp
         real(rp) :: fc, r2
@@ -400,8 +400,8 @@ module lho_operators
     ! if r0 is given, then acting by operator r-^2 = (r0 * Q-)^2
     !  (r- in bohrs)
     subroutine operator_Qm2(phi, psi, r0)
-        complex(rp), intent(in) :: phi(0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,-lb_max:)
+        complex(rp), intent(in) :: phi(0:,-2:)
+        complex(rp), intent(out) :: psi(0:,-2:)
         real(rp), optional, intent(in) :: r0
         complex(rp) :: pp
         real(rp) :: fc, r2
@@ -473,8 +473,8 @@ module lho_operators
     ! if r0 is given, then acting by operator r^2 = r0^2 * rho^2
     !  (r in bohrs)
     subroutine operator_rho2(phi, psi, r0)
-        complex(rp), intent(in) :: phi(0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,-lb_max:)
+        complex(rp), intent(in) :: phi(0:,-2:)
+        complex(rp), intent(out) :: psi(0:,-2:)
         real(rp), optional, intent(in) :: r0
         complex(rp) :: pp
         real(rp) :: fc, r2
@@ -531,8 +531,8 @@ module lho_operators
     ! if r0 is given, then acting by operator r^4 = r0^4 * rho^4
     !  (r in bohrs)
     subroutine operator_rho4(phi, psi, r0)
-        complex(rp), intent(in) :: phi(0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,-lb_max:)
+        complex(rp), intent(in) :: phi(0:,-2:)
+        complex(rp), intent(out) :: psi(0:,-2:)
         real(rp), optional, intent(in) :: r0
         complex(rp) :: pp
         real(rp) :: fc, r2, r4

@@ -5,6 +5,7 @@ module basis
     ! =========================================================================
 
     use envir
+    use general
     use lho
     implicit none
 
@@ -45,19 +46,6 @@ module basis
 
     end subroutine init_basis_size
 
-    ! for n = 0 return 0
-    ! for n odd return 1
-    ! for n even return 2
-    integer function lval(n)
-        integer, intent(in) :: n
-
-        if (n > 0) then
-            lval = 2 - mod(n,2)
-        else
-            lval = 0
-        end if
-
-    end function lval
 
     ! vibrational basis wave function in x represantation
     ! |v> = |ns>|nt>|nb,lb>

@@ -21,7 +21,9 @@ module fpotential_opt
     ! #########################################################################
 
     use envir
+    use general
     use basis
+    use model
     use psi_operators
     use h0_and_hd
     implicit none
@@ -568,12 +570,15 @@ module fpotential_opt
     ! calculate energy-dependent term of F(E) for one combination of
     ! continuum-coupling terms given by alp1, alp2, b1, b2 and return it
     ! as f_term array
-    ! TODO optimize V0 energies
     subroutine calc_f_e_term(tot_energy, f_term, alp1, alp2, b1, b2)
         real(rp), intent(in) :: tot_energy, alp1, alp2, b1, b2
-        complex(rp), intent(out) :: f_term(0:,0:,0:,-lb_max:)
+        complex(rp), intent(out) :: f_term(0:,0:,0:,-2:)
         real(rp) :: alpha, beta, a, api, gal, piOsin, cosal, ele, del, gm
-        integer :: ib, j, lb, it, is
+        integer :: ns, nt, nb, ib, j, lb, it, is
+
+        ns = size(f_term, 1)
+        nt = size(f_term, 2)
+        nb = size(f_term, 3)
 
         f_term = (0.0_rp, 0.0_rp)
 
@@ -587,11 +592,11 @@ module fpotential_opt
         piOsin = pi / sin(pi * alpha)
         cosal = cos(pi * alpha)
 
-        do ib = 0, nb_size - 1
+        do ib = 0, nb - 1
             j = lval(ib)
             do lb = -j, j, 2
-                do it = 0, nt_size - 1
-                    do is = 0, ns_size - 1
+                do it = 0, nt - 1
+                    do is = 0, ns - 1
                         ele = tot_energy - neutral_energy(is, it, ib)
                         del = a * delta_int_opt(ele, alpha, beta, gal, &
                             & piOsin, cosal)
@@ -612,18 +617,22 @@ module fpotential_opt
     ! terms given by precalculated array f_term
     ! psi(ns,nt,nb,lb) = f(E-E0(ns,nt,nb)) * psi_in(ns,nt,nb,lb)
     subroutine f_energy_op(psi_in, psi, f_term)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
-        complex(rp), intent(in) :: f_term(0:,0:,0:,-lb_max:)
-        integer :: is, it, ib, lb, j
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
+        complex(rp), intent(in) :: f_term(0:,0:,0:,-2:)
+        integer :: ns, nt, nb, is, it, ib, lb, j
+
+        ns = size(psi, 1)
+        nt = size(psi, 2)
+        nb = size(psi, 3)
 
         psi = (0.0_rp, 0.0_rp)
 
-        do ib = 0, nb_size - 1
+        do ib = 0, nb - 1
             j = lval(ib)
             do lb = -j, j, 2
-                do it = 0, nt_size - 1
-                    do is = 0, ns_size - 1
+                do it = 0, nt - 1
+                    do is = 0, ns - 1
                         psi(is,it,ib,lb) = f_term(is,it,ib,lb) * &
                             & psi_in(is,it,ib,lb)
                     end do
@@ -694,15 +703,21 @@ module fpotential_opt
 
    ! full F(E) operator 
    subroutine full_f_op_opt(psi_in, psi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: psi1(:,:,:,:)
         complex(rp), allocatable :: psi2(:,:,:,:)
         complex(rp), allocatable :: psi3(:,:,:,:)
+        integer :: ns, nt, nb, lb
+
+        ns = size(psi, 1)
+        nt = size(psi, 2)
+        nb = size(psi, 3)
+        lb = ubound(psi, 4)
 
         psi = (0.0_rp, 0.0_rp)
-        allocate(psi1(0:ns_size-1, 0:nt_size-1, 0:nb_size-1, -lb_max:lb_max))
+        allocate(psi1(0:ns-1, 0:nt-1, 0:nb-1, -lb:lb))
         allocate(psi2, mold=psi1)
         allocate(psi3, mold=psi1)
 
@@ -736,10 +751,10 @@ module fpotential_opt
    !  |psi2> = FS+|psi_in>
    !  |psi3> = F-+|psi_in>
    subroutine f_column1_op(psi_in, psi1, psi2, psi3, params) 
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi1(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi2(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi3(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi1(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi2(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi3(0:,0:,0:,-2:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: rho2in1(:,:,:,:)
         complex(rp), allocatable :: t2in1(:,:,:,:)
@@ -1164,10 +1179,10 @@ module fpotential_opt
    !  |psi2> = FSS|psi_in>
    !  |psi3> = F-S|psi_in>
    subroutine f_column2_op(psi_in, psi1, psi2, psi3, params) 
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi1(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi2(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi3(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi1(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi2(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi3(0:,0:,0:,-2:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: tin2(:,:,:,:)
         complex(rp), allocatable :: vsp_in2(:,:,:,:)
@@ -1461,10 +1476,10 @@ module fpotential_opt
    !  |psi2> = FS-|psi_in>
    !  |psi3> = F--|psi_in>
    subroutine f_column3_op(psi_in, psi1, psi2, psi3, params) 
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi1(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi2(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi3(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi1(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi2(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi3(0:,0:,0:,-2:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: Qmin3(:,:,:,:)
         complex(rp), allocatable :: Qm2in3(:,:,:,:)

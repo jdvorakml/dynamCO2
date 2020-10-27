@@ -27,11 +27,12 @@ module lho
 
         h0 = 0.0_rp
         h1 = 1.0_rp / pi**0.25_rp
+        hh = 0.0_rp
         if (n == 0) then
             hermite = h1    
         else
             do j = 0, n-1
-                hh = sqrt(2.0_rp / (j+1) )* x * h1 - sqrt(j/(j+1.0_rp)) * h0
+                hh = sqrt(2.0_rp/(j+1))*x*h1 - sqrt(1.0_rp*j/(j+1.0_rp)) * h0
                 h0 = h1
                 h1 = hh
             enddo

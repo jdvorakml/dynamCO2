@@ -5,6 +5,7 @@ module h0_and_hd
     ! =========================================================================
 
     use envir
+    use general
     use basis
     use model
     use psi_operators
@@ -54,18 +55,22 @@ module h0_and_hd
 
     ! (E - H0) operator
     subroutine emh0_op(psi_in, psi)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
-        integer :: is, it, ib, lb, j, d
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
+        integer :: ns, nt, nb, is, it, ib, lb, j, d
+
+        ns = size(psi, 1)
+        nt = size(psi, 2)
+        nb = size(psi, 3)
 
         psi = (0.0_rp, 0.0_rp)
 
         do d = 1, 3
-            do ib = 0, nb_size - 1
+            do ib = 0, nb - 1
                 j = lval(ib)
                 do lb = -j, j, 2
-                    do it = 0, nt_size - 1
-                        do is = 0, ns_size - 1
+                    do it = 0, nt - 1
+                        do is = 0, ns - 1
                             psi(is,it,ib,lb,d) = aux_h0_energies(is,it,ib) &
                                 & * psi_in(is,it,ib,lb,d)
                         end do
@@ -78,18 +83,22 @@ module h0_and_hd
 
     ! neutral Hamiltonian H0 - not used
     subroutine h0(psi_in, psi)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
         real(rp) :: energy
-        integer :: is, it, ib, lb, j, d
+        integer :: ns, nt, nb, is, it, ib, lb, j, d
+
+        ns = size(psi, 1)
+        nt = size(psi, 2)
+        nb = size(psi, 3)
 
         psi = (0.0_rp, 0.0_rp)
         do d = 1, 3
-            do ib = 0, nb_size - 1
+            do ib = 0, nb - 1
                 j = lval(ib)
                 do lb = -j, j, 2
-                    do it = 0, nt_size - 1
-                        do is = 0, ns_size - 1
+                    do it = 0, nt - 1
+                        do is = 0, ns - 1
                             energy = neutral_energy(is, it, ib)
                             psi(is,it,ib,lb,d) = energy * psi_in(is,it,ib,lb,d)
                         end do
@@ -106,8 +115,8 @@ module h0_and_hd
     ! -------------------------------------------------------------------------
     ! resonant energy part of Hamiltonian Hd
     subroutine hd_op(psi_in, psi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
         type(THdParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
 
@@ -166,8 +175,8 @@ module h0_and_hd
 
     ! diagonal element Epi = Ep0 + Ep2b * rho^2 + Ep2u * t^2 + Ep4b * rho^4
     subroutine hd_epi(psi_in, psi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         type(THdParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
 
@@ -197,8 +206,8 @@ module h0_and_hd
     ! diagonal element Esigma = Es0 + Es2b * rho^2 + Es2u * t^2 + Es4b * rho^4
     !                            + Es4u * t^4 + Es4bu * rho^2 * t^2
     subroutine hd_esigma(psi_in, psi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         type(THdParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:), &
             & pp3(:,:,:,:)

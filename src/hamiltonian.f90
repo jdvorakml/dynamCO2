@@ -7,6 +7,7 @@ module hamiltonian
     use envir
     use basis
     use lho_operators, only: precalc_sqrt_for_lho_ops
+    use model
     use h0_and_hd
     use fpotential_opt
     implicit none

@@ -8,19 +8,19 @@ module psi_operators
     !  * |ns>|nt>|nb,lb>|d>, where
     !     ns = 0,...,ns_size - 1 - symmetric stretch,
     !     nt = 0,...,nt_size - 1 - asymmetric stretch,
-    !     nb = 0,...,nb_size - 1, lb = -lb_max,...,lb_max - bending,
+    !     nb = 0,...,nb_size - 1, lb = -2,...,2 - bending,
     !     d = 1, 2, 3 - discrete states
     !
     ! Coefficients are stored in five-dimensional array
-    !  psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,1:3).
+    !  psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-2:2,1:3).
     !
     ! Coordinate operators given by subroutines below act only on vibrational
     !  part of the wave function, i.e. on 
-    !  vib_psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max).
+    !  vib_psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-2:2).
     ! #########################################################################
 
     use envir
-    use basis
+    use general
     use lho_operators
 
     implicit none
@@ -33,12 +33,15 @@ module psi_operators
     ! coordinate operator s of symmetric stretch
     ! if s0 is given, then acting by operator xs = x0 * s (xs in bohrs)
     subroutine s_on_psi(psi, psi_out, s0)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
         real(rp), optional, intent(in) :: s0
-        complex(rp) :: pa(0:ns_size-1), pa2(0:ns_size-1)
+        complex(rp) :: pa(0:size(psi,1)-1), pa2(0:size(psi,1)-1)
         real(rp) :: s00
-        integer :: it, ib, lb, j
+        integer :: it, ib, lb, j, nt, nb
+
+        nt = size(psi, 2)
+        nb = size(psi, 3)
 
         psi_out = (0.0_rp, 0.0_rp)
 
@@ -48,10 +51,10 @@ module psi_operators
             s00 = 1.0_rp
         end if
 
-        do ib = 0, nb_size - 1
+        do ib = 0, nb - 1
             j = lval(ib)
             do lb = -j, j, 2
-                do it = 0, nt_size - 1
+                do it = 0, nt - 1
                     pa = psi(:,it,ib,lb)
                     call operator_q(pa, pa2, s00)
                     psi_out(:,it,ib,lb) =  pa2(:)
@@ -66,13 +69,17 @@ module psi_operators
     ! p(s) = poly_coefs(1) + poly_coefs(2) * s + poly_coefs(3) * s^2 + ...
     ! if s0 is given, then acting by polynomial in xs = x0 * s (xs in bohrs)
     subroutine spoly_on_psi(psi, psi_out, poly_coefs, s0)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
         real(rp), intent(in) :: poly_coefs(:)
         real(rp), optional, intent(in) :: s0
-        complex(rp) :: pa(0:ns_size-1), pa2(0:ns_size-1), phi(0:ns_size-1)
+        complex(rp) :: pa(0:size(psi,1)-1), pa2(0:size(psi,1)-1), &
+            & phi(0:size(psi,1)-1)
         real(rp) :: s00
-        integer :: it, ib, lb, j, npoly, i
+        integer :: nt, nb, it, ib, lb, j, npoly, i
+
+        nt = size(psi, 2)
+        nb = size(psi, 3)
 
         psi_out = (0.0_rp, 0.0_rp)
 
@@ -84,10 +91,10 @@ module psi_operators
 
         npoly = size(poly_coefs)
 
-        do ib = 0, nb_size - 1
+        do ib = 0, nb - 1
             j = lval(ib)
             do lb = -j, j, 2
-                do it = 0, nt_size - 1
+                do it = 0, nt - 1
                     pa = psi(:,it,ib,lb)
                     phi = poly_coefs(1) * pa
                     do i = 2, npoly
@@ -109,12 +116,15 @@ module psi_operators
     ! coordinate operator t of asymmetric stretch
     ! if t0 is given, then acting by operator xt = t0 * t (xt in bohrs)
     subroutine t_on_psi(psi, psi_out, t0)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
         real(rp), optional, intent(in) :: t0
-        complex(rp) :: pa(0:nt_size-1), pa2(0:nt_size-1)
+        complex(rp) :: pa(0:size(psi,2)-1), pa2(0:size(psi,2)-1)
         real(rp) :: t00
-        integer :: is, ib, lb, j
+        integer :: ns, nb, is, ib, lb, j
+
+        ns = size(psi, 1)
+        nb = size(psi, 3)
 
         psi_out = (0.0_rp, 0.0_rp)
 
@@ -124,10 +134,10 @@ module psi_operators
             t00 = 1.0_rp
         end if
 
-        do ib = 0, nb_size - 1
+        do ib = 0, nb - 1
             j = lval(ib)
             do lb = -j, j, 2
-                do is = 0, ns_size - 1
+                do is = 0, ns - 1
                     pa = psi(is,:,ib,lb)
                     call operator_q(pa, pa2, t00)
                     psi_out(is,:,ib,lb) =  pa2(:)
@@ -140,12 +150,15 @@ module psi_operators
     ! coordinate operator t^2 of asymmetric stretch
     ! if t0 is given, then acting by operator xt^2 = (t0 * t)^2 (xt in bohrs)
     subroutine t2_on_psi(psi, psi_out, t0)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
         real(rp), optional, intent(in) :: t0
-        complex(rp) :: pa(0:nt_size-1), pa2(0:nt_size-1)
+        complex(rp) :: pa(0:size(psi,2)-1), pa2(0:size(psi,2)-1)
         real(rp) :: t00
-        integer :: is, ib, lb, j
+        integer :: ns, nb, is, ib, lb, j
+
+        ns = size(psi, 1)
+        nb = size(psi, 3)
 
         psi_out = (0.0_rp, 0.0_rp)
 
@@ -155,10 +168,10 @@ module psi_operators
             t00 = 1.0_rp
         end if
 
-        do ib = 0, nb_size - 1
+        do ib = 0, nb - 1
             j = lval(ib)
             do lb = -j, j, 2
-                do is = 0, ns_size - 1
+                do is = 0, ns - 1
                     pa = psi(is,:,ib,lb)
                     call operator_q2(pa, pa2, t00)
                     psi_out(is,:,ib,lb) =  pa2(:)
@@ -171,12 +184,15 @@ module psi_operators
     ! coordinate operator t^4 of asymmetric stretch
     ! if t0 is given, then acting by operator xt^4 = (t0 * t)^4 (xt in bohrs)
     subroutine t4_on_psi(psi, psi_out, t0)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
         real(rp), optional, intent(in) :: t0
-        complex(rp) :: pa(0:nt_size-1), pa2(0:nt_size-1)
+        complex(rp) :: pa(0:size(psi,2)-1), pa2(0:size(psi,2)-1)
         real(rp) :: t00
-        integer :: is, ib, lb, j
+        integer :: ns, nb, is, ib, lb, j
+
+        ns = size(psi, 1)
+        nb = size(psi, 3)
 
         psi_out = (0.0_rp, 0.0_rp)
 
@@ -186,10 +202,10 @@ module psi_operators
             t00 = 1.0_rp
         end if
 
-        do ib = 0, nb_size - 1
+        do ib = 0, nb - 1
             j = lval(ib)
             do lb = -j, j, 2
-                do is = 0, ns_size - 1
+                do is = 0, ns - 1
                     pa = psi(is,:,ib,lb)
                     call operator_q4(pa, pa2, t00)
                     psi_out(is,:,ib,lb) =  pa2(:)
@@ -206,13 +222,15 @@ module psi_operators
     ! coordinate operator Q+ = rho * exp(i*phi) of bending
     ! if r0 is given, then acting by operator r+ = r0 * Q+ (r+ in bohrs)
     subroutine Qp_on_psi(psi, psi_out, r0)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
         real(rp), optional, intent(in) :: r0
-        complex(rp) :: pa(0:nb_size-1,-lb_max:lb_max), &
-           & pa2(0:nb_size-1,-lb_max:lb_max)
+        complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
         real(rp) :: r00
-        integer :: is, it
+        integer :: ns, nt, is, it
+
+        ns = size(psi, 1)
+        nt = size(psi, 2)
 
         psi_out = (0.0_rp, 0.0_rp)
 
@@ -222,8 +240,8 @@ module psi_operators
             r00 = 1.0_rp
         end if
 
-        do it = 0, nt_size - 1
-            do is = 0, ns_size -1
+        do it = 0, nt - 1
+            do is = 0, ns - 1
                 pa = psi(is,it,:,:)
                 call operator_Qp(pa, pa2, r00)
                 psi_out(is,it,:,:) = pa2(:,:)
@@ -235,13 +253,15 @@ module psi_operators
     ! coordinate operator Q- = rho * exp(-i*phi) of bending
     ! if r0 is given, then acting by operator r- = r0 * Q- (r- in bohrs)
     subroutine Qm_on_psi(psi, psi_out, r0)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
         real(rp), optional, intent(in) :: r0
-        complex(rp) :: pa(0:nb_size-1,-lb_max:lb_max), &
-           & pa2(0:nb_size-1,-lb_max:lb_max)
+        complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
         real(rp) :: r00
-        integer :: is, it
+        integer :: ns, nt, is, it
+
+        ns = size(psi, 1)
+        nt = size(psi, 2)
 
         psi_out = (0.0_rp, 0.0_rp)
 
@@ -251,8 +271,8 @@ module psi_operators
             r00 = 1.0_rp
         end if
 
-        do it = 0, nt_size - 1
-            do is = 0, ns_size -1
+        do it = 0, nt - 1
+            do is = 0, ns - 1
                 pa = psi(is,it,:,:)
                 call operator_Qm(pa, pa2, r00)
                 psi_out(is,it,:,:) = pa2(:,:)
@@ -264,13 +284,15 @@ module psi_operators
     ! coordinate operator Q+^2 = rho^2 * exp(2*i*phi) of bending
     ! if r0 is given, then acting by operator r+^2 = (r0 * Q+)^2 (r+ in bohrs)
     subroutine Qp2_on_psi(psi, psi_out, r0)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
         real(rp), optional, intent(in) :: r0
-        complex(rp) :: pa(0:nb_size-1,-lb_max:lb_max), &
-           & pa2(0:nb_size-1,-lb_max:lb_max)
+        complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
         real(rp) :: r00
-        integer :: is, it
+        integer :: ns, nt, is, it
+
+        ns = size(psi, 1)
+        nt = size(psi, 2)
 
         psi_out = (0.0_rp, 0.0_rp)
 
@@ -280,8 +302,8 @@ module psi_operators
             r00 = 1.0_rp
         end if
 
-        do it = 0, nt_size - 1
-            do is = 0, ns_size -1
+        do it = 0, nt - 1
+            do is = 0, ns - 1
                 pa = psi(is,it,:,:)
                 call operator_Qp2(pa, pa2, r00)
                 psi_out(is,it,:,:) = pa2(:,:)
@@ -293,13 +315,15 @@ module psi_operators
     ! coordinate operator Q-^2 = rho^2 * exp(-2*i*phi) of bending
     ! if r0 is given, then acting by operator r-^2 = (r0 * Q-)^2 (r- in bohrs)
     subroutine Qm2_on_psi(psi, psi_out, r0)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
         real(rp), optional, intent(in) :: r0
-        complex(rp) :: pa(0:nb_size-1,-lb_max:lb_max), &
-           & pa2(0:nb_size-1,-lb_max:lb_max)
+        complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
         real(rp) :: r00
-        integer :: is, it
+        integer :: ns, nt, is, it
+
+        ns = size(psi, 1)
+        nt = size(psi, 2)
 
         psi_out = (0.0_rp, 0.0_rp)
 
@@ -309,8 +333,8 @@ module psi_operators
             r00 = 1.0_rp
         end if
 
-        do it = 0, nt_size - 1
-            do is = 0, ns_size -1
+        do it = 0, nt - 1
+            do is = 0, ns - 1
                 pa = psi(is,it,:,:)
                 call operator_Qm2(pa, pa2, r00)
                 psi_out(is,it,:,:) = pa2(:,:)
@@ -322,13 +346,15 @@ module psi_operators
     ! coordinate operator rho^2 = Q+Q- of bending
     ! if r0 is given, then acting by operator r^2 = (r0 * rho)^2 (r in bohrs)
     subroutine rho2_on_psi(psi, psi_out, r0)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
         real(rp), optional, intent(in) :: r0
-        complex(rp) :: pa(0:nb_size-1,-lb_max:lb_max), &
-           & pa2(0:nb_size-1,-lb_max:lb_max)
+        complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
         real(rp) :: r00
-        integer :: is, it
+        integer :: ns, nt, is, it
+
+        ns = size(psi, 1)
+        nt = size(psi, 2)
 
         psi_out = (0.0_rp, 0.0_rp)
 
@@ -338,8 +364,8 @@ module psi_operators
             r00 = 1.0_rp
         end if
 
-        do it = 0, nt_size - 1
-            do is = 0, ns_size -1
+        do it = 0, nt - 1
+            do is = 0, ns - 1
                 pa = psi(is,it,:,:)
                 call operator_rho2(pa, pa2, r00)
                 psi_out(is,it,:,:) = pa2(:,:)
@@ -351,13 +377,15 @@ module psi_operators
     ! coordinate operator rho^4 = (Q+Q-)^2 of bending
     ! if r0 is given, then acting by operator r^4 = (r0 * rho)^4 (r in bohrs)
     subroutine rho4_on_psi(psi, psi_out, r0)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
         real(rp), optional, intent(in) :: r0
-        complex(rp) :: pa(0:nb_size-1,-lb_max:lb_max), &
-           & pa2(0:nb_size-1,-lb_max:lb_max)
+        complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
         real(rp) :: r00
-        integer :: is, it
+        integer :: ns, nt, is, it
+
+        ns = size(psi, 1)
+        nt = size(psi, 2)
 
         psi_out = (0.0_rp, 0.0_rp)
 
@@ -367,8 +395,8 @@ module psi_operators
             r00 = 1.0_rp
         end if
 
-        do it = 0, nt_size - 1
-            do is = 0, ns_size -1
+        do it = 0, nt - 1
+            do is = 0, ns - 1
                 pa = psi(is,it,:,:)
                 call operator_rho4(pa, pa2, r00)
                 psi_out(is,it,:,:) = pa2(:,:)

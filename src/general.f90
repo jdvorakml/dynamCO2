@@ -16,11 +16,26 @@ module general
     end interface integrate_trap2d
 
 
-    interface sqrt
-        module procedure int_sqrt
-    end interface sqrt
+    !interface sqrt
+    !    module procedure int_sqrt
+    !end interface sqrt
 
     contains
+
+    ! for n = 0 return 0
+    ! for n odd return 1
+    ! for n even return 2
+    integer function lval(n)
+        integer, intent(in) :: n
+
+        if (n > 0) then
+            lval = 2 - mod(n,2)
+        else
+            lval = 0
+        end if
+
+    end function lval
+
 
     real(rp) function int_sqrt(x)
         integer, intent(in) :: x
