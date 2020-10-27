@@ -11,6 +11,8 @@ module test_iter_methods
 
     complex(rp), allocatable, private :: psi_in(:,:,:,:,:), &
         & psi(:,:,:,:,:), psi2(:,:,:,:,:), vib_in(:,:,:,:)
+    complex(rp), allocatable, private :: matrix_a(:,:)
+    complex(rp), allocatable, private :: matrix_b(:,:)
 
     contains
 
@@ -39,24 +41,379 @@ module test_iter_methods
 
         deallocate(psi, psi_in, psi2, vib_in)
 
+        if (allocated(matrix_a)) deallocate(matrix_a)
+        if (allocated(matrix_b)) deallocate(matrix_b)
+
     end subroutine teardown
 
+
+    ! complex symmetric matrix
+    subroutine get_matrix_a(n)
+        integer, intent(in) :: n
+        integer :: i
+        real(rp) :: ra(n,n), ia(n,n)
+
+        if (allocated(matrix_a)) deallocate(matrix_a)
+        allocate(matrix_a(n, n))
+
+        ra = 0.0_rp
+        ia = 0.0_rp
+
+        do i = 1, n
+            ra(i,i) = 0.345_rp * i
+        end do
+
+        do i = 1, n - 1
+            ra(i,i+1) = 0.461_rp * sqrt(1.0_rp * (i + 1))
+        end do
+
+        do i = 1, n - 1
+            ra(i+1,i) = 0.461_rp * sqrt(1.0_rp * (i + 1))
+        end do
+
+        do i = 1, n
+            ia(i,i) = 0.112_rp * i + 0.53_rp
+        end do
+
+        do i = 1, n - 1
+            ia(i,i+1) = -0.289_rp * sqrt(1.0_rp * (i + 1))
+        end do
+
+        do i = 1, n - 1
+            ia(i+1,i) = -0.289_rp * sqrt(1.0_rp * (i + 1))
+        end do
+
+        matrix_a = ra - imag_i * ia
+
+    end subroutine get_matrix_a
+
     
+    subroutine get_matrix_b(n)
+        integer, intent(in) :: n
+        integer :: i
+        complex(rp) :: ra(n,n), ia(n,n)
+
+        if (allocated(matrix_b)) deallocate(matrix_b)
+        allocate(matrix_b(n, n))
+
+        ra = (0.0_rp, 0.0_rp)
+        ia = (0.0_rp, 0.0_rp)
+
+        do i = 1, n
+            ra(i,i) = 0.345_rp * i
+        end do
+
+        do i = 1, n - 1
+            ra(i,i+1) = (0.461_rp, 0.291_rp) * sqrt(1.0_rp * (i + 1))
+        end do
+
+        do i = 1, n - 1
+            ra(i+1,i) = (0.461_rp, -0.291_rp) * sqrt(1.0_rp * (i + 1))
+        end do
+
+
+        do i = 1, n
+            ia(i,i) = 0.112_rp * i + 0.53_rp
+        end do
+
+        do i = 1, n - 1
+            ia(i,i+1) = (-0.289_rp, 0.178_rp) * sqrt(1.0_rp * (i + 1))
+        end do
+
+        do i = 1, n - 1
+            ia(i+1,i) = (-0.289_rp, -0.178_rp) * sqrt(1.0_rp * (i + 1))
+        end do
+
+        matrix_b = ra - imag_i * ia
+
+    end subroutine get_matrix_b
+
+
+    subroutine cocg_solve_simple_matrix(matrix, psi_b, psi, tol, niter_max)
+        complex(rp), intent(in) :: matrix(:,:)
+        complex(rp), intent(in) :: psi_b(:)
+        complex(rp), intent(inout) :: psi(:)
+        real(rp), optional, intent(in) :: tol
+        integer, optional, intent(in) :: niter_max
+        real(rp) :: tolerance, b_norm, r_norm, error
+        integer :: nmax_iter, niter
+        complex(rp), allocatable :: r(:), p(:), q(:)
+        complex(rp) :: alpha, beta, kappa, lambda
+
+        allocate(r, mold=psi)
+        allocate(p, mold=psi)
+        allocate(q, mold=psi)
+
+        if (present(tol)) then
+            tolerance = tol
+        else
+            tolerance = 1.0e-6_rp
+        end if
+
+        if (present(niter_max)) then
+            nmax_iter = niter_max
+        else
+            nmax_iter = 1000 * 10
+        end if
+
+        b_norm = real(sqrt(sum(conjg(psi_b) * psi_b)))
+        niter = 0
+
+        r = psi_b - matmul(matrix, psi)
+        r_norm = real(sqrt(sum(conjg(r) * r)))
+        p = r
+        kappa = sum(r * r)
+
+        error = r_norm / b_norm
+        do while (error > tolerance)
+            if (niter > nmax_iter) then
+                print '(A)', 'cocg_solve_simple_matrix: Maximum number of &
+                    &iterations exceeded!'
+                exit
+            end if
+
+            print '(A,I0,A,G0.8)', 'cocg_solve_simple_matrix: niter = ', niter, &
+                    & ', error estimate = ', error
+
+            q = matmul(matrix, p)
+            lambda = sum(q * p)
+            alpha = kappa / lambda
+            psi = psi + alpha * p
+            r = r - alpha * q
+            r_norm = real(sqrt(sum(conjg(r) * r)))
+            beta = kappa
+            kappa = sum(r * r)
+            beta = kappa / beta
+            p = r + beta * p
+
+            error = r_norm / b_norm
+            niter = niter + 1
+        end do
+
+        deallocate(r, p, q)
+
+    end subroutine cocg_solve_simple_matrix
+
+
+    subroutine bicg_solve_simple_matrix(matrix, psi_b, psi, tol, niter_max)
+        complex(rp), intent(in) :: matrix(:,:)
+        complex(rp), intent(in) :: psi_b(:)
+        complex(rp), intent(inout) :: psi(:)
+        real(rp), optional, intent(in) :: tol
+        integer, optional, intent(in) :: niter_max
+        real(rp) :: tolerance, b_norm, r_norm, error, y_error, c_norm, s_norm
+        integer :: nmax_iter, niter
+        complex(rp), allocatable :: y(:), c(:), r(:), s(:), p(:), q(:), Ap(:), Aq(:)
+        complex(rp) :: alpha, beta, kappa, lambda
+
+        allocate(y, mold=psi)
+        allocate(c, mold=psi)
+        allocate(r, mold=psi)
+        allocate(s, mold=psi)
+        allocate(p, mold=psi)
+        allocate(q, mold=psi)
+        allocate(Ap, mold=psi)
+        allocate(Aq, mold=psi)
+
+        y = (0.0_rp, 0.0_rp)
+        c = (0.0_rp, 0.0_rp)
+        r = (0.0_rp, 0.0_rp)
+        s = (0.0_rp, 0.0_rp)
+        p = (0.0_rp, 0.0_rp)
+        q = (0.0_rp, 0.0_rp)
+        Ap = (0.0_rp, 0.0_rp)
+        Aq = (0.0_rp, 0.0_rp)
+
+        if (present(tol)) then
+            tolerance = tol
+        else
+            tolerance = 1.0e-6_rp
+        end if
+
+        if (present(niter_max)) then
+            nmax_iter = niter_max
+        else
+            nmax_iter = 1000 * 10
+        end if
+
+        b_norm = real(sqrt(sum(conjg(psi_b) * psi_b)))
+        niter = 0
+            
+        c = psi_b
+        c_norm = real(sqrt(sum(conjg(c) * c)))
+
+        r = psi_b - matmul(matrix, psi)
+        r_norm = real(sqrt(sum(conjg(r) * r)))
+        s = c - matmul(transpose(conjg(matrix)), y)
+        s_norm = real(sqrt(sum(conjg(s) * s)))
+
+        p = r
+        q = s
+        kappa = sum(conjg(s) * r)
+
+        error = r_norm / b_norm
+        y_error = s_norm / c_norm
+        do while (error > tolerance)
+            if (niter > nmax_iter) then
+                print '(A)', 'bicg_solve_simple_matrix: Maximum number of &
+                    &iterations exceeded!'
+                exit
+            end if
+
+            print '(A,I0,A,G0.8,A,G0.8)', 'bicg_solve_simple_matrix: niter = ', niter, &
+                    & ', error = ', error, ' y error = ', y_error
+
+            Ap = matmul(matrix, p)
+            Aq = matmul(transpose(conjg(matrix)), q)
+
+            lambda = sum(conjg(q) * Ap)
+            alpha = kappa / lambda
+            psi = psi + alpha * p
+            r = r - alpha * Ap
+            r_norm = real(sqrt(sum(conjg(r) * r)))
+            y = y + conjg(alpha) * q
+            s = s - conjg(alpha) * Aq
+            s_norm = real(sqrt(sum(conjg(s) * s)))
+            beta = kappa
+            kappa = sum(conjg(s) * r)
+            beta = kappa / beta
+            p = r + beta * p
+            q = s + conjg(beta) * q
+
+            error = r_norm / b_norm
+            y_error = s_norm / c_norm
+            niter = niter + 1
+        end do
+
+        deallocate(y, c, r, s, p, q, Ap, Aq)
+
+    end subroutine bicg_solve_simple_matrix
+
+
+    subroutine test_iter_method_simple_matrix(test)
+        class(unit_test_type), intent(inout) :: test
+        complex(rp), allocatable :: x(:), b(:), c(:), x_true(:), r(:)
+        real(rp) :: tol, hlp
+        integer :: n
+        integer :: i
+
+        tol = 1e-8_rp
+        n = 100
+        call get_matrix_a(n)
+
+        allocate(x_true(n), x(n), b(n), c(n), r(n))
+
+        x_true = (1.0_rp, 1.0_rp)
+        b = matmul(matrix_a, x_true)
+        x = (0.0_rp, 0.0_rp)
+
+        !do i = 1, n
+        !    print '(*(F7.3))', real(matrix_a(i,:))
+        !end do
+        !print *
+        !do i = 1, n
+        !    print '(*(F7.3))', aimag(matrix_a(i,:))
+        !end do
+
+        !print *
+        !print *, sum(matrix_a - transpose(matrix_a))
+
+        call cocg_solve_simple_matrix(matrix_a, b, x, niter_max=n, tol=1e-8_rp)
+
+        !print '(*(F7.3))', matmul(matrix_a, x)
+        !print '(*(F7.3))', b
+
+        print *, 'test matrix A - cocg'
+        hlp =  real(sum(conjg(x - x_true) * (x - x_true)) / n)
+        print *, hlp
+        call test%assert(hlp, 0.0_rp, tol=tol)
+
+        !do i = 1, n
+        !    print *, i, x(i)
+        !end do
+
+        x = (0.0_rp, 0.0_rp)
+        call bicg_solve_simple_matrix(matrix_a, b, x, niter_max=n, tol=1e-8_rp)
+
+        print *, 'test matrix A - bicg'
+        hlp =  real(sum(conjg(x - x_true) * (x - x_true)) / n)
+        print *, hlp
+        call test%assert(hlp, 0.0_rp, tol=tol)
+
+        !do i = 1, n
+        !    print *, i, x(i)
+        !end do
+
+
+
+        call get_matrix_b(n)
+        !mat = transpose(conjg(matrix_b))
+        !print *
+        !print *, sum(matrix_b - transpose(conjg(matrix_b)))
+        
+        !do i = 1, n
+        !    print *, i, matrix_b(i,i), conjg(matrix_b(i,i))
+        !end do
+
+        !do i = 1, n
+        !    print '(*(F7.3))', real(matrix_b(i,:))
+        !end do
+        !print *
+        !do i = 1, n
+        !    print '(*(F7.3))', real(mat(i,:))
+        !end do
+        !print *
+        !print *
+        !print *
+        !do i = 1, n
+        !    print '(*(F7.3))', aimag(matrix_b(i,:))
+        !end do
+        !print *
+        !do i = 1, n
+        !    print '(*(F7.3))', aimag(mat(i,:))
+        !end do
+
+        print *
+        print *
+        x = (0.0_rp, 0.0_rp)
+        call bicg_solve_simple_matrix(matrix_b, b, x, tol=1e-12_rp)
+
+        print *, 'test matrix B - bicg'
+        hlp =  real(sum(conjg(x - x_true) * (x - x_true)) / n)
+        print *, hlp
+        call test%assert(hlp, 0.0_rp, tol=tol)
+
+        r = b - matmul(matrix_b, x)
+        print *, real(sqrt(sum(conjg(r) * r))) / real(sqrt(sum(conjg(b) * b)))
+        !do i = 1, n
+        !    print *, i, x(i)
+        !end do
+
+
+
+
+    end subroutine test_iter_method_simple_matrix
+
+
+   
     subroutine test_cocg_solve(test)
         class(unit_test_type), intent(inout) :: test
         type(TVdeParams) :: vde_params
         real(rp) :: tot_energy, ele_in
 
-        ele_in = 0.006_rp
+        ele_in = 0.036_rp
         tot_energy = ele_in + neutral_energy(0,0,0)
 
-        call init_ham_calc()
-        call init_vde_params(vde_params)
+        !call init_ham_calc()
+        !call init_vde_params(vde_params)
 
-        call vde_in(tot_energy, 'Pi+', 's', vib_in, psi_in, vde_params)
+        !call vde_in(tot_energy, 'Pi+', 's', vib_in, psi_in, vde_params)
 
-        psi = (0.0_rp, 0.0_rp)
-        call cocg_solve(psi_in, psi, tot_energy, info=.true.)
+        !psi = (0.0_rp, 0.0_rp)
+        !call cocg_solve(psi_in, psi, tot_energy, info=.true.)
+
+        !call full_op(psi, psi2, tot_energy)
+        !print *, abs(sum(psi2 - psi_in))
 
     end subroutine test_cocg_solve
 

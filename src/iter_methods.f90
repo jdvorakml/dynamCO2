@@ -7,7 +7,7 @@ module iter_methods
 
     contains
 
-        real(rp) function psi_norm(psi)
+    real(rp) function psi_norm(psi)
         complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
         complex(rp) :: suma, hlp
         integer :: is, it, ib, lb, j, d
@@ -32,7 +32,7 @@ module iter_methods
     end function psi_norm
 
 
-    complex(rp) function sym_product(psi1, psi2)
+    complex(rp) function psi_sym_product(psi1, psi2)
         complex(rp), intent(in) :: psi1(0:,0:,0:,-lb_max:,:)
         complex(rp), intent(in) :: psi2(0:,0:,0:,-lb_max:,:)
         complex(rp) :: suma
@@ -53,9 +53,9 @@ module iter_methods
             end do
         end do
     
-        sym_product = suma
+        psi_sym_product = suma
 
-    end function sym_product
+    end function psi_sym_product
 
 
     subroutine cocg_solve(psi_b, psi, tot_energy, tol, niter_max, info)
@@ -100,7 +100,7 @@ module iter_methods
         call full_op(psi, r, tot_energy)
         r = psi_b - r
         p = r
-        kappa = sym_product(r, r)
+        kappa = psi_sym_product(r, r)
         r_norm = psi_norm(r)
         error = r_norm / b_norm
 
@@ -117,17 +117,17 @@ module iter_methods
             end if
 
             call full_op(p, q, tot_energy)
-            lambda = sym_product(q, p)
+            lambda = psi_sym_product(q, p)
             alpha = kappa / lambda
-            print *, 'lambda = ', lambda
-            print *, 'alpha = ', alpha
+            !print *, 'lambda = ', lambda
+            !print *, 'alpha = ', alpha
             psi = psi + alpha * p
-            r = r - alpha * p
+            r = r - alpha * q
             beta = kappa
-            kappa = sym_product(r, r)
+            kappa = psi_sym_product(r, r)
             beta = kappa / beta
-            print *, 'kappa = ', kappa
-            print *, 'beta = ', beta
+            !print *, 'kappa = ', kappa
+            !print *, 'beta = ', beta
             p = r + beta * p
 
             r_norm = psi_norm(r)
