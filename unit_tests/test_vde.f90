@@ -32,6 +32,7 @@ module test_vde
 
         allocate(psi_in(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
         allocate(vib_out(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max))
+        psi_in = (0.0_rp, 0.0_rp)
         vib_out = (0.0_rp, 0.0_rp)
 
         lb = 0
@@ -448,8 +449,8 @@ module test_vde
         call vde_out_pp(energy, psi_in, vib_out, params)
         f = vib_fn_expansion_x_repr(vib_out, s, t, rho, phi)
 
-        !print *, g
-        !print *, f
+        print *, g
+        print *, f
 
         call test%assert(real(g), real(f), tol=tol)
         call test%assert(aimag(g), aimag(f), tol=tol)
@@ -762,13 +763,14 @@ module test_vde
 
         call init_vde_params(params)
 
+        psi_in = (0.0_rp, 0.0_rp)
         g = vde_out_mz_x_repr(psi_in, energy, s, t, rho, phi, params)
 
         call vde_out_mz(energy, psi_in, vib_out, params)
         f = vib_fn_expansion_x_repr(vib_out, s, t, rho, phi)
-
-        !print *, g
-        !print *, f
+        
+        print *, g
+        print *, f
 
         call test%assert(real(g), real(f), tol=tol)
         call test%assert(aimag(g), aimag(f), tol=tol)
