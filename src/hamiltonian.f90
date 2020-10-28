@@ -3,6 +3,20 @@ module hamiltonian
     ! =========================================================================
     ! Hamiltonian H = H0 + Hd + F(E)
     ! =========================================================================
+    ! how to run |psi> = (E-H)|psi_in>
+    !  1) initialize hamiltonian calculation 
+    !      call init_ham_calc(ns, nt, nb)
+    !       ns, nt, nb - numbers of basis states, see below
+    !  2) apply operator (E-H) on vector for E = tot_energy
+    !      call full_op(psi_in, psi, tot_energy, herm_conjg)
+    !       if herm_conjg = False, then |psi> = (E-H)|psi_in>
+    !       if herm_conjg = True, then |psi> = (E-H)^T*|psi_in>, where
+    !        (E-H)^T* is hermitian conjugate of (E-H) operator
+    !       herm_conjg is optional parameter, default is False
+    !     - energy terms of F(E) are calculated only once when new tot_energy 
+    !       is encountered, current calculated energy is stored is module
+    !       variable current_total_energy
+    ! #########################################################################
 
     use envir
     use lho_operators, only: precalc_sqrt_for_lho_ops
@@ -14,12 +28,13 @@ module hamiltonian
     ! -------------------------------------------------------------------------
     ! Module data
     ! -------------------------------------------------------------------------
-    ! basis size
+    ! basis 
     ! nd_size - number of discrete states
     ! ns_size - number of symmetric stretch vibrational states
     ! nt_size - number of asymmetric stretch vibrational states
-    ! nb_size - number of bending vibrational states with angular momentum
-    !  l in interval -lb_max, -lb_max + 2, ..., lb_max
+    ! nb_size - number of bending vibrational states with angular
+    !  momentum lb in interval -lb_max, -lb_max + 1, ..., lb_max
+    ! change by calling subroutine init_basis_size(ns, nt, nb)
     integer, save, protected :: nd_size = 3
     integer, save, protected :: ns_size = 10
     integer, save, protected :: nt_size = 4
@@ -37,6 +52,7 @@ module hamiltonian
 
     contains
 
+    ! set basis size
     subroutine init_basis_size(ns, nt, nb)
         integer, intent(in) :: ns, nt, nb
 
@@ -74,11 +90,23 @@ module hamiltonian
         call init_vde_params(vde_parameters)
 
         call init_basis_size(ns, nt, nb)
+        ! precalculate square roots for lho operators
         call precalc_sqrt_for_lho_ops(max(ns, nt, nb) + 10)
+        ! allocate auxiliary arrays for F(E)
+        call alloc_aux_arrays_for_f(ns, nt, nb)
 
         print '(A)', repeat('#', 80)
 
     end subroutine init_ham_calc
+
+
+    ! deallocate auxiliary arrays used for calculation (E-H)|psi>
+    subroutine clean_ham_calc()
+
+        call dealloc_all_f_energy_terms()
+        call dealloc_aux_arrays_for_f()
+
+    end subroutine clean_ham_calc
 
     ! -------------------------------------------------------------------------
     ! Full operator E - H(E) = E - H0 - Hd - F(E)

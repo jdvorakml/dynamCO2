@@ -21,6 +21,7 @@ module test_fpotential_opt
         integer :: is, it, ib, lb, pp, d
 
         call precalc_sqrt_for_lho_ops(max(ns,nt,nb)+10)
+        call alloc_aux_arrays_for_f(ns, nt, nb)
 
         allocate(psi(0:ns-1,0:nt-1,0:nb-1,-2:2))
         allocate(psi_in(0:ns-1,0:nt-1,0:nb-1,-2:2))

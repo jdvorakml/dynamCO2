@@ -3,6 +3,21 @@ module h0_and_hd
     ! =========================================================================
     ! Neutral Hamiltonian H0 and Resonant energy Hd
     ! =========================================================================
+    ! implement operators (E-H0) and Hd
+    !
+    ! how to run |psi> = (E-H0)|psi_in>
+    !  1) first precalculate energy term for given energy E (tot_energy), i.e.
+    !      call precalc_h0_energies(tot_energy, ns, nt, nb)
+    !       ns = number of symmetric stretch states
+    !       nt = number of asymmetric stretch states
+    !       nb = number of bending states
+    !  2) apply (E-H0) on vector
+    !      call emh0_op(psi_in, psi)
+    !
+    ! how to run |psi> = Hd|psi_in>
+    !      call hd_op(psi_in, psi, params)
+    !       params = parameters of resonant energy matrix
+    ! #########################################################################
 
     use envir
     use general

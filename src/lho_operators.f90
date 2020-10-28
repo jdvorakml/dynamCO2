@@ -3,16 +3,20 @@ module lho_operators
     ! =========================================================================
     ! Coordinate operators - LHO and 2D LHO
     ! =========================================================================
+    ! to use operators q and q^2, it is necessary to precalculate square roots
+    !  call precalc_sqrt_for_lho_ops(n)
 
     use envir
     use general
     implicit none
 
+    ! arrays to store precalculated square roots for q and q^2 operators
     real(rp), allocatable, save, private :: sqrt_for_lho_q_op(:)
     real(rp), allocatable, save, private :: sqrt_for_lho_q2_op(:)
 
     contains
 
+    ! precalculate square roots
     subroutine precalc_sqrt_for_lho_ops(nmax)
         integer, intent(in) :: nmax
         integer :: i
@@ -26,14 +30,15 @@ module lho_operators
         if (allocated(sqrt_for_lho_q2_op)) deallocate(sqrt_for_lho_q2_op)
         allocate(sqrt_for_lho_q2_op(0:nmax-1))
 
+        ! for q operator
         do i = 1, nmax
             sqrt_for_lho_q_op(i) = sqrt(1.0_rp * i)
         end do
 
+        ! for q^2 operator
         do i = 0, nmax - 1
             sqrt_for_lho_q2_op(i) = sqrt(1.0_rp * (i+1) * (i+2))
         end do
-
 
     end subroutine precalc_sqrt_for_lho_ops
 

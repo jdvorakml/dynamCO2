@@ -404,33 +404,7 @@ module test_iter_methods
     end subroutine test_iter_method_simple_matrix
 
    
-    subroutine test_cocg_solve(test)
-        class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: vde_params
-        real(rp) :: tot_energy, ele_in
-
-        ele_in = 0.036_rp
-        !ele_in = 0.001_rp
-        tot_energy = ele_in + neutral_energy(0,0,0)
-
-        call init_ham_calc(ns, nt, nb)
-        call init_vde_params(vde_params)
-
-        call vde_in(tot_energy, 'Pi+', 's', vib_in, psi_in, vde_params)
-
-        psi = (0.0_rp, 0.0_rp)
-        call cocg_solve(psi_in, psi, tot_energy, niter_max=3, info=.true.)
-
-        print *, 'OK1'
-        print *, 'sum psi = ', sum(psi)
-        print *, 'sum psi2 = ', sum(psi2)
-        call full_op(psi, psi2, tot_energy)
-        print *, psi_norm(psi2 - psi_in)
-
-    end subroutine test_cocg_solve
-
-    
-!    subroutine test_bicg_solve(test)
+!    subroutine test_cocg_solve(test)
 !        class(unit_test_type), intent(inout) :: test
 !        type(TVdeParams) :: vde_params
 !        real(rp) :: tot_energy, ele_in
@@ -445,7 +419,7 @@ module test_iter_methods
 !        call vde_in(tot_energy, 'Pi+', 's', vib_in, psi_in, vde_params)
 !
 !        psi = (0.0_rp, 0.0_rp)
-!        call bicg_solve(psi_in, psi, tot_energy, niter_max=3, info=.true.)
+!        call cocg_solve(psi_in, psi, tot_energy, info=.true.)
 !
 !        print *, 'OK1'
 !        print *, 'sum psi = ', sum(psi)
@@ -453,7 +427,36 @@ module test_iter_methods
 !        call full_op(psi, psi2, tot_energy)
 !        print *, psi_norm(psi2 - psi_in)
 !
-!    end subroutine test_bicg_solve
+!    end subroutine test_cocg_solve
+
+    
+    subroutine test_bicg_solve(test)
+        class(unit_test_type), intent(inout) :: test
+        type(TVdeParams) :: vde_params
+        real(rp) :: tot_energy, ele_in
+
+        !ele_in = 0.036_rp
+        ele_in = 4.0_rp / phys_h0
+        !ele_in = 0.001_rp
+        tot_energy = ele_in + neutral_energy(0,0,0)
+
+        call init_ham_calc(ns, nt, nb)
+        call init_vde_params(vde_params)
+
+        call vde_in(tot_energy, 'Pi+', 's', vib_in, psi_in, vde_params)
+
+        psi = (0.0_rp, 0.0_rp)
+        call bicg_solve(psi_in, psi, tot_energy, niter_max=3, info=.true.)
+
+        print *, 'OK1'
+        print *, 'sum psi = ', sum(psi)
+        print *, 'sum psi2 = ', sum(psi2)
+        call full_op(psi, psi2, tot_energy)
+        print *, psi_norm(psi2 - psi_in)
+
+        call clean_ham_calc()
+
+    end subroutine test_bicg_solve
 
 
 end module test_iter_methods

@@ -1,7 +1,7 @@
 module psi_operators
 
     ! =========================================================================
-    ! Coordinate operators acting on full wave function
+    ! Coordinate operators acting on vibrational wave function
     ! =========================================================================
     ! Full wave function is given by
     ! |Psi> = \sum_d\sum_ns\sum_nt\sum_nb\sum_lb psi(ns,nt,nb,lb,d) *

@@ -1,14 +1,14 @@
 module typedef
 
     ! =========================================================================
-    ! Definitions of derived types
+    ! Definitions of derived types for model parameters
     ! =========================================================================
 
     use envir
     implicit none
 
     private
-    public :: TPoly, TVdeTerm, TVdeTerm2, polynomial
+    public :: TPoly, TVdeTerm, TVdeTerm2
 
     ! -------------------------------------------------------------------------
     ! Polynomial class TPoly
@@ -54,7 +54,6 @@ module typedef
         final :: destructor_TVdeTerm
     end type
     ! #########################################################################
-
 
     ! -------------------------------------------------------------------------
     ! Continuum coupling class TVdeTerm2

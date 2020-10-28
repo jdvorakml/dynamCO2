@@ -1,7 +1,7 @@
 module model
 
     ! =========================================================================
-    ! Model parameters
+    ! Model parameters 
     ! =========================================================================
 
     use envir
@@ -9,7 +9,7 @@ module model
 
     implicit none
     ! all parameters are in atomic units
-    ! vibrational frequencies of neutral potential V0
+    ! vibrational frequencies of neutral potential V0 - from fit of Rmatrix V0
     real(rp), parameter :: OMG_BEND = 0.004051_rp
     real(rp), parameter :: OMG_SYM = 2.0_rp * OMG_BEND
     real(rp), parameter :: OMG_ASYM = 0.01131_rp
@@ -29,7 +29,7 @@ module model
     real(rp), parameter :: X0_BEND = 1.0_rp / sqrt(REDUCED_MASS_2 * OMG_BEND)
     real(rp), parameter :: X0_ASYM = 1.0_rp / sqrt(REDUCED_MASS_2 * OMG_ASYM)
   
-    ! parameters of hd term of hamiltonian
+    ! parameters of Hd resonant energy matrix of Hamiltonian
     type :: THdParams
         type(TPoly) :: Ep0
         type(TPoly) :: Ep2b
@@ -46,7 +46,7 @@ module model
         type(TPoly) :: kappa
     end type
 
-    ! parameters of coupling vde to continua 
+    ! parameters of coupling matrix Vde to continua 
     type :: TVdeParams
         type(TVdeTerm) :: vpp0
         type(TVdeTerm2) :: vpp2b

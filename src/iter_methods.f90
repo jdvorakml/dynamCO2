@@ -12,7 +12,7 @@ module iter_methods
     contains
 
     ! -------------------------------------------------------------------------
-    ! Dot products for full wave functions
+    ! Auxiliary functions for iterative methods
     ! -------------------------------------------------------------------------
 
     ! Euclidean norm of full wave function psi
@@ -109,7 +109,7 @@ module iter_methods
     ! #########################################################################
 
     ! -------------------------------------------------------------------------
-    ! Krylov subspace methods
+    ! Iterative methods based on Krylov subspaces
     ! -------------------------------------------------------------------------
     ! solve (E-H)|psi> = |psi_b>  <=> Ax=b
     ! arguments:
@@ -118,9 +118,10 @@ module iter_methods
     ! tol - tolerance to stop iterations - if ||r||/||b|| < tol, then stop,
     !  optional, default tol = 1.0e-6
     ! niter_max - maximum number of iterations - optional, default 10k
-    ! info - if true, print information about iterations
+    ! info - if true, print information about iterations, optional,
+    !  default False
 
-    ! Conjugate Orthogonal Conjugate Gradient method
+    ! Conjugate Orthogonal Conjugate Gradient (COCG) method
     subroutine cocg_solve(psi_b, psi, tot_energy, tol, niter_max, info)
         complex(rp), intent(in) :: psi_b(0:,0:,0:,-2:,:)
         complex(rp), intent(inout) :: psi(0:,0:,0:,-2:,:)
@@ -217,7 +218,7 @@ module iter_methods
                 write(c, '(I0)') niter
                 c = 'cocg_solve: niter = ' // trim(c) // ','
                 print '(A,A,G0.5,A)', repeat(' ', len(trim(c))), &
-                    & ' time of iteration = ', tock(iter_time), ' s'
+                    & ' iteration time = ', tock(iter_time), ' s'
              end if
 
         end do
@@ -232,7 +233,7 @@ module iter_methods
     end subroutine cocg_solve
 
    
-    ! Biconjugated gradient method
+    ! Biconjugated gradient (BiCG) method
     subroutine bicg_solve(psi_b, psi, tot_energy, tol, niter_max, info)
         complex(rp), intent(in) :: psi_b(0:,0:,0:,-2:,:)
         complex(rp), intent(inout) :: psi(0:,0:,0:,-2:,:)
@@ -352,7 +353,7 @@ module iter_methods
                 write(c, '(I0)') niter
                 c = 'bicg_solve: niter = ' // trim(c) // ','
                 print '(A,A,G0.5,A)', repeat(' ', len(trim(c))), &
-                    & ' time of iteration = ', tock(iter_time), ' s'
+                    & ' iteration time = ', tock(iter_time), ' s'
              end if
 
         end do

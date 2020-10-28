@@ -8,14 +8,13 @@ module envir
     complex(rp), parameter :: imag_i = (0.0_rp, 1.0_rp) ! imaginary unit
     real(rp), parameter :: pi = 3.1415926535897932_rp
     real(rp), parameter :: sqrt2 = sqrt(2.0_rp)
-    !physical constants:
-    real(rp), parameter :: &
+    ! physical constants:
     ! Bohr radius (in angstroms) 
-    phys_a0 = 0.52917706_rp, &
+    real(rp), parameter :: phys_a0 = 0.52917706_rp
     ! 1 Hartree in eV
-    phys_h0 = 27.2113961_rp, &
+    real(rp), parameter :: phys_h0 = 27.2113961_rp
     ! Boltzman konstant in eV/K
-    phys_k = 8.617385e-5_rp   
+    real(rp), parameter :: phys_k = 8.617385e-5_rp   
 
     contains
 

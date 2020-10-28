@@ -15,11 +15,6 @@ module general
         module procedure integrate_trap2d_real, integrate_trap2d_cmplx
     end interface integrate_trap2d
 
-
-    !interface sqrt
-    !    module procedure int_sqrt
-    !end interface sqrt
-
     contains
 
     ! for n = 0 return 0
@@ -35,14 +30,6 @@ module general
         end if
 
     end function lval
-
-
-    real(rp) function int_sqrt(x)
-        integer, intent(in) :: x
-
-        int_sqrt = sqrt(1.0_rp * x)
-
-    end function int_sqrt
 
 
     real(rp) function factorial(n)
