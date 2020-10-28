@@ -22,7 +22,6 @@ module fpotential_opt
 
     use envir
     use general
-    use basis
     use model
     use psi_operators
     use h0_and_hd
@@ -96,8 +95,9 @@ module fpotential_opt
     !           = b1^alp1 * b2^alp2 * delta_int(e, alp1+alp2, b1+b2)
     !  gamma(e) = 2 * pi * Vde1_epart * Vde2_epart
     !           = 2 * pi * b1^alp1 * b2^alp2 * e^(alp1+alp2) * exp(-(b1+b2)*e)
-    subroutine precalc_all_f_energy_terms(tot_energy, params)
+    subroutine precalc_all_f_energy_terms(tot_energy, ns, nt, nb, params)
         real(rp), intent(in) :: tot_energy
+        integer, intent(in) :: ns, nt, nb
         type(TVdeParams), intent(in) :: params
         real(rp) :: alp1, alp2, b1, b2
 
@@ -148,8 +148,7 @@ module fpotential_opt
         if (allocated(f_e_vsp_wpp1)) deallocate(f_e_vsp_wpp1)
         if (allocated(f_e_vsp_wpp2)) deallocate(f_e_vsp_wpp2)
 
-        allocate(f_e_vpp0_vsp(0:ns_size-1,0:nt_size-1,0:nb_size-1, &
-            & -lb_max:lb_max))
+        allocate(f_e_vpp0_vsp(0:ns-1,0:nt-1,0:nb-1,-2:2))
         allocate(f_e_vpp0_vpp0, mold=f_e_vpp0_vsp)
         allocate(f_e_vpp0_vpp2b1, mold=f_e_vpp0_vsp)
         allocate(f_e_vpp0_vpp2b2, mold=f_e_vpp0_vsp)

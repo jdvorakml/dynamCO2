@@ -12,28 +12,24 @@ module test_fpotential
 
     complex(rp), allocatable, private :: psi(:,:,:,:), psi_in(:,:,:,:), &
         & full_psi_in(:,:,:,:,:), full_psi(:,:,:,:,:)
+    integer, parameter, private :: ns = 30, nt = 20, nb = 60
 
     contains
 
     subroutine setup()
-        integer :: ns, nt, nb, is, it, ib, lb, pp, d
-
-        ns = 30
-        nt = 20
-        nb = 60
-        call init_basis_size(ns,nt,nb)
+        integer :: is, it, ib, lb, pp, d
 
         call precalc_sqrt_for_lho_ops(80)
 
-        allocate(psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max))
-        allocate(psi_in(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max))
+        allocate(psi(0:ns-1,0:nt-1,0:nb-1,-2:2))
+        allocate(psi_in(0:ns-1,0:nt-1,0:nb-1,-2:2))
         psi = (0.0_rp, 0.0_rp)
         psi_in = (0.0_rp, 0.0_rp)
 
         lb = 0
-        do ib = 0, nb_size - 1, 2
-            do it = 0, nt_size - 1
-                do is = 0, ns_size - 1
+        do ib = 0, nb - 1, 2
+            do it = 0, nt - 1
+                do is = 0, ns - 1
                     pp = is+it+ib+lb
                     psi_in(is,it,ib,lb) = (-1)*pp &
                         & * (0.175_rp, -0.23_rp) * exp(-3.5_rp * pp)
@@ -41,16 +37,16 @@ module test_fpotential
             end do
         end do
 
-        allocate(full_psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
-        allocate(full_psi_in(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
+        allocate(full_psi(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
+        allocate(full_psi_in(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
         full_psi = (0.0_rp, 0.0_rp)
         full_psi_in = (0.0_rp, 0.0_rp)
 
         lb = 0
         do d = 1, 3
-            do ib = 0, nb_size - 1, 2
-                do it = 0, nt_size - 1
-                    do is = 0, ns_size - 1
+            do ib = 0, nb - 1, 2
+                do it = 0, nt - 1
+                    do is = 0, ns - 1
                         pp = is+it+ib+lb+d
                         full_psi_in(is,it,ib,lb,d) = (-1)*pp &
                             & * (0.675_rp, 0.73_rp) * exp(-2.5_rp * pp)

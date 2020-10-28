@@ -26,8 +26,12 @@ module test_basis
         complex(rp), allocatable :: psi(:,:,:,:)
         complex(rp) :: c0, c1, c2, c3, c4, g, f
         real(rp) :: s0, t0, r0, tol, xs, xt, r, phi
+        integer :: ns, nt, nb
 
-        call init_basis_size(10, 4, 5)
+        ns = 10
+        nt = 4
+        nb = 5
+
         tol = 1e-8_rp
         xs = -1.26_rp
         xt = 0.68_rp
@@ -44,7 +48,7 @@ module test_basis
         c3 = -0.26_rp * imag_i
         c4 = (-9.98_rp, 6.78_rp)
 
-        allocate(psi(0:ns_size-1, 0:nt_size-1, 0:nb_size-1, -lb_max:lb_max))
+        allocate(psi(0:ns-1, 0:nt-1, 0:nb-1, -2:2))
         psi = (0.0_rp, 0.0_rp)
         psi(0,0,0,0) = c0
         psi(6,0,0,0) = c1

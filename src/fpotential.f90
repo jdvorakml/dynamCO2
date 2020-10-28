@@ -19,7 +19,6 @@ module fpotential
     ! #########################################################################
 
     use envir
-    use basis
     use psi_operators
     use h0_and_hd
     implicit none
@@ -59,19 +58,23 @@ module fpotential
     ! operator f(E-H0) acts as diagonal matrix with elements
     !  f(E-E0(ns,nt,nb)), where E0 are vibrational energies of V0
     subroutine f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, alp1, alp2, b1, b2
         complex(rp) :: f
         real(rp) :: ele
-        integer :: is, it, ib, lb, j
+        integer :: ns, nt, nb, is, it, ib, lb, j
+
+        ns = size(psi, 1)
+        nt = size(psi, 2)
+        nb = size(psi, 3)
 
         psi = (0.0_rp, 0.0_rp)
-        do ib = 0, nb_size - 1
+        do ib = 0, nb - 1
             j = lval(ib)
             do lb = -j, j, 2
-                do it = 0, nt_size - 1
-                    do is = 0, ns_size - 1
+                do it = 0, nt - 1
+                    do is = 0, ns - 1
                         ele = tot_energy - neutral_energy(is, it, ib)
                         f = f_epart(ele, alp1, alp2, b1, b2)
                         psi(is,it,ib,lb) = f * psi_in(is,it,ib,lb)
@@ -124,14 +127,19 @@ module fpotential
     ! Full operator F(E)
     ! -------------------------------------------------------------------------
     subroutine full_f_op(psi_in, psi, tot_energy, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
         real(rp), intent(in) :: tot_energy
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:)
+        integer :: ns, nt, nb
+
+        ns = size(psi, 1)
+        nt = size(psi, 2)
+        nb = size(psi, 3)
 
         psi = (0.0_rp, 0.0_rp)
-        allocate(pp(0:ns_size-1, 0:nt_size-1, 0:nb_size-1, -lb_max:lb_max))
+        allocate(pp(0:ns-1, 0:nt-1, 0:nb-1, -2:2))
 
         ! Psi+ = F++*psi+ + F+S*psiS + F+-*psi-
         call f_pp_element_op(psi_in(:,:,:,:,1), pp, tot_energy, params)
@@ -170,8 +178,8 @@ module fpotential
     ! (b*E)^alp*exp(-b*E) x (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2)
     ! b = b_lhs, alp = alp_lhs
     subroutine f_VPip_p_rhs_op(psi_in, psi, tot_energy, alp_lhs, b_lhs, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, alp_lhs, b_lhs
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:), pp3(:,:,:,:)
@@ -221,8 +229,8 @@ module fpotential
     ! (b*E)^alp*exp(-b*E) x (vps*Q+ + wps*t^2*Q+)
     ! b = b_lhs, alp = alp_lhs
     subroutine f_VPip_s_rhs_op(psi_in, psi, tot_energy, alp_lhs, b_lhs, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, alp_lhs, b_lhs
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:), pp3(:,:,:,:)
@@ -257,8 +265,8 @@ module fpotential
     ! (b*E)^alp*exp(-b*E) x (wpp1*Q+^2 + wpp2**Q+^2)
     ! b = b_lhs, alp = alp_lhs
     subroutine f_VPip_m_rhs_op(psi_in, psi, tot_energy, alp_lhs, b_lhs, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, alp_lhs, b_lhs
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:), pp3(:,:,:,:)
@@ -294,8 +302,8 @@ module fpotential
     ! F++(E) operator
     ! F++ = F++_p+ + F++_s + F++_p- + F++_pz
     subroutine f_pp_element_op(psi_in, psi, tot_energy, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -403,8 +411,8 @@ module fpotential
     ! b = b_lhs, alp = alp_lhs
     subroutine f_VSigma_s_rhs_op(psi_in, psi, tot_energy, alp_lhs, b_lhs, &
             & params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, alp_lhs, b_lhs
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -444,8 +452,8 @@ module fpotential
     ! FSS(E) operator
     ! FSS = FSS_p+ + FSS_s + FSS_p- + FSS_pz
     subroutine f_ss_element_op(psi_in, psi, tot_energy, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -528,8 +536,8 @@ module fpotential
     ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x (b*E)^alp*exp(-b*E)
     ! b = b_rhs, alp = alp_rhs
     subroutine f_VPip_p_lhs_op(psi_in, psi, tot_energy, alp_rhs, b_rhs, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, alp_rhs, b_rhs
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -578,8 +586,8 @@ module fpotential
     ! (wpp1*Q-^2 + wpp2**Q-^2) x (b*E)^alp*exp(-b*E)
     ! b = b_rhs, alp = alp_rhs
     subroutine f_VPip_m_lhs_op(psi_in, psi, tot_energy, alp_rhs, b_rhs, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, alp_rhs, b_rhs
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -613,8 +621,8 @@ module fpotential
     ! F+S(E) operator
     ! F+S = F+S_p+ + F+S_s + F+S_p- + F+S_pz
     subroutine f_ps_element_op(psi_in, psi, tot_energy, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -688,8 +696,8 @@ module fpotential
     ! (b*E)^alp*exp(-b*E) x (vps*Q- + wps*t^2*Q-)
     ! b = b_lhs, alp = alp_lhs
     subroutine f_VPim_s_rhs_op(psi_in, psi, tot_energy, alp_lhs, b_lhs, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, alp_lhs, b_lhs
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:), pp3(:,:,:,:)
@@ -723,8 +731,8 @@ module fpotential
     ! F+-(E) operator
     ! F+- = F+-_p+ + F+-_s + F+-_p- + F+-_pz
     subroutine f_pm_element_op(psi_in, psi, tot_energy, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:), pp3(:,:,:,:)
@@ -810,8 +818,8 @@ module fpotential
     ! FS+(E) operator
     ! FS+ = FS+_p+ + FS+_s + FS+_p- + FS+_pz
     subroutine f_sp_element_op(psi_in, psi, tot_energy, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -889,8 +897,8 @@ module fpotential
     ! (b*E)^alp*exp(-b*E) x (wpp1*Q-^2 + wpp2**Q-^2)
     ! b = b_lhs, alp = alp_lhs
     subroutine f_VPim_p_rhs_op(psi_in, psi, tot_energy, alp_lhs, b_lhs, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, alp_lhs, b_lhs
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:), pp3(:,:,:,:)
@@ -924,8 +932,8 @@ module fpotential
     ! FS-(E) operator
     ! FS- = FS-_p+ + FS-_s + FS-_p- + FS-_pz
     subroutine f_sm_element_op(psi_in, psi, tot_energy, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -1002,8 +1010,8 @@ module fpotential
     ! F-+(E) operator
     ! F-+ = F-+_p+ + F-+_s + F-+_p- + F-+_pz
     subroutine f_mp_element_op(psi_in, psi, tot_energy, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:), pp3(:,:,:,:)
@@ -1089,8 +1097,8 @@ module fpotential
     ! F-S(E) operator
     ! F-S = F-S_p+ + F-S_s + F-S_p- + F-S_pz
     subroutine f_ms_element_op(psi_in, psi, tot_energy, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:), pp3(:,:,:,:)
@@ -1176,8 +1184,8 @@ module fpotential
     ! F--(E) operator
     ! F-- = F--_p+ + F--_s + F--_p- + F--_pz
     subroutine f_mm_element_op(psi_in, psi, tot_energy, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)

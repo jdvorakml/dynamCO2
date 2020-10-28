@@ -2,7 +2,6 @@ module test_symmetries
 
     use envir
     use general
-    use basis
     use lho_operators
     use vde
     use h0_and_hd
@@ -13,22 +12,18 @@ module test_symmetries
     complex(rp), allocatable, private :: psi_in(:,:,:,:,:), &
         & psi(:,:,:,:,:), psi_out(:,:,:,:,:), vib_in(:,:,:,:), &
         & vib_out(:,:,:,:), vib(:,:,:,:) 
+    integer, parameter, private :: ns = 30, nt = 20, nb = 60
 
     contains
 
     subroutine setup()
-        integer :: ns, nt, nb
 
-        ns = 30
-        nt = 20
-        nb = 60
-        call init_basis_size(ns,nt,nb)
-        call precalc_sqrt_for_lho_ops(80)
+        call precalc_sqrt_for_lho_ops(max(ns,nt,nb) + 10)
 
-        allocate(psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
-        allocate(psi_in(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
+        allocate(psi(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
+        allocate(psi_in(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
         allocate(psi_out, mold=psi)
-        allocate(vib_in(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max))
+        allocate(vib_in(0:ns-1,0:nt-1,0:nb-1,-2:2))
         allocate(vib_out, mold=vib_in)
         allocate(vib, mold=vib_in)
         psi = (0.0_rp, 0.0_rp)
@@ -62,7 +57,7 @@ module test_symmetries
 
         call init_vde_params(vde_params)
 
-        call init_ham_calc()
+        call init_ham_calc(ns, nt, nb)
 
         ! entry amplitude
         call vde_in(energy_in, 'Sigma', 's', vib_in, psi_in, vde_params)

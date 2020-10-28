@@ -2,7 +2,6 @@ module test_fpotential_opt
 
     use envir
     use general
-    use basis
     use model
     use lho_operators
     use fpotential
@@ -14,20 +13,17 @@ module test_fpotential_opt
         & psi1(:,:,:,:), psi2(:,:,:,:), psi3(:,:,:,:), psi_in2(:,:,:,:)
     complex(rp), allocatable, private :: full_psi_in(:,:,:,:,:), &
         & full_psi(:,:,:,:,:), full_psi_in2(:,:,:,:,:)
+    integer, parameter, private :: ns = 30, nt = 20, nb = 60
 
     contains
 
     subroutine setup()
-        integer :: ns, nt, nb, is, it, ib, lb, pp, d
+        integer :: is, it, ib, lb, pp, d
 
-        ns = 30
-        nt = 20
-        nb = 60
-        call init_basis_size(ns,nt,nb)
-        call precalc_sqrt_for_lho_ops(80)
+        call precalc_sqrt_for_lho_ops(max(ns,nt,nb)+10)
 
-        allocate(psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max))
-        allocate(psi_in(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max))
+        allocate(psi(0:ns-1,0:nt-1,0:nb-1,-2:2))
+        allocate(psi_in(0:ns-1,0:nt-1,0:nb-1,-2:2))
         allocate(psi1, mold=psi)
         allocate(psi2, mold=psi)
         allocate(psi3, mold=psi)
@@ -40,9 +36,9 @@ module test_fpotential_opt
         psi_in2 = (0.0_rp, 0.0_rp)
 
         lb = 0
-        do ib = 0, nb_size - 1, 2
-            do it = 0, nt_size - 1
-                do is = 0, ns_size - 1
+        do ib = 0, nb - 1, 2
+            do it = 0, nt - 1
+                do is = 0, ns - 1
                     pp = is+it+ib+lb
                     psi_in(is,it,ib,lb) = (-1)*pp &
                         & * (0.175_rp, -0.23_rp) * exp(-3.5_rp * pp)
@@ -51,9 +47,9 @@ module test_fpotential_opt
         end do
 
         lb = 0
-        do ib = 0, nb_size - 1, 2
-            do it = 0, nt_size - 1
-                do is = 0, ns_size - 1
+        do ib = 0, nb - 1, 2
+            do it = 0, nt - 1
+                do is = 0, ns - 1
                     pp = is+it+ib+lb
                     psi_in2(is,it,ib,lb) = (-1)*pp &
                         & * (0.175_rp, 0.0_rp) * exp(-3.5_rp * pp)
@@ -61,18 +57,18 @@ module test_fpotential_opt
             end do
         end do
 
-        allocate(full_psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
-        allocate(full_psi_in(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
-        allocate(full_psi_in2(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
+        allocate(full_psi(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
+        allocate(full_psi_in(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
+        allocate(full_psi_in2(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
         full_psi = (0.0_rp, 0.0_rp)
         full_psi_in = (0.0_rp, 0.0_rp)
         full_psi_in2 = (0.0_rp, 0.0_rp)
 
         lb = 0
         do d = 1, 3
-            do ib = 0, nb_size - 1, 2
-                do it = 0, nt_size - 1
-                    do is = 0, ns_size - 1
+            do ib = 0, nb - 1, 2
+                do it = 0, nt - 1
+                    do is = 0, ns - 1
                         pp = is+it+ib+lb+d
                         full_psi_in(is,it,ib,lb,d) = (-1)*pp &
                             & * (0.675_rp, 0.73_rp) * exp(-2.5_rp * pp)
@@ -83,9 +79,9 @@ module test_fpotential_opt
 
         lb = 0
         do d = 1, 3
-            do ib = 0, nb_size - 1, 2
-                do it = 0, nt_size - 1
-                    do is = 0, ns_size - 1
+            do ib = 0, nb - 1, 2
+                do it = 0, nt - 1
+                    do is = 0, ns - 1
                         pp = is+it+ib+lb+d
                         full_psi_in2(is,it,ib,lb,d) = (-1)*pp &
                             & * (0.728_rp, 0.0_rp) * exp(-2.5_rp * pp)
@@ -114,7 +110,7 @@ module test_fpotential_opt
         tot_energy = 0.087_rp
 
         call init_vde_params(params)
-        call precalc_all_f_energy_terms(tot_energy, params)
+        call precalc_all_f_energy_terms(tot_energy, ns, nt, nb, params)
 
         ! vpp0 & vpp0 
         alp1 = params%vpp0%alp
@@ -822,7 +818,7 @@ module test_fpotential_opt
         tot_energy = 0.087_rp
 
         call init_vde_params(params)
-        call precalc_all_f_energy_terms(tot_energy, params)
+        call precalc_all_f_energy_terms(tot_energy, ns, nt, nb, params)
 
         ! F++|psi_in>
         time = tick()
@@ -907,7 +903,7 @@ module test_fpotential_opt
         tot_energy = 0.162_rp
 
         call init_vde_params(params)
-        call precalc_all_f_energy_terms(tot_energy, params)
+        call precalc_all_f_energy_terms(tot_energy, ns, nt, nb, params)
 
         ! F+S|psi_in>
         time = tick()
@@ -990,7 +986,7 @@ module test_fpotential_opt
         tot_energy = 0.203_rp
 
         call init_vde_params(params)
-        call precalc_all_f_energy_terms(tot_energy, params)
+        call precalc_all_f_energy_terms(tot_energy, ns, nt, nb, params)
 
         ! F+-|psi_in>
         time = tick()
@@ -1050,7 +1046,7 @@ module test_fpotential_opt
         call init_vde_params(params)
 
         time = tick()
-        call precalc_all_f_energy_terms(tot_energy, params)
+        call precalc_all_f_energy_terms(tot_energy, ns, nt, nb, params)
         print *, 'energy time = ', tock(time)
 
         time = tick()
@@ -1097,7 +1093,7 @@ module test_fpotential_opt
         tot_energy = 0.087_rp
 
         call init_vde_params(params)
-        call precalc_all_f_energy_terms(tot_energy, params)
+        call precalc_all_f_energy_terms(tot_energy, ns, nt, nb, params)
 
 
         psi_in = 0.0_rp

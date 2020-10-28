@@ -9,42 +9,42 @@ module basis
     use lho
     implicit none
 
-    ! -------------------------------------------------------------------------
-    ! Basis size
-    ! -------------------------------------------------------------------------
-    ! nd_size - number of discrete states
-    ! ns_size - number of symmetric stretch vibrational states
-    ! nt_size - number of asymmetric stretch vibrational states
-    ! nb_size - number of bending vibrational states with angular momentum
-    !  l in interval -lb_max, -lb_max + 2, ..., lb_max
-    integer, save, protected :: nd_size = 3
-    integer, save, protected :: ns_size = 10
-    integer, save, protected :: nt_size = 4
-    integer, save, protected :: nb_size = 5
-    integer, save, protected :: lb_max = 2
-    ! #########################################################################
+ !   ! -------------------------------------------------------------------------
+ !   ! Basis size
+ !   ! -------------------------------------------------------------------------
+ !   ! nd_size - number of discrete states
+ !   ! ns_size - number of symmetric stretch vibrational states
+ !   ! nt_size - number of asymmetric stretch vibrational states
+ !   ! nb_size - number of bending vibrational states with angular momentum
+ !   !  l in interval -lb_max, -lb_max + 2, ..., lb_max
+ !   integer, save, protected :: nd_size = 3
+ !   integer, save, protected :: ns_size = 10
+ !   integer, save, protected :: nt_size = 4
+ !   integer, save, protected :: nb_size = 5
+ !   integer, save, protected :: lb_max = 2
+ !   ! #########################################################################
 
     contains
 
-    ! set basis size
-    subroutine init_basis_size(ns, nt, nb)
-        integer, intent(in) :: ns, nt, nb
+ !   ! set basis size
+ !   subroutine init_basis_size(ns, nt, nb)
+ !       integer, intent(in) :: ns, nt, nb
 
-        ns_size = ns
-        nt_size = nt
-        nb_size = nb
+ !       ns_size = ns
+ !       nt_size = nt
+ !       nb_size = nb
 
-        print '(A)', repeat('-', 80)
-        print '(A)', 'Setting basis size'
-        print '(A)', repeat('-', 80)
-        print '(A, I0)', 'nd_size = ', nd_size
-        print '(A, I0)', 'ns_size = ', ns_size
-        print '(A, I0)', 'nt_size = ', nt_size
-        print '(A, I0)', 'nb_size = ', nb_size
-        print '(A, I0)', 'lb_max = ', lb_max
-        print '(A)', repeat('#', 80)
+ !       print '(A)', repeat('-', 80)
+ !       print '(A)', 'Setting basis size'
+ !       print '(A)', repeat('-', 80)
+ !       print '(A, I0)', 'nd_size = ', nd_size
+ !       print '(A, I0)', 'ns_size = ', ns_size
+ !       print '(A, I0)', 'nt_size = ', nt_size
+ !       print '(A, I0)', 'nb_size = ', nb_size
+ !       print '(A, I0)', 'lb_max = ', lb_max
+ !       print '(A)', repeat('#', 80)
 
-    end subroutine init_basis_size
+ !   end subroutine init_basis_size
 
 
     ! vibrational basis wave function in x represantation
@@ -94,12 +94,16 @@ module basis
     !  * psi_ns(xs) * psi_nt(xt) * psi_nblb(r,phi)
     complex(rp) function vib_fn_expansion_x_repr(coefs, xs, xt, r, phi, &
             & s0, t0, r0)
-        complex(rp), intent(in) :: coefs(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: coefs(0:,0:,0:,-2:)
         real(rp), intent(in) :: xs, xt, r, phi
         real(rp), optional, intent(in) :: s0, t0, r0
         complex(rp) :: f, c
         real(rp) :: s00, t00, r00
-        integer :: is, it, ib, lb, j
+        integer :: ns, nb, nt, is, it, ib, lb, j
+
+        ns = size(coefs, 1)
+        nt = size(coefs, 2)
+        nb = size(coefs, 3)
 
         if (present(s0)) then
             s00 = s0
@@ -120,11 +124,11 @@ module basis
         end if
        
         f = (0.0_rp, 0.0_rp)
-        do ib = 0, nb_size - 1
+        do ib = 0, nb - 1
             j = lval(ib)
             do lb = -j, j, 2
-                do it = 0, nt_size - 1
-                    do is = 0, ns_size - 1
+                do it = 0, nt - 1
+                    do is = 0, ns - 1
                         !print *, is, it, ib, lb!, coefs(is, it, ib, lb)
                         c = coefs(is, it, ib, lb)
                         f = f + c * vib_basis_fn_x_repr(is, it, ib, lb, xs, &

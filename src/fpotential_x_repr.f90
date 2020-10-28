@@ -29,19 +29,23 @@ module fpotential_x_repr
     ! return \sum_n chi_n(x) * f(E-En) * integral(n)
     complex(rp) function f_aux_x_repr_sum(integral, tot_energy, s, t, rho, &
             & phi, alp1, alp2, b1, b2)
-        complex(rp), intent(in) :: integral(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: integral(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, s, t, rho, phi, alp1, alp2, &
             & b1, b2
         complex(rp) :: g, chi, f
         real(rp) :: ele
-        integer :: ib, j, lb, it, is
+        integer :: ns, nt, nb, ib, j, lb, it, is
+
+        ns = size(integral, 1)
+        nt = size(integral, 2)
+        nb = size(integral, 3)
 
         g = (0.0_rp, 0.0_rp)
-        do ib = 0, nb_size - 1
+        do ib = 0, nb - 1
             j = lval(ib)
             do lb = -j, j, 2
-                do it = 0, nt_size - 1
-                    do is = 0, ns_size - 1
+                do it = 0, nt - 1
+                    do is = 0, ns - 1
                         chi = vib_basis_fn_x_repr(is, it, ib, lb, s, t, &
                             & rho, phi)
                         ele = tot_energy - neutral_energy(is, it, ib)
@@ -61,7 +65,7 @@ module fpotential_x_repr
     ! Full F(E) operator - x-representation
     ! -------------------------------------------------------------------------
     subroutine full_f_op_x_repr(psi_in, tot_energy, s, t, rho, phi, f, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
         real(rp), intent(in) :: tot_energy, s, t, rho, phi
         complex(rp), intent(out) :: f(3)
         type(TVdeParams), intent(in) :: params
@@ -113,7 +117,7 @@ module fpotential_x_repr
     ! (b*E)^alp*exp(-b*E) x (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2)
     complex(rp) function f_VPip_p_rhs_op_x_repr(psi_in, tot_energy, &
             & alp_lhs, b_lhs, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, alp_lhs, b_lhs, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -167,7 +171,7 @@ module fpotential_x_repr
     ! (b*E)^alp*exp(-b*E) x (vps*Q+ + wps*t^2*Q+)
     complex(rp) function f_VPip_s_rhs_op_x_repr(psi_in, tot_energy, &
             & alp_lhs, b_lhs, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, alp_lhs, b_lhs, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -208,7 +212,7 @@ module fpotential_x_repr
     ! (b*E)^alp*exp(-b*E) x (wpp1*Q+^2 + wpp2*Q+^2)
     complex(rp) function f_VPip_m_rhs_op_x_repr(psi_in, tot_energy, &
             & alp_lhs, b_lhs, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, alp_lhs, b_lhs, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -250,7 +254,7 @@ module fpotential_x_repr
     ! F++ = F++_p+ + F++_s + F++_p- + F++_pz
     complex(rp) function f_pp_element_op_x_repr(psi_in, tot_energy, &
             & s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -340,7 +344,7 @@ module fpotential_x_repr
     ! (b*E)^alp*exp(-b*E) x (vss0 + vss2b*rho^2 + vss2u*t^2)
     complex(rp) function f_VSigma_s_rhs_op_x_repr(psi_in, tot_energy, &
             & alp_lhs, b_lhs, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, alp_lhs, b_lhs, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -387,7 +391,7 @@ module fpotential_x_repr
     ! FSS = FSS_p+ + FSS_s + FSS_p- + FSS_pz
     complex(rp) function f_ss_element_op_x_repr(psi_in, tot_energy, &
             & s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -461,7 +465,7 @@ module fpotential_x_repr
     ! (vpp0 + vpp2b1*rho^2 a vpp2b2*rho^2 + vpp2u*t^2) x (b*E)^alp*exp(-b*E)
     complex(rp) function f_VPip_p_lhs_op_x_repr(psi_in, tot_energy, &
             & alp_rhs, b_rhs, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, alp_rhs, b_rhs, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: suma, hlp
@@ -505,7 +509,7 @@ module fpotential_x_repr
     ! (wpp1*Q-^2 + wpp2*Q-^2) x (b*E)^alp*exp(-b*E)
     complex(rp) function f_VPip_m_lhs_op_x_repr(psi_in, tot_energy, &
             & alp_rhs, b_rhs, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, alp_rhs, b_rhs, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: suma, hlp
@@ -535,7 +539,7 @@ module fpotential_x_repr
     ! F+S = F+S_p+ + F+S_s + F+S_p- + F+S_pz
     complex(rp) function f_ps_element_op_x_repr(psi_in, tot_energy, &
             & s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -606,7 +610,7 @@ module fpotential_x_repr
     ! (b*E)^alp*exp(-b*E) x (vps*Q- + wps*t^2*Q-)
     complex(rp) function f_VPim_s_rhs_op_x_repr(psi_in, tot_energy, &
             & alp_lhs, b_lhs, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, alp_lhs, b_lhs, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -646,7 +650,7 @@ module fpotential_x_repr
     ! F+- = F+-_p+ + F+-_s + F+-_p- + F+-_pz
     complex(rp) function f_pm_element_op_x_repr(psi_in, tot_energy, &
             & s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -726,7 +730,7 @@ module fpotential_x_repr
     ! FS+ = FS+_p+ + FS+_s + FS+_p- + FS+_pz
     complex(rp) function f_sp_element_op_x_repr(psi_in, tot_energy, &
             & s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -800,7 +804,7 @@ module fpotential_x_repr
     ! (b*E)^alp*exp(-b*E) x (wpp1*Q-^2 + wpp2*Q-^2)
     complex(rp) function f_VPim_p_rhs_op_x_repr(psi_in, tot_energy, &
             & alp_lhs, b_lhs, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, alp_lhs, b_lhs, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -839,7 +843,7 @@ module fpotential_x_repr
     ! FS- = FS-_p+ + FS-_s + FS-_p- + FS-_pz
     complex(rp) function f_sm_element_op_x_repr(psi_in, tot_energy, &
             & s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -911,7 +915,7 @@ module fpotential_x_repr
     ! F-+ = F-+_p+ + F-+_s + F-+_p- + F-+_pz
     complex(rp) function f_mp_element_op_x_repr(psi_in, tot_energy, &
             & s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -992,7 +996,7 @@ module fpotential_x_repr
     ! F-S = F-S_p+ + F-S_s + F-S_p- + F-S_pz
     complex(rp) function f_ms_element_op_x_repr(psi_in, tot_energy, &
             & s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
@@ -1073,7 +1077,7 @@ module fpotential_x_repr
     ! F-- = F--_p+ + F--_s + F--_p- + F--_pz
     complex(rp) function f_mm_element_op_x_repr(psi_in, tot_energy, &
             & s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)

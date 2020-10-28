@@ -8,7 +8,6 @@ module vde
     ! four electronic continua p+, s, p-, pz
 
     use envir
-    use basis
     use model
     use psi_operators
 
@@ -26,8 +25,8 @@ module vde
     subroutine vde_in(energy, d_state, e_state, vib_in, psi, params)
         real(rp), intent(in) :: energy
         character(*), intent(in) :: d_state, e_state
-        complex(rp), intent(in) :: vib_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: vib_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
         type(TVdeParams), intent(in) :: params
 
         select case (d_state)
@@ -83,8 +82,8 @@ module vde
     ! Vde Pi+ p+
     subroutine vde_in_pp(energy, vib_in, psi, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: vib_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: vib_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -115,8 +114,8 @@ module vde
     ! Vde Pi+ s
     subroutine vde_in_ps(energy, vib_in, psi, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: vib_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: vib_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -141,8 +140,8 @@ module vde
     ! Vde Pi+ p-
     subroutine vde_in_pm(energy, vib_in, psi, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: vib_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: vib_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -166,8 +165,8 @@ module vde
     ! Vde Pi+ pz
     subroutine vde_in_pz(energy, vib_in, psi, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: vib_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: vib_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -190,8 +189,8 @@ module vde
     ! Vde Sigma p+ 
     subroutine vde_in_sp(energy, vib_in, psi, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: vib_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: vib_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -212,8 +211,8 @@ module vde
     ! Vde Sigma s 
     subroutine vde_in_ss(energy, vib_in, psi, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: vib_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: vib_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -241,8 +240,8 @@ module vde
     ! Vde Sigma p- 
     subroutine vde_in_sm(energy, vib_in, psi, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: vib_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: vib_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -263,8 +262,8 @@ module vde
     ! Vde Sigma pz 
     subroutine vde_in_sz(energy, vib_in, psi, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: vib_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: vib_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -285,8 +284,8 @@ module vde
     ! Vde Pi- p+
     subroutine vde_in_mp(energy, vib_in, psi, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: vib_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: vib_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -310,8 +309,8 @@ module vde
     ! Vde Pi- s
     subroutine vde_in_ms(energy, vib_in, psi, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: vib_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: vib_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -336,8 +335,8 @@ module vde
     ! Vde Pi- p-
     subroutine vde_in_mm(energy, vib_in, psi, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: vib_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: vib_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -368,8 +367,8 @@ module vde
     ! Vde Pi- pz
     subroutine vde_in_mz(energy, vib_in, psi, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: vib_in(0:,0:,0:,-lb_max:)
-        complex(rp), intent(out) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: vib_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -399,8 +398,8 @@ module vde
     subroutine vde_out(energy, d_state, e_state, psi_in, vib_out, params)
         real(rp), intent(in) :: energy
         character(*), intent(in) :: d_state, e_state
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(out) :: vib_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: vib_out(0:,0:,0:,-2:)
         type(TVdeParams), intent(in) :: params
 
         select case (d_state)
@@ -455,8 +454,8 @@ module vde
     ! Vde Pi+ p+^*
     subroutine vde_out_pp(energy, psi_in, vib_out, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(out) :: vib_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: vib_out(0:,0:,0:,-2:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -488,8 +487,8 @@ module vde
     ! Vde Pi+ s^*
     subroutine vde_out_ps(energy, psi_in, vib_out, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(out) :: vib_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: vib_out(0:,0:,0:,-2:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -515,8 +514,8 @@ module vde
     ! Vde Pi+ p-^*
     subroutine vde_out_pm(energy, psi_in, vib_out, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(out) :: vib_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: vib_out(0:,0:,0:,-2:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -540,8 +539,8 @@ module vde
     ! Vde Pi+ pz^*
     subroutine vde_out_pz(energy, psi_in, vib_out, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(out) :: vib_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: vib_out(0:,0:,0:,-2:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -563,8 +562,8 @@ module vde
     ! Vde Sigma p+^*
     subroutine vde_out_sp(energy, psi_in, vib_out, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(out) :: vib_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: vib_out(0:,0:,0:,-2:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -585,8 +584,8 @@ module vde
     ! Vde Sigma s^*
     subroutine vde_out_ss(energy, psi_in, vib_out, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(out) :: vib_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: vib_out(0:,0:,0:,-2:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -614,8 +613,8 @@ module vde
     ! Vde Sigma p-^*
     subroutine vde_out_sm(energy, psi_in, vib_out, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(out) :: vib_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: vib_out(0:,0:,0:,-2:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -636,8 +635,8 @@ module vde
     ! Vde Sigma pz^*
     subroutine vde_out_sz(energy, psi_in, vib_out, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(out) :: vib_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: vib_out(0:,0:,0:,-2:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -659,8 +658,8 @@ module vde
     ! Vde Pi- p+^*
     subroutine vde_out_mp(energy, psi_in, vib_out, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(out) :: vib_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: vib_out(0:,0:,0:,-2:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -684,8 +683,8 @@ module vde
     ! Vde Pi- s^*
     subroutine vde_out_ms(energy, psi_in, vib_out, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(out) :: vib_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: vib_out(0:,0:,0:,-2:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -711,8 +710,8 @@ module vde
     ! Vde Pi- p-^*
     subroutine vde_out_mm(energy, psi_in, vib_out, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(out) :: vib_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: vib_out(0:,0:,0:,-2:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d
@@ -744,8 +743,8 @@ module vde
     ! Vde Pi- pz^*
     subroutine vde_out_mz(energy, psi_in, vib_out, params)
         real(rp), intent(in) :: energy
-        complex(rp), intent(in) :: psi_in(0:,0:,0:,-lb_max:,:)
-        complex(rp), intent(out) :: vib_out(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: vib_out(0:,0:,0:,-2:)
         type(TVdeParams), intent(in) :: params
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
         integer :: d

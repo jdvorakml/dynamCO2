@@ -19,14 +19,13 @@ module test_psi_operators
         ns = 30
         nt = 20
         nb = 60
-        call init_basis_size(ns,nt,nb)
         call precalc_sqrt_for_lho_ops(80)
 
-        allocate(psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
-        allocate(psi2(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
-        allocate(psi3(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
-        allocate(psi_p(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
-        allocate(psi_m(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
+        allocate(psi(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
+        allocate(psi2(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
+        allocate(psi3(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
+        allocate(psi_p(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
+        allocate(psi_m(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
         psi = (0.0_rp, 0.0_rp)
         psi2 = (0.0_rp, 0.0_rp)
         psi3 = (0.0_rp, 0.0_rp)
@@ -34,11 +33,11 @@ module test_psi_operators
         psi_m = (0.0_rp, 0.0_rp)
 
         do d = 1, 3
-            do ib = 0, nb_size - 1
+            do ib = 0, nb - 1
                 j = lval(ib)
                 do lb = -j, j, 2
-                    do it = 0, nt_size - 1
-                        do is = 0, ns_size - 1
+                    do it = 0, nt - 1
+                        do is = 0, ns - 1
                             pp = is+it+ib+lb+d
                             psi(is,it,ib,lb,d) = (-1)*pp &
                                 & * (0.175_rp, -0.23_rp) * exp(-3.5_rp * pp)
@@ -50,11 +49,11 @@ module test_psi_operators
 
         ! psi_p for Qp, Qp2
         do d = 1, 3
-            do ib = 0, nb_size - 1
+            do ib = 0, nb - 1
                 j = lval(ib)
                 do lb = -j, 0, 2
-                    do it = 0, nt_size - 1
-                        do is = 0, ns_size - 1
+                    do it = 0, nt - 1
+                        do is = 0, ns - 1
                             pp = is+it+ib+lb+d
                             psi_p(is,it,ib,lb,d) = (-1)*pp &
                                 & * (-0.218_rp, 0.097_rp) * exp(-1.1_rp * pp)
@@ -66,11 +65,11 @@ module test_psi_operators
 
         ! psi_p for Qm, Qm2
         do d = 1, 3
-            do ib = 0, nb_size - 1
+            do ib = 0, nb - 1
                 j = lval(ib)
                 do lb = 0, j, 2
-                    do it = 0, nt_size - 1
-                        do is = 0, ns_size - 1
+                    do it = 0, nt - 1
+                        do is = 0, ns - 1
                             pp = is+it+ib+lb+d
                             psi_m(is,it,ib,lb,d) = (-1)*pp &
                                 & * (-0.437_rp, -0.606_rp) * exp(-1.3_rp * pp)

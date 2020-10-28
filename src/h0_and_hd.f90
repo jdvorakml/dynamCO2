@@ -6,7 +6,6 @@ module h0_and_hd
 
     use envir
     use general
-    use basis
     use model
     use psi_operators
 
@@ -35,16 +34,17 @@ module h0_and_hd
     ! Neutral Hamiltonian H0
     ! -------------------------------------------------------------------------
     ! precalculate array of energies E - E0(ns,nt,nb) for given total energy E
-    subroutine precalc_h0_energies(tot_energy)
+    subroutine precalc_h0_energies(tot_energy, ns, nt, nb)
         real(rp), intent(in) :: tot_energy
+        integer, intent(in) :: ns, nt, nb
         integer :: is, it, ib
 
         if (allocated(aux_h0_energies)) deallocate(aux_h0_energies)
-        allocate(aux_h0_energies(0:ns_size-1, 0:nt_size-1, 0:nb_size-1))
+        allocate(aux_h0_energies(0:ns-1, 0:nt-1, 0:nb-1))
 
-        do ib = 0, nb_size - 1
-            do it = 0, nt_size - 1
-                do is = 0, ns_size - 1
+        do ib = 0, nb - 1
+            do it = 0, nt - 1
+                do is = 0, ns - 1
                     aux_h0_energies(is,it,ib) = tot_energy &
                         & - neutral_energy(is, it, ib)
                 end do
