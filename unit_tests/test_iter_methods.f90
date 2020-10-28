@@ -284,124 +284,124 @@ module test_iter_methods
     end subroutine bicg_solve_simple_matrix
 
 
-    subroutine test_iter_method_simple_matrix(test)
-        class(unit_test_type), intent(inout) :: test
-        complex(rp), allocatable :: x(:), b(:), c(:), x_true(:), r(:)
-        real(rp) :: tol, hlp
-        integer :: n
-        !integer :: i
-
-        tol = 1e-8_rp
-        n = 100
-        call get_matrix_a(n)
-
-        allocate(x_true(n), x(n), b(n), c(n), r(n))
-
-        x_true = (1.0_rp, 1.0_rp)
-        b = matmul(matrix_a, x_true)
-        x = (0.0_rp, 0.0_rp)
-
-        !do i = 1, n
-        !    print '(*(F7.3))', real(matrix_a(i,:))
-        !end do
-        !print *
-        !do i = 1, n
-        !    print '(*(F7.3))', aimag(matrix_a(i,:))
-        !end do
-
-        !print *
-        !print *, sum(matrix_a - transpose(matrix_a))
-
-        call cocg_solve_simple_matrix(matrix_a, b, x, niter_max=n, tol=1e-8_rp)
-
-        !print '(*(F7.3))', matmul(matrix_a, x)
-        !print '(*(F7.3))', b
-
-        print *, 'test matrix A - cocg'
-        hlp =  real(sum(conjg(x - x_true) * (x - x_true)) / n)
-        print *, hlp
-        call test%assert(hlp, 0.0_rp, tol=tol)
-
-        !do i = 1, n
-        !    print *, i, x(i)
-        !end do
-
-        x = (0.0_rp, 0.0_rp)
-        call bicg_solve_simple_matrix(matrix_a, b, x, niter_max=n, tol=1e-8_rp)
-
-        print *, 'test matrix A - bicg'
-        hlp =  real(sum(conjg(x - x_true) * (x - x_true)) / n)
-        print *, hlp
-        call test%assert(hlp, 0.0_rp, tol=tol)
-
-        !do i = 1, n
-        !    print *, i, x(i)
-        !end do
-
-
-
-        call get_matrix_b(n)
-        !mat = transpose(conjg(matrix_b))
-        !print *
-        !print *, sum(matrix_b - transpose(conjg(matrix_b)))
-        
-        !do i = 1, n
-        !    print *, i, matrix_b(i,i), conjg(matrix_b(i,i))
-        !end do
-
-        !do i = 1, n
-        !    print '(*(F7.3))', real(matrix_b(i,:))
-        !end do
-        !print *
-        !do i = 1, n
-        !    print '(*(F7.3))', real(mat(i,:))
-        !end do
-        !print *
-        !print *
-        !print *
-        !do i = 1, n
-        !    print '(*(F7.3))', aimag(matrix_b(i,:))
-        !end do
-        !print *
-        !do i = 1, n
-        !    print '(*(F7.3))', aimag(mat(i,:))
-        !end do
-
-        print *
-        print *
-        
-        x_true = (1.0_rp, 1.0_rp)
-        b = matmul(matrix_b, x_true)
-        x = (0.0_rp, 0.0_rp)
-
-        !call cocg_solve_simple_matrix(matrix_b, b, x, tol=1e-6_rp)
-
-        !print *, 'test matrix B - cocg'
-        !hlp =  real(sum(conjg(x - x_true) * (x - x_true)) / n)
-        !print *, hlp
-        !call test%assert(hlp, 0.0_rp, tol=tol)
-
-        r = b - matmul(matrix_b, x)
-        !print *, real(sqrt(sum(conjg(r) * r))) / real(sqrt(sum(conjg(b) * b)))
-        !do i = 1, n
-        !    print *, i, x(i)
-        !end do
-
-        x = (0.0_rp, 0.0_rp)
-        call bicg_solve_simple_matrix(matrix_b, b, x, tol=1e-6_rp)
-
-        print *, 'test matrix B - bicg'
-        hlp =  real(sum(conjg(x - x_true) * (x - x_true)) / n)
-        print *, hlp
-        call test%assert(hlp, 0.0_rp, tol=tol)
-
-        r = b - matmul(matrix_b, x)
-        !print *, real(sqrt(sum(conjg(r) * r))) / real(sqrt(sum(conjg(b) * b)))
-        !do i = 1, n
-        !    print *, i, x(i)
-        !end do
-
-    end subroutine test_iter_method_simple_matrix
+!    subroutine test_iter_method_simple_matrix(test)
+!        class(unit_test_type), intent(inout) :: test
+!        complex(rp), allocatable :: x(:), b(:), c(:), x_true(:), r(:)
+!        real(rp) :: tol, hlp
+!        integer :: n
+!        !integer :: i
+!
+!        tol = 1e-8_rp
+!        n = 100
+!        call get_matrix_a(n)
+!
+!        allocate(x_true(n), x(n), b(n), c(n), r(n))
+!
+!        x_true = (1.0_rp, 1.0_rp)
+!        b = matmul(matrix_a, x_true)
+!        x = (0.0_rp, 0.0_rp)
+!
+!        !do i = 1, n
+!        !    print '(*(F7.3))', real(matrix_a(i,:))
+!        !end do
+!        !print *
+!        !do i = 1, n
+!        !    print '(*(F7.3))', aimag(matrix_a(i,:))
+!        !end do
+!
+!        !print *
+!        !print *, sum(matrix_a - transpose(matrix_a))
+!
+!        call cocg_solve_simple_matrix(matrix_a, b, x, niter_max=n, tol=1e-8_rp)
+!
+!        !print '(*(F7.3))', matmul(matrix_a, x)
+!        !print '(*(F7.3))', b
+!
+!        print *, 'test matrix A - cocg'
+!        hlp =  real(sum(conjg(x - x_true) * (x - x_true)) / n)
+!        print *, hlp
+!        call test%assert(hlp, 0.0_rp, tol=tol)
+!
+!        !do i = 1, n
+!        !    print *, i, x(i)
+!        !end do
+!
+!        x = (0.0_rp, 0.0_rp)
+!        call bicg_solve_simple_matrix(matrix_a, b, x, niter_max=n, tol=1e-8_rp)
+!
+!        print *, 'test matrix A - bicg'
+!        hlp =  real(sum(conjg(x - x_true) * (x - x_true)) / n)
+!        print *, hlp
+!        call test%assert(hlp, 0.0_rp, tol=tol)
+!
+!        !do i = 1, n
+!        !    print *, i, x(i)
+!        !end do
+!
+!
+!
+!        call get_matrix_b(n)
+!        !mat = transpose(conjg(matrix_b))
+!        !print *
+!        !print *, sum(matrix_b - transpose(conjg(matrix_b)))
+!        
+!        !do i = 1, n
+!        !    print *, i, matrix_b(i,i), conjg(matrix_b(i,i))
+!        !end do
+!
+!        !do i = 1, n
+!        !    print '(*(F7.3))', real(matrix_b(i,:))
+!        !end do
+!        !print *
+!        !do i = 1, n
+!        !    print '(*(F7.3))', real(mat(i,:))
+!        !end do
+!        !print *
+!        !print *
+!        !print *
+!        !do i = 1, n
+!        !    print '(*(F7.3))', aimag(matrix_b(i,:))
+!        !end do
+!        !print *
+!        !do i = 1, n
+!        !    print '(*(F7.3))', aimag(mat(i,:))
+!        !end do
+!
+!        print *
+!        print *
+!        
+!        x_true = (1.0_rp, 1.0_rp)
+!        b = matmul(matrix_b, x_true)
+!        x = (0.0_rp, 0.0_rp)
+!
+!        !call cocg_solve_simple_matrix(matrix_b, b, x, tol=1e-6_rp)
+!
+!        !print *, 'test matrix B - cocg'
+!        !hlp =  real(sum(conjg(x - x_true) * (x - x_true)) / n)
+!        !print *, hlp
+!        !call test%assert(hlp, 0.0_rp, tol=tol)
+!
+!        r = b - matmul(matrix_b, x)
+!        !print *, real(sqrt(sum(conjg(r) * r))) / real(sqrt(sum(conjg(b) * b)))
+!        !do i = 1, n
+!        !    print *, i, x(i)
+!        !end do
+!
+!        x = (0.0_rp, 0.0_rp)
+!        call bicg_solve_simple_matrix(matrix_b, b, x, tol=1e-6_rp)
+!
+!        print *, 'test matrix B - bicg'
+!        hlp =  real(sum(conjg(x - x_true) * (x - x_true)) / n)
+!        print *, hlp
+!        call test%assert(hlp, 0.0_rp, tol=tol)
+!
+!        r = b - matmul(matrix_b, x)
+!        !print *, real(sqrt(sum(conjg(r) * r))) / real(sqrt(sum(conjg(b) * b)))
+!        !do i = 1, n
+!        !    print *, i, x(i)
+!        !end do
+!
+!    end subroutine test_iter_method_simple_matrix
 
    
 !    subroutine test_cocg_solve(test)
@@ -430,33 +430,81 @@ module test_iter_methods
 !    end subroutine test_cocg_solve
 
     
-    subroutine test_bicg_solve(test)
+!    subroutine test_bicg_solve(test)
+!        class(unit_test_type), intent(inout) :: test
+!        type(TVdeParams) :: vde_params
+!        real(rp) :: tot_energy, ele_in
+!
+!        !ele_in = 0.036_rp
+!        ele_in = 4.0_rp / phys_h0
+!        !ele_in = 0.001_rp
+!        tot_energy = ele_in + neutral_energy(0,0,0)
+!
+!        call init_ham_calc(ns, nt, nb)
+!        call init_vde_params(vde_params)
+!
+!        call vde_in(tot_energy, 'Pi+', 's', vib_in, psi_in, vde_params)
+!
+!        psi = (0.0_rp, 0.0_rp)
+!        call bicg_solve(psi_in, psi, tot_energy, niter_max=3, info=.true.)
+!
+!        call full_op(psi, psi2, tot_energy)
+!        print *, psi_norm(psi2 - psi_in)
+!
+!        call clean_ham_calc()
+!
+!    end subroutine test_bicg_solve
+
+
+    subroutine test_bicg_solve2(test)
         class(unit_test_type), intent(inout) :: test
         type(TVdeParams) :: vde_params
         real(rp) :: tot_energy, ele_in
+        character(10) :: d_states(3), e_states(4), d_char, e_char
+        integer :: i, j
+
 
         !ele_in = 0.036_rp
-        ele_in = 4.0_rp / phys_h0
+        ele_in = 1.0_rp / phys_h0
+        !ele_in = 4.0_rp / phys_h0
         !ele_in = 0.001_rp
         tot_energy = ele_in + neutral_energy(0,0,0)
 
         call init_ham_calc(ns, nt, nb)
         call init_vde_params(vde_params)
 
-        call vde_in(tot_energy, 'Pi+', 's', vib_in, psi_in, vde_params)
+        d_states(1) = 'Pi+'
+        d_states(2) = 'Sigma'
+        d_states(3) = 'Pi-'
+        e_states = ['p+', 's ', 'p-', 'pz']
+        do i = 1, 3
+            d_char = trim(d_states(i))
+            do j = 1, 4
+                e_char = trim(e_states(j))
 
-        psi = (0.0_rp, 0.0_rp)
-        call bicg_solve(psi_in, psi, tot_energy, niter_max=3, info=.true.)
+                print '(A)', repeat('=', 79)
+                print '(A,A,A,A)', 'In state: d_state = ', trim(d_char), &
+                    & ', e_state = ', trim(e_char)
+                print '(A)', 'Initial electon energy = 1 eV'
+                print '(A)', repeat('=', 79)
+               
+                call vde_in(tot_energy, d_char, e_char, vib_in, psi_in, &
+                    & vde_params)
 
-        print *, 'OK1'
-        print *, 'sum psi = ', sum(psi)
-        print *, 'sum psi2 = ', sum(psi2)
-        call full_op(psi, psi2, tot_energy)
-        print *, psi_norm(psi2 - psi_in)
+                psi = (0.0_rp, 0.0_rp)
+                call bicg_solve(psi_in, psi, tot_energy, info=.true.)
+
+                call full_op(psi, psi2, tot_energy)
+                print '(A,E20.12)', 'rhs final error = ', &
+                    & psi_norm(psi2 - psi_in)
+
+                print '(A)', repeat('#', 79)
+            end do
+        end do
 
         call clean_ham_calc()
 
-    end subroutine test_bicg_solve
+    end subroutine test_bicg_solve2
 
 
 end module test_iter_methods
