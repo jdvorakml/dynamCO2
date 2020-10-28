@@ -2,8 +2,6 @@ module test_hamiltonian
 
     use envir
     use general
-    use basis
-    use lho_operators
     use h0_and_hd_x_repr
     use fpotential_x_repr
     use hamiltonian
@@ -12,21 +10,18 @@ module test_hamiltonian
 
     complex(rp), allocatable, private :: psi_in(:,:,:,:,:), &
         & psi(:,:,:,:,:), psi2(:,:,:,:,:), psi_in2(:,:,:,:,:)
+    integer, parameter, private :: ns = 30, nt = 20, nb = 60
 
     contains
 
     subroutine setup()
-        integer :: ns, nt, nb, is, it, ib, lb, pp, d
+        integer :: is, it, ib, lb, pp, d
 
-        ns = 30
-        nt = 20
-        nb = 60
-        call init_basis_size(ns,nt,nb)
         call precalc_sqrt_for_lho_ops(80)
 
-        allocate(psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
-        allocate(psi_in(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
-        allocate(psi_in2(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
+        allocate(psi(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
+        allocate(psi_in(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
+        allocate(psi_in2(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
         allocate(psi2, mold=psi)
         psi = (0.0_rp, 0.0_rp)
         psi2 = (0.0_rp, 0.0_rp)
@@ -35,9 +30,9 @@ module test_hamiltonian
 
         lb = 0
         do d = 1, 3
-            do ib = 0, nb_size - 1, 2
-                do it = 0, nt_size - 1
-                    do is = 0, ns_size - 1
+            do ib = 0, nb - 1, 2
+                do it = 0, nt - 1
+                    do is = 0, ns - 1
                         pp = is+it+ib+lb+d
                         psi_in(is,it,ib,lb,d) = (-1)*pp &
                             & * (0.675_rp, 0.73_rp) * exp(-2.5_rp * pp)
@@ -48,9 +43,9 @@ module test_hamiltonian
 
         lb = 0
         do d = 1, 3
-            do ib = 0, nb_size - 1, 2
-                do it = 0, nt_size - 1
-                    do is = 0, ns_size - 1
+            do ib = 0, nb - 1, 2
+                do it = 0, nt - 1
+                    do is = 0, ns - 1
                         pp = is+it+ib+lb+d
                         psi_in2(is,it,ib,lb,d) = (-1)*pp &
                             & * (0.198_rp, 0.0_rp) * exp(-2.5_rp * pp)
@@ -101,7 +96,7 @@ module test_hamiltonian
         g = g - g2
 
         ! oscil repr
-        call init_ham_calc()
+        call init_ham_calc(ns, nt, nb)
         call full_op(psi_in, psi, tot_energy)
 
         do d = 1, 3

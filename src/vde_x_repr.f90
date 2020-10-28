@@ -23,7 +23,7 @@ module vde_x_repr
 
     ! Vde P+ p+
     complex(rp) function vde_in_pp_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         real(rp) :: hlp
@@ -39,7 +39,7 @@ module vde_x_repr
 
     ! Vde P+ s
     complex(rp) function vde_in_ps_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f
@@ -53,7 +53,7 @@ module vde_x_repr
 
     ! Vde P+ p-
     complex(rp) function vde_in_pm_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f
@@ -66,7 +66,7 @@ module vde_x_repr
 
     ! Vde P+ pz
     complex(rp) function vde_in_pz_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f
@@ -79,7 +79,7 @@ module vde_x_repr
 
     ! Vde Sigma p+
     complex(rp) function vde_in_sp_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f
@@ -92,7 +92,7 @@ module vde_x_repr
 
     ! Vde Sigma s
     complex(rp) function vde_in_ss_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f
@@ -107,7 +107,7 @@ module vde_x_repr
 
     ! Vde Sigma p-
     complex(rp) function vde_in_sm_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f
@@ -120,7 +120,7 @@ module vde_x_repr
 
     ! Vde Sigma pz
     complex(rp) function vde_in_sz_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f
@@ -133,7 +133,7 @@ module vde_x_repr
 
     ! Vde Pi- p+
     complex(rp) function vde_in_mp_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f
@@ -146,7 +146,7 @@ module vde_x_repr
 
     ! Vde Pi- s
     complex(rp) function vde_in_ms_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f
@@ -161,7 +161,7 @@ module vde_x_repr
 
     ! Vde Pi- p-
     complex(rp) function vde_in_mm_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f
@@ -176,7 +176,7 @@ module vde_x_repr
 
     ! Vde Pi- pz
     complex(rp) function vde_in_mz_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f
@@ -189,7 +189,7 @@ module vde_x_repr
 
     ! Vde P+ p+^*
     complex(rp) function vde_out_pp_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         real(rp) :: hlp
@@ -207,7 +207,7 @@ module vde_x_repr
 
     ! Vde P+ s^*
     complex(rp) function vde_out_ps_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f
@@ -224,7 +224,7 @@ module vde_x_repr
 
     ! Vde P+ p-^*
     complex(rp) function vde_out_pm_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f
@@ -240,7 +240,7 @@ module vde_x_repr
 
     ! Vde P+ pz^*
     complex(rp) function vde_out_pz_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f
@@ -255,7 +255,7 @@ module vde_x_repr
 
     ! Vde Sigma p+^*
     complex(rp) function vde_out_sp_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f
@@ -270,7 +270,7 @@ module vde_x_repr
 
     ! Vde Sigma s^*
     complex(rp) function vde_out_ss_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f
@@ -287,7 +287,7 @@ module vde_x_repr
 
     ! Vde Sigma p-^*
     complex(rp) function vde_out_sm_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f
@@ -302,7 +302,7 @@ module vde_x_repr
 
     ! Vde Sigma pz^*
     complex(rp) function vde_out_sz_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f
@@ -317,7 +317,7 @@ module vde_x_repr
 
     ! Vde Pi- p+^*
     complex(rp) function vde_out_mp_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f
@@ -332,7 +332,7 @@ module vde_x_repr
 
     ! Vde Pi- s^*
     complex(rp) function vde_out_ms_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f
@@ -351,7 +351,7 @@ module vde_x_repr
 
     ! Vde Pi- p-^*
     complex(rp) function vde_out_mm_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f
@@ -368,7 +368,7 @@ module vde_x_repr
 
     ! Vde Pi- pz^*
     complex(rp) function vde_out_mz_x_repr(psi, energy, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
         real(rp), intent(in) :: energy, s, t, rho, phi
         type(TVdeParams), intent(in) :: params
         complex(rp) :: hlp, f

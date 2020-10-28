@@ -14,21 +14,24 @@ module h0_and_hd_x_repr
     contains
 
     subroutine emh0_op_x_repr(psi, tot_energy, s, t, rho, phi, f)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
         real(rp), intent(in) :: tot_energy, s, t, rho, phi
         complex(rp), intent(out) :: f(3)
         complex(rp) :: c
         real(rp) :: ele
-        integer :: d, ib, j, lb, it, is
+        integer :: ns, nt, nb, d, ib, j, lb, it, is
 
+        ns = size(psi, 1)
+        nt = size(psi, 2)
+        nb = size(psi, 3)
         
         f = (0.0_rp, 0.0_rp)
         do d = 1, 3
-            do ib = 0, nb_size - 1
+            do ib = 0, nb - 1
                 j = lval(ib)
                 do lb = -j, j, 2
-                    do it = 0, nt_size - 1
-                        do is = 0, ns_size - 1
+                    do it = 0, nt - 1
+                        do is = 0, ns - 1
                             c = psi(is, it, ib, lb, d)
                             ele = tot_energy - neutral_energy(is, it, ib)
                             f(d) = f(d) + ele * c * vib_basis_fn_x_repr(is, &
@@ -43,7 +46,7 @@ module h0_and_hd_x_repr
 
 
     complex(rp) function hd_epi_x_repr(psi, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: s, t, rho, phi
         type(THdParams), intent(in) :: params
         complex(rp) :: f
@@ -61,7 +64,7 @@ module h0_and_hd_x_repr
 
 
     complex(rp) function hd_esigma_x_repr(psi, s, t, rho, phi, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: s, t, rho, phi
         type(THdParams), intent(in) :: params
         complex(rp) :: f
@@ -81,7 +84,7 @@ module h0_and_hd_x_repr
 
 
     subroutine hd_op_x_repr(psi, s, t, rho, phi, f, params)
-        complex(rp), intent(in) :: psi(0:,0:,0:,-lb_max:,:)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
         real(rp), intent(in) :: s, t, rho, phi
         complex(rp), intent(out) :: f(3)
         type(THdParams), intent(in) :: params

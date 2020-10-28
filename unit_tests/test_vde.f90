@@ -21,25 +21,25 @@ module test_vde
         ns = 30
         nt = 20
         nb = 60
-        call init_basis_size(ns,nt,nb)
+
         call precalc_sqrt_for_lho_ops(80)
 
-        allocate(psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
-        allocate(vib_in(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max))
+        allocate(psi(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
+        allocate(vib_in(0:ns-1,0:nt-1,0:nb-1,-2:2))
         psi = (0.0_rp, 0.0_rp)
         vib_in = (0.0_rp, 0.0_rp)
         vib_in(0,0,0,0) = (1.0_rp, 0.0_rp)
 
-        allocate(psi_in(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
-        allocate(vib_out(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max))
+        allocate(psi_in(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
+        allocate(vib_out(0:ns-1,0:nt-1,0:nb-1,-2:2))
         psi_in = (0.0_rp, 0.0_rp)
         vib_out = (0.0_rp, 0.0_rp)
 
         lb = 0
         do d = 1, 3
-            do ib = 0, nb_size - 1, 2
-                do it = 0, nt_size - 1
-                    do is = 0, ns_size - 1
+            do ib = 0, nb - 1, 2
+                do it = 0, nt - 1
+                    do is = 0, ns - 1
                         pp = is+it+ib+lb+d
                         psi_in(is,it,ib,lb,d) = (-1)*pp &
                             & * (0.675_rp, 0.73_rp) * exp(-2.5_rp * pp)

@@ -5,12 +5,26 @@ module hamiltonian
     ! =========================================================================
 
     use envir
-    use basis
     use lho_operators, only: precalc_sqrt_for_lho_ops
     use model
     use h0_and_hd
     use fpotential_opt
     implicit none
+
+    ! -------------------------------------------------------------------------
+    ! Module data
+    ! -------------------------------------------------------------------------
+    ! basis size
+    ! nd_size - number of discrete states
+    ! ns_size - number of symmetric stretch vibrational states
+    ! nt_size - number of asymmetric stretch vibrational states
+    ! nb_size - number of bending vibrational states with angular momentum
+    !  l in interval -lb_max, -lb_max + 2, ..., lb_max
+    integer, save, protected :: nd_size = 3
+    integer, save, protected :: ns_size = 10
+    integer, save, protected :: nt_size = 4
+    integer, save, protected :: nb_size = 5
+    integer, save, protected :: lb_max = 2
 
     ! total energy being calculated - if changed, energy terms of (E-H0) 
     !  and F(E) are calculated
@@ -19,12 +33,33 @@ module hamiltonian
     type(THdParams), save, private :: hd_parameters
     ! parameters of continuum coupling
     type(TVdeParams), save, private :: vde_parameters
+    ! #########################################################################
 
     contains
 
+    subroutine init_basis_size(ns, nt, nb)
+        integer, intent(in) :: ns, nt, nb
+
+        ns_size = ns
+        nt_size = nt
+        nb_size = nb
+
+        print '(A)', repeat('-', 80)
+        print '(A)', 'Setting basis size'
+        print '(A)', repeat('-', 80)
+        print '(A, I0)', 'nd_size = ', nd_size
+        print '(A, I0)', 'ns_size = ', ns_size
+        print '(A, I0)', 'nt_size = ', nt_size
+        print '(A, I0)', 'nb_size = ', nb_size
+        print '(A, I0)', 'lb_max = ', lb_max
+        print '(A)', repeat('#', 80)
+
+    end subroutine init_basis_size
+
+
     ! initialize hamiltonian calculation
-    subroutine init_ham_calc()
-        integer :: n
+    subroutine init_ham_calc(ns, nt, nb)
+        integer, intent(in) :: ns, nt, nb
 
         print '(A)', repeat('-', 80)
         print '(A)', 'Initializing calculation of Hamiltonian'
@@ -38,8 +73,9 @@ module hamiltonian
             &of continuum coupling...'
         call init_vde_params(vde_parameters)
 
-        n = max(ns_size, nt_size, nb_size)
-        call precalc_sqrt_for_lho_ops(n + 10)
+        call init_basis_size(ns, nt, nb)
+        call precalc_sqrt_for_lho_ops(max(ns, nt, nb) + 10)
+
         print '(A)', repeat('#', 80)
 
     end subroutine init_ham_calc
@@ -76,8 +112,9 @@ module hamiltonian
             print '(A G0.8)', 'full_op: calculating energy terms &
                 &for E = ', tot_energy
 
-            call precalc_h0_energies(tot_energy)
-            call precalc_all_f_energy_terms(tot_energy, vde_parameters)
+            call precalc_h0_energies(tot_energy, ns_size, nt_size, nb_size)
+            call precalc_all_f_energy_terms(tot_energy, ns_size, nt_size, & 
+                & nb_size, vde_parameters)
             current_total_energy = tot_energy
         end if
 

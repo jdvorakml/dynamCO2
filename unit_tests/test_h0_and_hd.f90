@@ -11,28 +11,25 @@ module test_h0_and_hd
     implicit none
 
     complex(rp), allocatable, private :: psi(:,:,:,:,:), psi_in(:,:,:,:,:)
+    integer, parameter, private :: ns = 30, nt = 20, nb = 60
 
     contains
 
     subroutine setup()
-        integer :: ns, nt, nb, is, it, ib, lb, d, pp
+        integer :: is, it, ib, lb, d, pp
 
-        ns = 30
-        nt = 20
-        nb = 60
-        call init_basis_size(ns,nt,nb)
-        call precalc_sqrt_for_lho_ops(80)
+        call precalc_sqrt_for_lho_ops(max(ns,nt,nb)+10)
 
-        allocate(psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
-        allocate(psi_in(0:ns_size-1,0:nt_size-1,0:nb_size-1,-lb_max:lb_max,3))
+        allocate(psi(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
+        allocate(psi_in(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
         psi = (0.0_rp, 0.0_rp)
         psi_in = (0.0_rp, 0.0_rp)
 
         lb = 0
         do d = 1, 3
-            do ib = 0, nb_size - 1, 2
-                do it = 0, nt_size - 1
-                    do is = 0, ns_size - 1
+            do ib = 0, nb - 1, 2
+                do it = 0, nt - 1
+                    do is = 0, ns - 1
                         pp = is+it+ib+lb+d
                         psi_in(is,it,ib,lb,d) = (-1)*pp &
                             & * (0.175_rp, -0.23_rp) * exp(-1.5_rp * pp)
@@ -161,7 +158,7 @@ module test_h0_and_hd
         call init_hd_params(params)
         call emh0_op_x_repr(psi_in, tot_energy, s, t, rho, phi, g)
 
-        call precalc_h0_energies(tot_energy)
+        call precalc_h0_energies(tot_energy, ns, nt, nb)
         call emh0_op(psi_in, psi)
         do d = 1, 3
             f(d) = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
@@ -181,7 +178,7 @@ module test_h0_and_hd
         psi = tot_energy * psi_in - psi
         gg = abs(sum(psi))
 
-        call precalc_h0_energies(tot_energy)
+        call precalc_h0_energies(tot_energy, ns, nt, nb)
         call emh0_op(psi_in, psi)
         ff = abs(sum(psi))
 

@@ -128,11 +128,12 @@ module iter_methods
         real(rp), optional, intent(in) :: tol
         integer, optional, intent(in) :: niter_max
         logical, optional, intent(in) :: info
-        real(rp) :: tolerance, b_norm, r_norm, error
+        real(rp) :: tolerance, b_norm, r_norm, error, iter_time, time
         integer :: nmax_iter, niter
         logical :: print_info
         complex(rp), allocatable :: r(:,:,:,:,:), p(:,:,:,:,:), q(:,:,:,:,:)
         complex(rp) :: alpha, beta, kappa, lambda
+        character(80) :: c
 
         allocate(r, mold=psi)
         allocate(p, mold=psi)
@@ -141,6 +142,9 @@ module iter_methods
         r = (0.0_rp, 0.0_rp)
         p = (0.0_rp, 0.0_rp)
         q = (0.0_rp, 0.0_rp)
+
+        iter_time = 0.0_rp
+        time = 0.0_rp
 
         if (present(tol)) then
             tolerance = tol
@@ -160,6 +164,8 @@ module iter_methods
             print_info = .false.
         end if
 
+        if (print_info) time = tick()
+
         niter = 0
         b_norm = psi_norm(psi_b)
 
@@ -171,17 +177,21 @@ module iter_methods
         r_norm = psi_norm(r)
         error = r_norm / b_norm
 
+        if (print_info) then
+            print '(A,I0,A,G0.8)', 'cocg_solve: niter = ', niter, &
+                & ', error estimate = ', error
+        end if
+
         do while (error > tolerance)
-           if (niter > nmax_iter) then
+            niter = niter + 1
+
+            if (niter > nmax_iter) then
                 print '(A)', 'cocg_solve: Maximum number of &
                     &iterations exceeded!'
                 exit
             end if
 
-            if (print_info) then
-                print '(A,I0,A,G0.8)', 'cocg_solve: niter = ', niter, &
-                    & ', error estimate = ', error
-            end if
+            if (print_info) iter_time = tick()
 
             call full_op(p, q, tot_energy)
             lambda = psi_sym_product(q, p)
@@ -199,9 +209,23 @@ module iter_methods
 
             r_norm = psi_norm(r)
             error = r_norm / b_norm
-            niter = niter + 1
+
+            if (print_info) then
+                print '(A,I0,A,G0.8)', 'cocg_solve: niter = ', niter, &
+                    & ', error estimate = ', error
+
+                write(c, '(I0)') niter
+                c = 'cocg_solve: niter = ' // trim(c) // ','
+                print '(A,A,G0.5,A)', repeat(' ', len(trim(c))), &
+                    & ' time of iteration = ', tock(iter_time), ' s'
+             end if
 
         end do
+
+        if (print_info) then
+            print '(A,G0.5,A)', 'cocg_solve: total time = ', tock(time), ' s'
+        end if
+
 
         deallocate(r, p, q)
 
@@ -216,7 +240,7 @@ module iter_methods
         real(rp), optional, intent(in) :: tol
         integer, optional, intent(in) :: niter_max
         logical, optional, intent(in) :: info
-        real(rp) :: tolerance, b_norm, r_norm, error
+        real(rp) :: tolerance, b_norm, r_norm, error, iter_time, time
         integer :: nmax_iter, niter
         logical :: print_info
         complex(rp), allocatable :: y(:,:,:,:,:)
@@ -227,6 +251,7 @@ module iter_methods
         complex(rp), allocatable :: Ap(:,:,:,:,:)
         complex(rp), allocatable :: Aq(:,:,:,:,:)
         complex(rp) :: alpha, beta, kappa, lambda
+        character(80) :: c
     
         allocate(y, mold=psi)
         allocate(r, mold=psi)
@@ -243,6 +268,9 @@ module iter_methods
         q = (0.0_rp, 0.0_rp)
         Ap = (0.0_rp, 0.0_rp)
         Aq = (0.0_rp, 0.0_rp)
+
+        iter_time = 0.0_rp
+        time = 0.0_rp
 
         if (present(tol)) then
             tolerance = tol
@@ -262,6 +290,8 @@ module iter_methods
             print_info = .false.
         end if
 
+        if (print_info) time = tick()
+
         niter = 0
         b_norm = psi_norm(psi_b)
 
@@ -277,18 +307,21 @@ module iter_methods
         kappa = psi_dot_product(s, r)
         error = r_norm / b_norm
 
+        if (print_info) then
+            print '(A,I0,A,G0.8)', 'bicg_solve: niter = ', niter, &
+                & ', error estimate = ', error
+        end if
+
         do while (error > tolerance)
-           if (niter > nmax_iter) then
+            niter = niter + 1
+
+            if (niter > nmax_iter) then
                 print '(A)', 'bicg_solve: Maximum number of &
                     &iterations exceeded!'
                 exit
             end if
 
-            if (print_info) then
-                print '(A,I0,A,G0.8)', 'bicg_solve: niter = ', niter, &
-                    & ', error estimate = ', error
-            end if
-
+            if (print_info) iter_time = tick()
             ! Ap
             call full_op(p, Ap, tot_energy)
             ! A^T*q
@@ -311,9 +344,22 @@ module iter_methods
 
             r_norm = psi_norm(r)
             error = r_norm / b_norm
-            niter = niter + 1
+
+            if (print_info) then
+                print '(A,I0,A,G0.8)', 'bicg_solve: niter = ', niter, &
+                    & ', error estimate = ', error
+
+                write(c, '(I0)') niter
+                c = 'bicg_solve: niter = ' // trim(c) // ','
+                print '(A,A,G0.5,A)', repeat(' ', len(trim(c))), &
+                    & ' time of iteration = ', tock(iter_time), ' s'
+             end if
 
         end do
+
+        if (print_info) then
+            print '(A,G0.5,A)', 'bicg_solve: total time = ', tock(time), ' s'
+        end if
 
         deallocate(y, r, s, p, q, Ap, Aq)
 
