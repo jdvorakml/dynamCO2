@@ -429,7 +429,7 @@ module test_iter_methods
 !
 !    end subroutine test_cocg_solve
 
-    
+
 !    subroutine test_bicg_solve(test)
 !        class(unit_test_type), intent(inout) :: test
 !        type(TVdeParams) :: vde_params
