@@ -11,6 +11,10 @@ module test_vde
     implicit none
 
     complex(rp), allocatable, private :: psi(:,:,:,:,:), vib_in(:,:,:,:)
+    complex(rp), allocatable, private :: psi2(:,:,:,:,:)
+    complex(rp), allocatable, private :: psi3(:,:,:,:,:)
+    complex(rp), allocatable, private :: psi4(:,:,:,:,:)
+    complex(rp), allocatable, private :: psi5(:,:,:,:,:)
     complex(rp), allocatable, private :: psi_in(:,:,:,:,:), vib_out(:,:,:,:)
 
     contains
@@ -35,6 +39,15 @@ module test_vde
         psi_in = (0.0_rp, 0.0_rp)
         vib_out = (0.0_rp, 0.0_rp)
 
+        allocate(psi2, mold=psi)
+        allocate(psi3, mold=psi)
+        allocate(psi4, mold=psi)
+        allocate(psi5, mold=psi)
+        psi2 = (0.0_rp, 0.0_rp)
+        psi3 = (0.0_rp, 0.0_rp)
+        psi4 = (0.0_rp, 0.0_rp)
+        psi5 = (0.0_rp, 0.0_rp)
+
         lb = 0
         do d = 1, 3
             do ib = 0, nb - 1, 2
@@ -53,7 +66,7 @@ module test_vde
 
     subroutine teardown()
 
-        deallocate(psi, vib_in, psi_in)
+        deallocate(psi, vib_in, psi_in, vib_out, psi2, psi3, psi4)
 
     end subroutine teardown
 
@@ -778,5 +791,33 @@ module test_vde
     end subroutine test_vde_out_mz
 
 
+    subroutine test_extract_sym_part_of_wf(test)
+        class(unit_test_type), intent(inout) :: test
+        type(TVdeParams) :: params
+        complex(rp) :: g
+        real(rp) :: energy, tol
+
+        tol = 1.0e-14_rp
+        energy = 0.124_rp
+
+        call init_vde_params(params)
+
+        psi_in = (0.0_rp, 0.0_rp)
+        call vde_in_all_states(energy, vib_in, psi_in, params)
+
+        call extract_sym_part_of_wf('p+', psi_in, psi2)
+        call extract_sym_part_of_wf('s', psi_in, psi3)
+        call extract_sym_part_of_wf('p-', psi_in, psi4)
+        call extract_sym_part_of_wf('pz', psi_in, psi5)
+        psi = psi2 + psi3 + psi4 + psi5
+
+        g = sum(conjg(psi_in - psi) * (psi_in - psi))
+
+        print *
+        print *, g
+        call test%assert(0.0_rp, real(g), tol=tol)
+        call test%assert(0.0_rp, aimag(g), tol=tol)
+
+    end subroutine test_extract_sym_part_of_wf
 
 end module test_vde

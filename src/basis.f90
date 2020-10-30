@@ -10,11 +10,7 @@ module basis
     implicit none
 
  !   ! -------------------------------------------------------------------------
-<<<<<<< HEAD
  !   ! Basis size - move to hamiltonian module
-=======
- !   ! Basis size
->>>>>>> 62db2d8dc1f10d5b43440be80cf7510d53f641fd
  !   ! -------------------------------------------------------------------------
  !   ! nd_size - number of discrete states
  !   ! ns_size - number of symmetric stretch vibrational states

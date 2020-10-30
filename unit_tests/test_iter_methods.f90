@@ -98,11 +98,11 @@ module test_iter_methods
         end do
 
         do i = 1, n - 1
-            ra(i,i+1) = (0.461_rp, 0.291_rp) * sqrt(1.0_rp * (i + 1))
+            ra(i,i+1) = (0.461_rp, -0.291_rp) * sqrt(1.0_rp * (i + 1))
         end do
 
         do i = 1, n - 1
-            ra(i+1,i) = (0.461_rp, -0.291_rp) * sqrt(1.0_rp * (i + 1))
+            ra(i+1,i) = (0.461_rp, 0.291_rp) * sqrt(1.0_rp * (i + 1))
         end do
 
 
@@ -111,11 +111,11 @@ module test_iter_methods
         end do
 
         do i = 1, n - 1
-            ia(i,i+1) = (-0.289_rp, 0.178_rp) * sqrt(1.0_rp * (i + 1))
+            ia(i,i+1) = (-0.289_rp, -0.178_rp) * sqrt(1.0_rp * (i + 1))
         end do
 
         do i = 1, n - 1
-            ia(i+1,i) = (-0.289_rp, -0.178_rp) * sqrt(1.0_rp * (i + 1))
+            ia(i+1,i) = (-0.289_rp, 0.178_rp) * sqrt(1.0_rp * (i + 1))
         end do
 
         matrix_b = ra - imag_i * ia
@@ -409,21 +409,18 @@ module test_iter_methods
 !        type(TVdeParams) :: vde_params
 !        real(rp) :: tot_energy, ele_in
 !
-!        ele_in = 0.036_rp
+!        ele_in = 1.0_rp / phys_h0
 !        !ele_in = 0.001_rp
 !        tot_energy = ele_in + neutral_energy(0,0,0)
 !
 !        call init_ham_calc(ns, nt, nb)
 !        call init_vde_params(vde_params)
 !
-!        call vde_in(tot_energy, 'Pi+', 's', vib_in, psi_in, vde_params)
+!        call vde_in(ele_in, 'Pi+', 's', vib_in, psi_in, vde_params)
 !
 !        psi = (0.0_rp, 0.0_rp)
 !        call cocg_solve(psi_in, psi, tot_energy, info=.true.)
 !
-!        print *, 'OK1'
-!        print *, 'sum psi = ', sum(psi)
-!        print *, 'sum psi2 = ', sum(psi2)
 !        call full_op(psi, psi2, tot_energy)
 !        print *, psi_norm(psi2 - psi_in)
 !
@@ -443,7 +440,7 @@ module test_iter_methods
 !        call init_ham_calc(ns, nt, nb)
 !        call init_vde_params(vde_params)
 !
-!        call vde_in(tot_energy, 'Pi+', 's', vib_in, psi_in, vde_params)
+!        call vde_in(ele_in, 'Pi+', 's', vib_in, psi_in, vde_params)
 !
 !        psi = (0.0_rp, 0.0_rp)
 !        call bicg_solve(psi_in, psi, tot_energy, niter_max=3, info=.true.)
@@ -456,55 +453,82 @@ module test_iter_methods
 !    end subroutine test_bicg_solve
 
 
-    subroutine test_bicg_solve2(test)
+!    subroutine test_bicg_solve2(test)
+!        class(unit_test_type), intent(inout) :: test
+!        type(TVdeParams) :: vde_params
+!        real(rp) :: tot_energy, ele_in
+!        character(10) :: d_states(3), e_states(4), d_char, e_char
+!        integer :: i, j
+!
+!
+!        !ele_in = 0.036_rp
+!        ele_in = 1.0_rp / phys_h0
+!        !ele_in = 4.0_rp / phys_h0
+!        !ele_in = 0.001_rp
+!        tot_energy = ele_in + neutral_energy(0,0,0)
+!
+!        call init_ham_calc(ns, nt, nb)
+!        call init_vde_params(vde_params)
+!
+!        d_states(1) = 'Pi+'
+!        d_states(2) = 'Sigma'
+!        d_states(3) = 'Pi-'
+!        e_states = ['p+', 's ', 'p-', 'pz']
+!        do i = 1, 3
+!            d_char = trim(d_states(i))
+!            do j = 1, 4
+!                e_char = trim(e_states(j))
+!
+!                print '(A)', repeat('=', 79)
+!                print '(A,A,A,A)', 'In state: d_state = ', trim(d_char), &
+!                    & ', e_state = ', trim(e_char)
+!                print '(A)', 'Initial electon energy = 1 eV'
+!                print '(A)', repeat('=', 79)
+!               
+!                call vde_in(ele_in, d_char, e_char, vib_in, psi_in, &
+!                    & vde_params)
+!
+!                psi = (0.0_rp, 0.0_rp)
+!                call bicg_solve(psi_in, psi, tot_energy, info=.true.)
+!
+!                call full_op(psi, psi2, tot_energy)
+!                print '(A,E20.12)', 'rhs final error = ', &
+!                    & psi_norm(psi2 - psi_in)
+!
+!                print '(A)', repeat('#', 79)
+!            end do
+!        end do
+!
+!        call clean_ham_calc()
+!
+!    end subroutine test_bicg_solve2
+
+
+    subroutine test_bicg_cocg_comparison(test)
         class(unit_test_type), intent(inout) :: test
         type(TVdeParams) :: vde_params
         real(rp) :: tot_energy, ele_in
-        character(10) :: d_states(3), e_states(4), d_char, e_char
-        integer :: i, j
-
 
         !ele_in = 0.036_rp
-        ele_in = 1.0_rp / phys_h0
-        !ele_in = 4.0_rp / phys_h0
+        ele_in = 0.1_rp / phys_h0
         !ele_in = 0.001_rp
         tot_energy = ele_in + neutral_energy(0,0,0)
 
         call init_ham_calc(ns, nt, nb)
         call init_vde_params(vde_params)
 
-        d_states(1) = 'Pi+'
-        d_states(2) = 'Sigma'
-        d_states(3) = 'Pi-'
-        e_states = ['p+', 's ', 'p-', 'pz']
-        do i = 1, 3
-            d_char = trim(d_states(i))
-            do j = 1, 4
-                e_char = trim(e_states(j))
+        call vde_in(ele_in, 'Sigma', 'p+', vib_in, psi_in, vde_params)
 
-                print '(A)', repeat('=', 79)
-                print '(A,A,A,A)', 'In state: d_state = ', trim(d_char), &
-                    & ', e_state = ', trim(e_char)
-                print '(A)', 'Initial electon energy = 1 eV'
-                print '(A)', repeat('=', 79)
-               
-                call vde_in(tot_energy, d_char, e_char, vib_in, psi_in, &
-                    & vde_params)
+        psi = (0.0_rp, 0.0_rp)
+        call cocg_solve(psi_in, psi, tot_energy, niter_max=3, info=.true.)
 
-                psi = (0.0_rp, 0.0_rp)
-                call bicg_solve(psi_in, psi, tot_energy, info=.true.)
+        psi2 = (0.0_rp, 0.0_rp)
+        call bicg_solve(psi_in, psi2, tot_energy, niter_max=3, info=.true.)
 
-                call full_op(psi, psi2, tot_energy)
-                print '(A,E20.12)', 'rhs final error = ', &
-                    & psi_norm(psi2 - psi_in)
-
-                print '(A)', repeat('#', 79)
-            end do
-        end do
+        print *, 'diff cocg vs bicg = ', psi_norm(psi2 - psi)
 
         call clean_ham_calc()
 
-    end subroutine test_bicg_solve2
-
+    end subroutine test_bicg_cocg_comparison
 
 end module test_iter_methods
