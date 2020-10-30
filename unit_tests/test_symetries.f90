@@ -170,4 +170,27 @@ module test_symmetries
 
     end subroutine test_example1
 
+
+    subroutine test_example2(test)
+        class(unit_test_type), intent(inout) :: test
+        real(rp) :: energy_in, tot_energy
+        type(TVdeParams) :: vde_params
+
+        energy_in = 0.0367_rp
+        tot_energy = energy_in + neutral_energy(0, 0, 0)
+
+        call init_vde_params(vde_params)
+        call init_ham_calc(ns, nt, nb)
+
+        ! entry amplitude
+        call vde_in(energy_in, 'Sigma', 's', vib_in, psi_in, vde_params)
+
+        call full_op(psi_in, psi, tot_energy)
+
+        call extract_sym_part_of_wf('s', psi, psi_out)
+
+        print *, sum(conjg(psi - psi_out) - (psi - psi_out))
+
+    end subroutine test_example2
+
 end module test_symmetries

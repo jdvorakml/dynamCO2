@@ -244,6 +244,8 @@ module vde
                 call vde_in(energy, d_char, e_char, vib_in, pp, params)
                 psi = psi + pp
 
+                !print '(3A,E24.16)', d_char, '  ', e_char, abs(sum(pp))
+
             end do
         end do
 
@@ -607,7 +609,7 @@ module vde
         integer :: d
 
         d = 3
-        psi(:,:,:,:,d) = (0.0_rp, 0.0_rp)
+        psi = (0.0_rp, 0.0_rp)
         allocate(pp, mold=vib_in)
         allocate(pp2, mold=vib_in)
 

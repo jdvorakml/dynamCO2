@@ -128,6 +128,7 @@ module hamiltonian
     ! deallocate auxiliary arrays used for calculation (E-H)|psi>
     subroutine clean_ham_calc()
 
+        current_total_energy = -1000.0_rp
         call dealloc_all_f_energy_terms()
         call dealloc_aux_arrays_for_f()
 

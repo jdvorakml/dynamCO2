@@ -424,6 +424,7 @@ module test_iter_methods
 !        call init_vde_params(vde_params)
 !
 !        call vde_in_all_states(ele_in, vib_in, psi_in, vde_params)
+!        !call vde_in(ele_in, 'Sigma', 'p-', vib_in, psi_in, vde_params)
 !
 !        psi = (0.0_rp, 0.0_rp)
 !        call cocg_solve(psi_in, psi, tot_energy, info=.true.)
@@ -433,6 +434,7 @@ module test_iter_methods
 !        print *, '||b - Ax|| = ', norm
 !
 !        call test%assert(0.0_rp, norm, tol=tol)
+!        stop
 !
 !    end subroutine test_cocg_solve
 
@@ -541,51 +543,133 @@ module test_iter_methods
 !
 !    end subroutine test_bicg_cocg_comparison
 
-    subroutine test_cocg_solve2(test)
+!    subroutine test_cocg_solve2(test)
+!        class(unit_test_type), intent(inout) :: test
+!        type(TVdeParams) :: vde_params
+!        real(rp) :: tot_energy, ele_in, norm, tol
+!
+!        tol = 1.0e-6_rp
+!
+!        ele_in = 0.01_rp / phys_h0
+!        tot_energy = ele_in + neutral_energy(0,0,0)
+!
+!        call init_ham_calc(ns, nt, nb)
+!        call init_vde_params(vde_params)
+!
+!        ! solve Ax=b with b ... all d_states for p+
+!        psi_in = (0.0_rp, 0.0_rp)
+!        call vde_in(ele_in, 'Pi+', 'p+', vib_in, psi2, vde_params)
+!        psi_in = psi_in + psi2
+!        call vde_in(ele_in, 'Sigma', 'p+', vib_in, psi2, vde_params)
+!        psi_in = psi_in + psi2
+!        call vde_in(ele_in, 'Pi-', 'p+', vib_in, psi2, vde_params)
+!        psi_in = psi_in + psi2
+!
+!        psi = (0.0_rp, 0.0_rp)
+!        call cocg_solve(psi_in, psi, tot_energy, info=.true.)
+!
+!        ! solve Ax=b with b for Pi+ p+
+!        call vde_in(ele_in, 'Pi+', 'p+', vib_in, psi_in, vde_params)
+!        psi2 = (0.0_rp, 0.0_rp)
+!        call cocg_solve(psi_in, psi2, tot_energy, info=.true.)
+!
+!        ! solve Ax=b with b for Sigma p+
+!        call vde_in(ele_in, 'Sigma', 'p+', vib_in, psi_in, vde_params)
+!        psi3 = (0.0_rp, 0.0_rp)
+!        call cocg_solve(psi_in, psi3, tot_energy, info=.true.)
+!
+!        ! solve Ax=b with b for Pi- p+
+!        call vde_in(ele_in, 'Pi-', 'p+', vib_in, psi_in, vde_params)
+!        psi4 = (0.0_rp, 0.0_rp)
+!        call cocg_solve(psi_in, psi4, tot_energy, info=.true.)
+!
+!        ! psi = psi2 + psi3 + psi4
+!        norm = psi_norm(psi - psi2 - psi3 - psi4)
+!        print *, '||b - Ax|| = ', norm
+!
+!        call extract_sym_part_of_wf('p+', psi, psi2)
+!        print *, psi_norm(psi - psi2)
+!
+!        call test%assert(0.0_rp, norm, tol=tol)
+!
+!    end subroutine test_cocg_solve2
+
+
+    subroutine test_cocg_solve3(test)
         class(unit_test_type), intent(inout) :: test
         type(TVdeParams) :: vde_params
         real(rp) :: tot_energy, ele_in, norm, tol
+        character(10) :: d_states(3), e_states(4), d_char, e_char
+        integer :: i, j
 
         tol = 1.0e-6_rp
 
-        ele_in = 0.01_rp / phys_h0
+        ele_in = 1.0_rp / phys_h0
         tot_energy = ele_in + neutral_energy(0,0,0)
 
         call init_ham_calc(ns, nt, nb)
         call init_vde_params(vde_params)
 
-        ! solve Ax=b with b ... all d_states for p+
-        call vde_in(ele_in, 'Pi+', 'p+', vib_in, psi2, vde_params)
-        psi_in = psi2
-        call vde_in(ele_in, 'Sigma', 'p+', vib_in, psi2, vde_params)
-        psi_in = psi_in + psi2
-        call vde_in(ele_in, 'Pi-', 'p+', vib_in, psi2, vde_params)
-        psi_in = psi_in + psi2
+        print '(A)', repeat('=', 79)
+        print '(A)', 'Initial vector contains all contributions'
+        print '(A,G0.6,A)', 'Initial electron energy = ', &
+                ele_in * phys_h0, ' eV'
+        print '(A)', repeat('=', 79)
 
+        call vde_in_all_states(ele_in, vib_in, psi_in, vde_params)
+        
         psi = (0.0_rp, 0.0_rp)
         call cocg_solve(psi_in, psi, tot_energy, info=.true.)
 
-        ! solve Ax=b with b for Pi+ p+
-        call vde_in(ele_in, 'Pi+', 'p+', vib_in, psi_in, vde_params)
+        call full_op(psi, psi4, tot_energy)
+        print '(A,E20.12)', 'rhs final error = ', &
+            & psi_norm(psi4 - psi_in)
+
+        print '(A)', repeat('#', 79)
+
         psi2 = (0.0_rp, 0.0_rp)
-        call cocg_solve(psi_in, psi2, tot_energy, info=.true.)
+        d_states(1) = 'Pi+'
+        d_states(2) = 'Sigma'
+        d_states(3) = 'Pi-'
+        e_states = ['p+', 's ', 'p-', 'pz']
+        do i = 1, 3
+            d_char = trim(d_states(i))
+            do j = 1, 4
+                e_char = trim(e_states(j))
 
-        ! solve Ax=b with b for Sigma p+
-        call vde_in(ele_in, 'Sigma', 'p+', vib_in, psi_in, vde_params)
-        psi3 = (0.0_rp, 0.0_rp)
-        call cocg_solve(psi_in, psi3, tot_energy, info=.true.)
+                print '(A)', repeat('=', 79)
+                print '(A,A,A,A)', 'In state: d_state = ', trim(d_char), &
+                    & ', e_state = ', trim(e_char)
+                print '(A,G0.6,A)', 'Initial electron energy = ', &
+                    ele_in * phys_h0, ' eV'
+                print '(A)', repeat('=', 79)
+               
+                call vde_in(ele_in, d_char, e_char, vib_in, psi_in, &
+                    & vde_params)
 
-        ! solve Ax=b with b for Pi- p+
-        call vde_in(ele_in, 'Pi-', 'p+', vib_in, psi_in, vde_params)
-        psi2 = (0.0_rp, 0.0_rp)
-        call cocg_solve(psi_in, psi4, tot_energy, info=.true.)
+                psi3 = (0.0_rp, 0.0_rp)
+                call cocg_solve(psi_in, psi3, tot_energy, info=.true.)
+                psi2 = psi2 + psi3
 
-        ! psi = psi2 + psi3 + psi4
-        norm = psi_norm(psi - psi2 - psi3 - psi4)
-        print *, '||b - Ax|| = ', norm
+                call full_op(psi3, psi4, tot_energy)
+                print '(A,E20.12)', 'rhs final error = ', &
+                    & psi_norm(psi4 - psi_in)
+
+                print '(A)', repeat('#', 79)
+            end do
+        end do
+
+        print '(A,G0.8)', 'ele_in = ', ele_in
+        print '(A,G0.8)', 'tot_energy = ', tot_energy
+        print '(A)', 'psi - all b vectors at once'
+        print '(A)', 'psi2 - b vectors separately'
+        norm = psi_norm(psi - psi2)
+        print '(A,E24.16)', 'norm(psi - psi2) = ', norm
 
         call test%assert(0.0_rp, norm, tol=tol)
 
-    end subroutine test_cocg_solve2
+        call clean_ham_calc()
+
+    end subroutine test_cocg_solve3
 
 end module test_iter_methods

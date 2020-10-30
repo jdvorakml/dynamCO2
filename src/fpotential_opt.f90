@@ -872,7 +872,8 @@ module fpotential_opt
         ! auxiliary arrays for f_column1_op
         if (allocated(rho2in1)) deallocate(rho2in1)
         if (allocated(t2in1)) deallocate(t2in1)
-        if (allocated(Qp2in1)) deallocate(Qpin1)
+        if (allocated(Qpin1)) deallocate(Qpin1)
+        if (allocated(Qp2in1)) deallocate(Qp2in1)
         if (allocated(tQpin1)) deallocate(tQpin1)
         if (allocated(t2Qpin1)) deallocate(t2Qpin1)
         
