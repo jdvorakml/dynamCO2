@@ -43,7 +43,7 @@ module vde
     ! #########################################################################
 
     use envir
-    use model
+    use model_params
     use psi_operators
 
     implicit none

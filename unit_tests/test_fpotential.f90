@@ -3,7 +3,7 @@ module test_fpotential
     use envir
     use general
     use basis
-    use model
+    use model_params
     use lho_operators
     use fpotential
     use fpotential_x_repr

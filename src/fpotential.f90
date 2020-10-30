@@ -20,6 +20,7 @@ module fpotential
 
     use envir
     use psi_operators
+    use model_params
     use h0_and_hd
     implicit none
 

@@ -1,4 +1,4 @@
-module model
+module model_params
 
     ! =========================================================================
     ! Model parameters 
@@ -72,7 +72,61 @@ module model
 
     end function V0
 
-    ! initialize parameters of hd term of hamiltonian
+    ! print info about all parameters of hd term of hamiltonian
+    subroutine print_hd_params(params)
+        type(THdParams), intent(in) :: params
+
+        print '(A)', repeat('=', 80)
+        print '(A)', 'Parameters of Hd term of Hamiltonian'
+        print '(A)', repeat('=', 80)
+        call params%Ep0%print
+        call params%Ep2b%print
+        call params%Ep2u%print
+        call params%Ep4b%print
+        call params%Es0%print
+        call params%Es2b%print
+        call params%Es2u%print
+        call params%Es4b%print
+        call params%Es4u%print
+        call params%Es4bu%print
+        call params%lbd%print
+        call params%g%print
+        call params%kappa%print
+        print '(A)', repeat('#', 80)
+
+    end subroutine print_hd_params
+
+    ! print info about all parameters of continuum coupling vde
+    subroutine print_vde_params(params)
+        type(TVdeParams), intent(in) :: params
+
+        print '(A)', repeat('=', 80)
+        print '(A)', 'Parameters of coupling Vde to continuum'
+        print '(A)', repeat('=', 80)
+        print '(A)', 'coupling to s-wave:'
+        call params%vss0%print
+        call params%vss2b%print
+        call params%vss2u%print
+        call params%vps%print
+        call params%wps%print
+        print *
+        print '(A)', 'coupling to p-wave:'
+        call params%vpp0%print
+        call params%vpp2b%print
+        call params%vpp2u%print
+        call params%wpp%print
+        call params%vpz%print
+        call params%vsp%print
+        call params%vsz%print
+        print '(A)', repeat('#', 80)
+
+    end subroutine print_vde_params
+
+    ! -------------------------------------------------------------------------
+    ! Parameters of Hd and Vde for full model
+    ! -------------------------------------------------------------------------
+    !
+    ! return parameters of resonant energy Hd term of Hamiltonian - full model
     subroutine init_hd_params(pars)
         type(THdParams), intent(out) :: pars
         real(rp) :: Ep2bA(3), Ep2bB(3), Ep4bA(2), Ep4bB(2)
@@ -109,31 +163,7 @@ module model
 
     end subroutine init_hd_params
 
-    ! print info about all parameters of hd term of hamiltonian
-    subroutine print_hd_params(params)
-        type(THdParams), intent(in) :: params
-
-        print '(A)', repeat('=', 80)
-        print '(A)', 'Parameters of Hd term of Hamiltonian'
-        print '(A)', repeat('=', 80)
-        call params%Ep0%print
-        call params%Ep2b%print
-        call params%Ep2u%print
-        call params%Ep4b%print
-        call params%Es0%print
-        call params%Es2b%print
-        call params%Es2u%print
-        call params%Es4b%print
-        call params%Es4u%print
-        call params%Es4bu%print
-        call params%lbd%print
-        call params%g%print
-        call params%kappa%print
-        print '(A)', repeat('#', 80)
-
-    end subroutine print_hd_params
-
-    ! initialize parameters of coupling vde to continuum
+    ! return parameters of coupling Vde to continuum - full model
     subroutine init_vde_params(pars)
         type(TVdeParams), intent(out) :: pars
         real(rp) :: alpp, alps, aA(4), aB(3), bA, bB
@@ -176,31 +206,86 @@ module model
             & alpp, 36.6514869713_rp, 'vsz')
 
     end subroutine init_vde_params
+    ! #########################################################################
 
-    ! print info about all parameters of continuum coupling vde
-    subroutine print_vde_params(params)
-        type(TVdeParams), intent(in) :: params
+    
+    ! -------------------------------------------------------------------------
+    ! Parameters of Hd and Vde for model with frozen asymmetric stretch
+    ! -------------------------------------------------------------------------
+    ! parameters of asymmetric stretch are set to zero
+    !
+    ! return parameters of resonant energy Hd term of Hamiltonian
+    subroutine init_hd_params_freeze_asym(pars)
+        type(THdParams), intent(out) :: pars
+        real(rp) :: Ep2bA(3), Ep2bB(3), Ep4bA(2), Ep4bB(2)
 
-        print '(A)', repeat('=', 80)
-        print '(A)', 'Parameters of coupling Vde to continuum'
-        print '(A)', repeat('=', 80)
-        print '(A)', 'coupling to s-wave:'
-        call params%vss0%print
-        call params%vss2b%print
-        call params%vss2u%print
-        call params%vps%print
-        call params%wps%print
-        print *
-        print '(A)', 'coupling to p-wave:'
-        call params%vpp0%print
-        call params%vpp2b%print
-        call params%vpp2u%print
-        call params%wpp%print
-        call params%vpz%print
-        call params%vsp%print
-        call params%vsz%print
-        print '(A)', repeat('#', 80)
+        Ep2bA = [0.0040744108_rp, -0.0014648726_rp, 9.42375e-05_rp]
+        Ep2bB = [-0.0018234191_rp, -0.0001119183_rp, 0.0_rp]
+        Ep4bA = [1.22239e-05_rp, 0.0_rp]
+        Ep4bB = [5.4899e-06_rp, 7.31e-08_rp]
 
-    end subroutine print_vde_params
+        ! parameters
+        pars%Ep0 = TPoly([0.1322917698_rp, 0.0201304549_rp, 0.0004031031_rp], &
+            & 'Ep0')
+        ! Ep2b = 0.5 * (Ep2bA + Ep2bB)
+        pars%Ep2b = TPoly(0.5_rp * (Ep2bA + Ep2bB), 'Ep2b')
+        pars%Ep2u = TPoly([0.0_rp], 'Ep2u')
+        ! Ep4b = 0.5 * (Ep4bA + Ep4bB)
+        pars%Ep4b = TPoly(0.5_rp * (Ep4bA + Ep4bB), 'Ep4b')
+        pars%Es0 = TPoly([0.3999999997_rp], 'Es0')
+        pars%Es2b = TPoly([0.0338299009_rp, -0.0082991213_rp, &
+            -0.0012227314_rp, 0.0003476714_rp, 8.72013e-05_rp], 'Es2b')
+        pars%Es2u = TPoly([0.0_rp], 'Es2u')
+        pars%Es4b = TPoly([1.975e-07_rp, -2.492e-07_rp, 1.261e-07_rp], 'Es4b')
+        pars%Es4u = TPoly([0.0_rp], 'Es4u')
+        pars%Es4bu = TPoly([0.0_rp], 'Es4bu')
+        pars%lbd = TPoly([0.0026097758_rp, 0.0011917583_rp, 9.94117e-05_rp, &
+            & 1.29946e-05_rp], 'lbd')
+        ! g = 0.5 * (Ep2bA - Ep2bB)
+        pars%g = TPoly(0.5_rp * (Ep2bA - Ep2bB), 'g')
+        ! kappa = 0.5 * (Ep4bA - Ep4bB)
+        pars%kappa = TPoly(0.5_rp * (Ep4bA - Ep4bB), 'kappa')
 
-end module model
+    end subroutine init_hd_params_freeze_asym
+
+    ! return parameters of coupling Vde to continuum
+    subroutine init_vde_params_freeze_asym(pars)
+        type(TVdeParams), intent(out) :: pars
+        real(rp) :: alpp, alps, aA(4), aB(3), bA, bB
+
+        alpp = 0.75_rp
+        alps = 0.25_rp
+
+        aA = [-0.0084071892_rp, 0.0019155808_rp, -7.82791e-05_rp, &
+            -1.49128e-05_rp]
+        bA = 5.4980455807_rp
+        aB = [0.0001839166_rp, -4.80367e-05_rp, 2.2031e-06_rp]
+        bB = 33.4183177807_rp
+
+        ! parameters
+        pars%vpp0 = TVdeTerm([0.1026518421_rp, 0.0118940276_rp, &
+            & 0.0005783947_rp], alpp, 2.9575358336_rp, 'vpp0')
+        ! vpp2b = 0.5 * (vpp2bA + vpp2bB)
+        pars%vpp2b = TVdeTerm2(0.5_rp * aA, alpp, bA, 0.5_rp * aB, alpp, bB, &
+            & 'vpp2b')
+        pars%vpp2u = TVdeTerm([0.0_rp], alpp, 3.38146532_rp, 'vpp2u')
+        pars%vss0 = TVdeTerm([0.1009982139_rp, -0.0378807471_rp, 0.0031372557_rp], &
+            & alps, 6.9267071344_rp, 'vss0')
+        pars%vss2b = TVdeTerm([0.025906654_rp, -0.0030301855_rp, -0.0003253054_rp, &
+            & 0.000104089_rp, 1.40944e-05_rp], alps, 12.6179009243_rp, 'vss2b')
+        pars%vss2u = TVdeTerm([0.0_rp], alps, 199.99999998_rp, 'vss2u')
+        pars%vps = TVdeTerm([-0.0710755659_rp, 0.0043420435_rp, -0.0001789985_rp], &
+            & alps, 0.6006995528_rp, 'vps')
+        pars%wps = TVdeTerm([0.0_rp], alps, 1.8082484513_rp, 'wps')
+        ! wpp = 0.5 * (vpp2bA - vpp2bB)
+        pars%wpp = TVdeTerm2(0.5_rp * aA, alpp, bA, -0.5_rp * aB, alpp, bB, &
+            'wpp')
+        pars%vpz = TVdeTerm([0.0_rp], alpp, 20.7909476508_rp, 'vpz')
+        pars%vsp = TVdeTerm([0.0859551149_rp, -0.0083547582_rp, -0.0003805445_rp, &
+            & -0.0004746322_rp, 2.70596e-05_rp], alpp, 2.0416372861_rp, 'vsp')
+        pars%vsz = TVdeTerm([0.0_rp], alpp, 36.6514869713_rp, 'vsz')
+
+    end subroutine init_vde_params_freeze_asym
+    ! #########################################################################
+
+end module model_params

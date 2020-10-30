@@ -73,7 +73,7 @@ fsrcs = [
         'iter_methods.f90',
         'lho.f90',
         'lho_operators.f90',
-        'model.f90',
+        'model_params.f90',
         'psi_operators.f90',
         'typedef.f90',
         'vde.f90',

@@ -197,15 +197,15 @@ module iter_methods
             call full_op(p, q, tot_energy)
             lambda = psi_sym_product(q, p)
             alpha = kappa / lambda
-            print *, niter, 'kappa = ', kappa
-            print *, niter, 'lambda = ', lambda
-            print *, niter, 'alpha = ', alpha
+            !print *, niter, 'kappa = ', kappa
+            !print *, niter, 'lambda = ', lambda
+            !print *, niter, 'alpha = ', alpha
             psi = psi + alpha * p
             r = r - alpha * q
             beta = kappa
             kappa = psi_sym_product(r, r)
             beta = kappa / beta
-            print *, niter, 'beta = ', beta
+            !print *, niter, 'beta = ', beta
             p = r + beta * p
 
             r_norm = psi_norm(r)
@@ -330,9 +330,9 @@ module iter_methods
 
             lambda = psi_dot_product(q, Ap)
             alpha = kappa / lambda
-            print *, niter, 'kappa = ', kappa
-            print *, niter, 'lambda = ', lambda
-            print *, niter, 'alpha = ', alpha
+            !print *, niter, 'kappa = ', kappa
+            !print *, niter, 'lambda = ', lambda
+            !print *, niter, 'alpha = ', alpha
 
             psi = psi + alpha * p
             r = r - alpha * Ap
@@ -342,7 +342,7 @@ module iter_methods
             beta = kappa
             kappa = psi_dot_product(s, r)
             beta = kappa / beta
-            print *, niter, 'beta = ', beta
+            !print *, niter, 'beta = ', beta
 
             p = r + beta * p
             q = s + conjg(beta) * q

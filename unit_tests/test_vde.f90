@@ -3,7 +3,7 @@ module test_vde
     use envir
     use general
     use basis
-    use model
+    use model_params
     use lho_operators
     use vde
     use vde_x_repr

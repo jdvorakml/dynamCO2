@@ -3,7 +3,7 @@ module test_h0_and_hd
     use envir
     use general
     use basis
-    use model
+    use model_params
     use lho_operators
     use h0_and_hd
     use h0_and_hd_x_repr

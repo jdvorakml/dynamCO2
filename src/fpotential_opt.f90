@@ -40,7 +40,7 @@ module fpotential_opt
 
     use envir
     use general
-    use model
+    use model_params
     use psi_operators
     use h0_and_hd
     implicit none

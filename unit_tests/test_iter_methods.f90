@@ -10,6 +10,8 @@ module test_iter_methods
 
     complex(rp), allocatable, private :: psi_in(:,:,:,:,:), &
         & psi(:,:,:,:,:), psi2(:,:,:,:,:), vib_in(:,:,:,:)
+    complex(rp), allocatable, private :: psi3(:,:,:,:,:)
+    complex(rp), allocatable, private :: psi4(:,:,:,:,:)
     complex(rp), allocatable, private :: matrix_a(:,:)
     complex(rp), allocatable, private :: matrix_b(:,:)
     integer, parameter, private :: ns = 30, nt = 20, nb = 60
@@ -21,9 +23,13 @@ module test_iter_methods
         allocate(psi(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
         allocate(psi_in(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
         allocate(psi2, mold=psi)
+        allocate(psi3, mold=psi)
+        allocate(psi4, mold=psi)
         allocate(vib_in(0:ns-1,0:nt-1,0:nb-1,-2:2))
         psi = (0.0_rp, 0.0_rp)
         psi2 = (0.0_rp, 0.0_rp)
+        psi3 = (0.0_rp, 0.0_rp)
+        psi4 = (0.0_rp, 0.0_rp)
         psi_in = (0.0_rp, 0.0_rp)
         vib_in = (0.0_rp, 0.0_rp)
         vib_in(0,0,0,0) = (1.0_rp, 0.0_rp)
@@ -33,7 +39,7 @@ module test_iter_methods
 
     subroutine teardown()
 
-        deallocate(psi, psi_in, psi2, vib_in)
+        deallocate(psi, psi_in, psi2, vib_in, psi3, psi4)
 
         if (allocated(matrix_a)) deallocate(matrix_a)
         if (allocated(matrix_b)) deallocate(matrix_b)
@@ -407,22 +413,26 @@ module test_iter_methods
 !    subroutine test_cocg_solve(test)
 !        class(unit_test_type), intent(inout) :: test
 !        type(TVdeParams) :: vde_params
-!        real(rp) :: tot_energy, ele_in
+!        real(rp) :: tot_energy, ele_in, norm, tol
+!
+!        tol = 1.0e-6_rp
 !
 !        ele_in = 1.0_rp / phys_h0
-!        !ele_in = 0.001_rp
 !        tot_energy = ele_in + neutral_energy(0,0,0)
 !
 !        call init_ham_calc(ns, nt, nb)
 !        call init_vde_params(vde_params)
 !
-!        call vde_in(ele_in, 'Pi+', 's', vib_in, psi_in, vde_params)
+!        call vde_in_all_states(ele_in, vib_in, psi_in, vde_params)
 !
 !        psi = (0.0_rp, 0.0_rp)
 !        call cocg_solve(psi_in, psi, tot_energy, info=.true.)
 !
 !        call full_op(psi, psi2, tot_energy)
-!        print *, psi_norm(psi2 - psi_in)
+!        norm = psi_norm(psi2 - psi_in)
+!        print *, '||b - Ax|| = ', norm
+!
+!        call test%assert(0.0_rp, norm, tol=tol)
 !
 !    end subroutine test_cocg_solve
 
@@ -504,31 +514,78 @@ module test_iter_methods
 !    end subroutine test_bicg_solve2
 
 
-    subroutine test_bicg_cocg_comparison(test)
+!    subroutine test_bicg_cocg_comparison(test)
+!        class(unit_test_type), intent(inout) :: test
+!        type(TVdeParams) :: vde_params
+!        real(rp) :: tot_energy, ele_in
+!
+!        !ele_in = 0.036_rp
+!        ele_in = 0.1_rp / phys_h0
+!        !ele_in = 0.001_rp
+!        tot_energy = ele_in + neutral_energy(0,0,0)
+!
+!        call init_ham_calc(ns, nt, nb)
+!        call init_vde_params(vde_params)
+!
+!        call vde_in(ele_in, 'Sigma', 'p+', vib_in, psi_in, vde_params)
+!
+!        psi = (0.0_rp, 0.0_rp)
+!        call cocg_solve(psi_in, psi, tot_energy, niter_max=3, info=.true.)
+!
+!        psi2 = (0.0_rp, 0.0_rp)
+!        call bicg_solve(psi_in, psi2, tot_energy, niter_max=3, info=.true.)
+!
+!        print *, 'diff cocg vs bicg = ', psi_norm(psi2 - psi)
+!
+!        call clean_ham_calc()
+!
+!    end subroutine test_bicg_cocg_comparison
+
+    subroutine test_cocg_solve2(test)
         class(unit_test_type), intent(inout) :: test
         type(TVdeParams) :: vde_params
-        real(rp) :: tot_energy, ele_in
+        real(rp) :: tot_energy, ele_in, norm, tol
 
-        !ele_in = 0.036_rp
-        ele_in = 0.1_rp / phys_h0
-        !ele_in = 0.001_rp
+        tol = 1.0e-6_rp
+
+        ele_in = 0.01_rp / phys_h0
         tot_energy = ele_in + neutral_energy(0,0,0)
 
         call init_ham_calc(ns, nt, nb)
         call init_vde_params(vde_params)
 
-        call vde_in(ele_in, 'Sigma', 'p+', vib_in, psi_in, vde_params)
+        ! solve Ax=b with b ... all d_states for p+
+        call vde_in(ele_in, 'Pi+', 'p+', vib_in, psi2, vde_params)
+        psi_in = psi2
+        call vde_in(ele_in, 'Sigma', 'p+', vib_in, psi2, vde_params)
+        psi_in = psi_in + psi2
+        call vde_in(ele_in, 'Pi-', 'p+', vib_in, psi2, vde_params)
+        psi_in = psi_in + psi2
 
         psi = (0.0_rp, 0.0_rp)
-        call cocg_solve(psi_in, psi, tot_energy, niter_max=3, info=.true.)
+        call cocg_solve(psi_in, psi, tot_energy, info=.true.)
 
+        ! solve Ax=b with b for Pi+ p+
+        call vde_in(ele_in, 'Pi+', 'p+', vib_in, psi_in, vde_params)
         psi2 = (0.0_rp, 0.0_rp)
-        call bicg_solve(psi_in, psi2, tot_energy, niter_max=3, info=.true.)
+        call cocg_solve(psi_in, psi2, tot_energy, info=.true.)
 
-        print *, 'diff cocg vs bicg = ', psi_norm(psi2 - psi)
+        ! solve Ax=b with b for Sigma p+
+        call vde_in(ele_in, 'Sigma', 'p+', vib_in, psi_in, vde_params)
+        psi3 = (0.0_rp, 0.0_rp)
+        call cocg_solve(psi_in, psi3, tot_energy, info=.true.)
 
-        call clean_ham_calc()
+        ! solve Ax=b with b for Pi- p+
+        call vde_in(ele_in, 'Pi-', 'p+', vib_in, psi_in, vde_params)
+        psi2 = (0.0_rp, 0.0_rp)
+        call cocg_solve(psi_in, psi4, tot_energy, info=.true.)
 
-    end subroutine test_bicg_cocg_comparison
+        ! psi = psi2 + psi3 + psi4
+        norm = psi_norm(psi - psi2 - psi3 - psi4)
+        print *, '||b - Ax|| = ', norm
+
+        call test%assert(0.0_rp, norm, tol=tol)
+
+    end subroutine test_cocg_solve2
 
 end module test_iter_methods

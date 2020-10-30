@@ -1,7 +1,7 @@
 program main
 
     use envir
-    use model
+    use model_params
 
     implicit none
 

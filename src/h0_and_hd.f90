@@ -21,7 +21,7 @@ module h0_and_hd
 
     use envir
     use general
-    use model
+    use model_params
     use psi_operators
 
     implicit none

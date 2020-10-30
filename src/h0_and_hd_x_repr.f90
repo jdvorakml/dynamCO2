@@ -6,7 +6,7 @@ module h0_and_hd_x_repr
 
     use envir
     use basis
-    use model
+    use model_params
     use h0_and_hd
 
     implicit none

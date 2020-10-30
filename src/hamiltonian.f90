@@ -20,7 +20,7 @@ module hamiltonian
 
     use envir
     use lho_operators, only: precalc_sqrt_for_lho_ops
-    use model
+    use model_params
     use h0_and_hd
     use fpotential_opt
     implicit none
@@ -74,20 +74,43 @@ module hamiltonian
 
 
     ! initialize hamiltonian calculation
-    subroutine init_ham_calc(ns, nt, nb)
+    subroutine init_ham_calc(ns, nt, nb, model)
         integer, intent(in) :: ns, nt, nb
+        character(*), optional, intent(in) :: model
+        character(:), allocatable :: model_type
+        
+        allocate(character(1) :: model_type)
+
+        if (present(model)) then
+            model_type = model
+        else
+            model_type = 'full'
+        end if
 
         print '(A)', repeat('-', 80)
         print '(A)', 'Initializing calculation of Hamiltonian'
         print '(A)', repeat('-', 80)
 
-        print '(A)', 'init_ham_parameters: initiating parameters &
+        print '(A)', 'init_ham_calc: initiating parameters &
             &of resonant energy...'
-        call init_hd_params(hd_parameters)
 
-        print '(A)', 'init_ham_parameters: initiating parameters &
+        print '(A)', 'init_ham_calc: initiating parameters &
             &of continuum coupling...'
-        call init_vde_params(vde_parameters)
+
+        if (model_type == 'full') then
+            print '(A)', 'init_ham_calc: initializing parameters&
+                & of Hd and Vde of full model...'
+            call init_hd_params(hd_parameters)
+            call init_vde_params(vde_parameters)
+
+        else if (model_type == 'freeze_asym') then
+            print '(A)', 'init_ham_calc: initializing parameters&
+                & of Hd and Vde of model with frozen asymmetric stretch...'
+            call init_hd_params_freeze_asym(hd_parameters)
+            call init_vde_params_freeze_asym(vde_parameters)
+        else
+            STOP 'init_ham_calc: Uknown model type! STOP...'
+        end if
 
         call init_basis_size(ns, nt, nb)
         ! precalculate square roots for lho operators
@@ -96,6 +119,8 @@ module hamiltonian
         call alloc_aux_arrays_for_f(ns, nt, nb)
 
         print '(A)', repeat('#', 80)
+
+        deallocate(model_type)
 
     end subroutine init_ham_calc
 

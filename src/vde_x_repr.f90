@@ -9,7 +9,7 @@ module vde_x_repr
 
     use envir
     use basis
-    use model
+    use model_params
 
     contains
 
