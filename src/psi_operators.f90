@@ -121,12 +121,16 @@ module psi_operators
         real(rp), optional, intent(in) :: t0
         complex(rp) :: pa(0:size(psi,2)-1), pa2(0:size(psi,2)-1)
         real(rp) :: t00
-        integer :: ns, nb, is, ib, lb, j
+        integer :: ns, nt, nb, is, ib, lb, j
 
         ns = size(psi, 1)
+        nt = size(psi, 2)
         nb = size(psi, 3)
 
         psi_out = (0.0_rp, 0.0_rp)
+
+        ! if basis size in asymmetric stretch is 1, just return 0
+        if (nt == 1) return
 
         if (present(t0)) then
             t00 = t0
@@ -155,12 +159,16 @@ module psi_operators
         real(rp), optional, intent(in) :: t0
         complex(rp) :: pa(0:size(psi,2)-1), pa2(0:size(psi,2)-1)
         real(rp) :: t00
-        integer :: ns, nb, is, ib, lb, j
+        integer :: ns, nt, nb, is, ib, lb, j
 
         ns = size(psi, 1)
+        nt = size(psi, 2)
         nb = size(psi, 3)
 
         psi_out = (0.0_rp, 0.0_rp)
+
+        ! if basis size in asymmetric stretch is 1, just return 0
+        if (nt == 1) return
 
         if (present(t0)) then
             t00 = t0

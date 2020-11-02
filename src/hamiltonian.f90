@@ -60,7 +60,7 @@ module hamiltonian
         nt_size = nt
         nb_size = nb
 
-        print '(A)', repeat('-', 80)
+        print '(A)', repeat('-', 79)
         print '(A)', 'Setting basis size'
         print '(A)', repeat('-', 80)
         print '(A, I0)', 'nd_size = ', nd_size
@@ -68,7 +68,7 @@ module hamiltonian
         print '(A, I0)', 'nt_size = ', nt_size
         print '(A, I0)', 'nb_size = ', nb_size
         print '(A, I0)', 'lb_max = ', lb_max
-        print '(A)', repeat('#', 80)
+        print '(A)', repeat('#', 79)
 
     end subroutine init_basis_size
 
@@ -87,9 +87,9 @@ module hamiltonian
             model_type = 'full'
         end if
 
-        print '(A)', repeat('-', 80)
+        print '(A)', repeat('-', 79)
         print '(A)', 'Initializing calculation of Hamiltonian'
-        print '(A)', repeat('-', 80)
+        print '(A)', repeat('-', 79)
 
         if (model_type == 'full') then
             print '(A)', 'init_ham_calc: initializing parameters&
@@ -99,7 +99,9 @@ module hamiltonian
 
         else if (model_type == 'freeze_asym') then
             print '(A)', 'init_ham_calc: initializing parameters&
-                & of Hd and Vde of model with frozen asymmetric stretch...'
+                & of Hd and Vde of model with '
+            print '(2A)', repeat(' ', len('init_ham_calc: ')), &
+                & 'frozen asymmetric stretch...'
             call init_hd_params_freeze_asym(hd_parameters)
             call init_vde_params_freeze_asym(vde_parameters)
 
@@ -113,7 +115,7 @@ module hamiltonian
         ! allocate auxiliary arrays for F(E)
         call alloc_aux_arrays_for_f(ns, nt, nb)
 
-        print '(A)', repeat('#', 80)
+        print '(A)', repeat('#', 79)
 
         deallocate(model_type)
 
