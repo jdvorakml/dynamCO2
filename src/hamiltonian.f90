@@ -91,12 +91,6 @@ module hamiltonian
         print '(A)', 'Initializing calculation of Hamiltonian'
         print '(A)', repeat('-', 80)
 
-        print '(A)', 'init_ham_calc: initiating parameters &
-            &of resonant energy...'
-
-        print '(A)', 'init_ham_calc: initiating parameters &
-            &of continuum coupling...'
-
         if (model_type == 'full') then
             print '(A)', 'init_ham_calc: initializing parameters&
                 & of Hd and Vde of full model...'
@@ -108,6 +102,7 @@ module hamiltonian
                 & of Hd and Vde of model with frozen asymmetric stretch...'
             call init_hd_params_freeze_asym(hd_parameters)
             call init_vde_params_freeze_asym(vde_parameters)
+
         else
             STOP 'init_ham_calc: Uknown model type! STOP...'
         end if

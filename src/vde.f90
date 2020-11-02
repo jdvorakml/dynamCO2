@@ -244,8 +244,6 @@ module vde
                 call vde_in(energy, d_char, e_char, vib_in, pp, params)
                 psi = psi + pp
 
-                !print '(3A,E24.16)', d_char, '  ', e_char, abs(sum(pp))
-
             end do
         end do
 

@@ -71,6 +71,11 @@ module lho_operators
         fc = x00 / sqrt2
         n = size(phi)
 
+        if (n == 1) then 
+            psi = (0.0_rp, 0.0_rp)
+            return
+        end if
+
         psi(0) = fc * phi(1)
         !psi(n-1) = sqrt(1.0_rp*(n-1)) * fc * phi(n-2)
         psi(n-1) = sqrt_for_lho_q_op(n-1) * fc * phi(n-2)
@@ -103,6 +108,11 @@ module lho_operators
 
         fc = 0.5_rp * x00 * x00
         n = size(phi)
+
+        if (n == 1) then 
+            psi = (0.0_rp, 0.0_rp)
+            return
+        end if
 
         pp = phi(0) + sqrt(2.0_rp) * phi(2)
         psi(0) = fc * pp

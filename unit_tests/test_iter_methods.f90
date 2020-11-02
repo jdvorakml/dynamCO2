@@ -14,7 +14,7 @@ module test_iter_methods
     complex(rp), allocatable, private :: psi4(:,:,:,:,:)
     complex(rp), allocatable, private :: matrix_a(:,:)
     complex(rp), allocatable, private :: matrix_b(:,:)
-    integer, parameter, private :: ns = 30, nt = 20, nb = 60
+    integer, parameter, private :: ns = 30, nt = 1, nb = 60
 
     contains
 
@@ -434,7 +434,6 @@ module test_iter_methods
 !        print *, '||b - Ax|| = ', norm
 !
 !        call test%assert(0.0_rp, norm, tol=tol)
-!        stop
 !
 !    end subroutine test_cocg_solve
 
@@ -595,7 +594,128 @@ module test_iter_methods
 !    end subroutine test_cocg_solve2
 
 
-    subroutine test_cocg_solve3(test)
+!    subroutine test_cocg_solve3(test)
+!        class(unit_test_type), intent(inout) :: test
+!        type(TVdeParams) :: vde_params
+!        real(rp) :: tot_energy, ele_in, norm, tol
+!        character(10) :: d_states(3), e_states(4), d_char, e_char
+!        integer :: i, j
+!
+!        tol = 1.0e-6_rp
+!
+!        ele_in = 1.0_rp / phys_h0
+!        tot_energy = ele_in + neutral_energy(0,0,0)
+!
+!        call init_ham_calc(ns, nt, nb)
+!        call init_vde_params(vde_params)
+!
+!        print '(A)', repeat('=', 79)
+!        print '(A)', 'Initial vector contains all contributions'
+!        print '(A,G0.6,A)', 'Initial electron energy = ', &
+!                ele_in * phys_h0, ' eV'
+!        print '(A)', repeat('=', 79)
+!
+!        call vde_in_all_states(ele_in, vib_in, psi_in, vde_params)
+!        
+!        psi = (0.0_rp, 0.0_rp)
+!        call cocg_solve(psi_in, psi, tot_energy, info=.true.)
+!
+!        call full_op(psi, psi4, tot_energy)
+!        print '(A,E20.12)', 'rhs final error = ', &
+!            & psi_norm(psi4 - psi_in)
+!
+!        print '(A)', repeat('#', 79)
+!
+!        psi2 = (0.0_rp, 0.0_rp)
+!        d_states(1) = 'Pi+'
+!        d_states(2) = 'Sigma'
+!        d_states(3) = 'Pi-'
+!        e_states = ['p+', 's ', 'p-', 'pz']
+!        do i = 1, 3
+!            d_char = trim(d_states(i))
+!            do j = 1, 4
+!                e_char = trim(e_states(j))
+!
+!                print '(A)', repeat('=', 79)
+!                print '(A,A,A,A)', 'In state: d_state = ', trim(d_char), &
+!                    & ', e_state = ', trim(e_char)
+!                print '(A,G0.6,A)', 'Initial electron energy = ', &
+!                    ele_in * phys_h0, ' eV'
+!                print '(A)', repeat('=', 79)
+!               
+!                call vde_in(ele_in, d_char, e_char, vib_in, psi_in, &
+!                    & vde_params)
+!
+!                psi3 = (0.0_rp, 0.0_rp)
+!                call cocg_solve(psi_in, psi3, tot_energy, info=.true.)
+!                psi2 = psi2 + psi3
+!
+!                call full_op(psi3, psi4, tot_energy)
+!                print '(A,E20.12)', 'rhs final error = ', &
+!                    & psi_norm(psi4 - psi_in)
+!
+!                print '(A)', repeat('#', 79)
+!            end do
+!        end do
+!
+!        print '(A,G0.8)', 'ele_in = ', ele_in
+!        print '(A,G0.8)', 'tot_energy = ', tot_energy
+!        print '(A)', 'psi - all b vectors at once'
+!        print '(A)', 'psi2 - b vectors separately'
+!        norm = psi_norm(psi - psi2)
+!        print '(A,E24.16)', 'norm(psi - psi2) = ', norm
+!
+!        call test%assert(0.0_rp, norm, tol=tol)
+!
+!        call clean_ham_calc()
+!
+!    end subroutine test_cocg_solve3
+
+!    subroutine test_freeze_asym(test)
+!        class(unit_test_type), intent(inout) :: test
+!        type(TVdeParams) :: vde_params
+!        real(rp) :: tot_energy, ele_in, norm, tol
+!
+!        tol = 1.0e-6_rp
+!
+!        ele_in = 1.0_rp / phys_h0
+!        tot_energy = ele_in + neutral_energy(0,0,0)
+!
+!        call init_ham_calc(ns, nt, nb, 'freeze_asym')
+!        call init_vde_params_freeze_asym(vde_params)
+!
+!        !call vde_in_all_states(ele_in, vib_in, psi_in, vde_params)
+!        call vde_in(ele_in, 'Pi+', 'pz', vib_in, psi_in, vde_params)
+!
+!        print *, sum(psi_in)
+!        print *
+!        print *, sum(psi_in(:,0,:,:,:))
+!        print *, sum(psi_in(:,1:,:,:,:))
+!
+!        psi = (0.0_rp, 0.0_rp)
+!        call cocg_solve(psi_in, psi, tot_energy, info=.true.)
+!
+!        call full_op(psi, psi2, tot_energy)
+!        norm = psi_norm(psi2 - psi_in)
+!        print *, '||b - Ax|| = ', norm
+!
+!        call test%assert(0.0_rp, norm, tol=tol)
+!
+!        print *, sum(psi(:,1:,:,:,:))
+!
+!        print *
+!        print *, sum(psi(:,:,:,:,1))
+!        print *, sum(psi(:,:,:,:,2))
+!        print *, sum(psi(:,:,:,:,3))
+!
+!        print *, psi(0,0,0,0,1)
+!        print *, psi(25,0,0,0,1)
+!        print *, psi(25,0,0,0,2)
+!        print *, psi(25,0,0,0,3)
+!
+!    end subroutine test_freeze_asym
+
+    subroutine test_freeze_asym2(test)
         class(unit_test_type), intent(inout) :: test
         type(TVdeParams) :: vde_params
         real(rp) :: tot_energy, ele_in, norm, tol
@@ -607,8 +727,8 @@ module test_iter_methods
         ele_in = 1.0_rp / phys_h0
         tot_energy = ele_in + neutral_energy(0,0,0)
 
-        call init_ham_calc(ns, nt, nb)
-        call init_vde_params(vde_params)
+        call init_ham_calc(ns, nt, nb, 'freeze_asym')
+        call init_vde_params_freeze_asym(vde_params)
 
         print '(A)', repeat('=', 79)
         print '(A)', 'Initial vector contains all contributions'
@@ -619,11 +739,11 @@ module test_iter_methods
         call vde_in_all_states(ele_in, vib_in, psi_in, vde_params)
         
         psi = (0.0_rp, 0.0_rp)
-        call cocg_solve(psi_in, psi, tot_energy, info=.true.)
+        !call cocg_solve(psi_in, psi, tot_energy, info=.true.)
 
-        call full_op(psi, psi4, tot_energy)
-        print '(A,E20.12)', 'rhs final error = ', &
-            & psi_norm(psi4 - psi_in)
+        !call full_op(psi, psi4, tot_energy)
+        !print '(A,E20.12)', 'rhs final error = ', &
+        !    & psi_norm(psi4 - psi_in)
 
         print '(A)', repeat('#', 79)
 
@@ -634,7 +754,7 @@ module test_iter_methods
         e_states = ['p+', 's ', 'p-', 'pz']
         do i = 1, 3
             d_char = trim(d_states(i))
-            do j = 1, 4
+            do j = 1, 3
                 e_char = trim(e_states(j))
 
                 print '(A)', repeat('=', 79)
@@ -670,6 +790,6 @@ module test_iter_methods
 
         call clean_ham_calc()
 
-    end subroutine test_cocg_solve3
+    end subroutine test_freeze_asym2
 
 end module test_iter_methods
