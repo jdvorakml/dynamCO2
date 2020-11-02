@@ -125,9 +125,10 @@ executable(projectexe,
         fortran_args: extra_flags,
         )
 
-## install fortran *.mod files to inc_dir
-## *.mod files are in directory where shared library mylib
-## is located (in build dir)
+# install fortran *.mod files to inc_dir
+# *.mod files are in directory where shared library mylib
+# is located (in build dir)
+# copy everythng not just *.mod files
 lib_build_dir = meson.current_build_dir()/'lib' + libname + '.so.p'
 
 install_subdir(lib_build_dir,
@@ -150,7 +151,14 @@ install_subdir(lib_build_dir,
 #zofu = dependency('zofu', required: true)
 
 # zofu files are in ~/.local/bin/, ~/.local/lib/, ~/.local/include/
-zofu_inc = '/home/jdvor/.local/include'
+# import filesystem module
+fs = import('fs')
+if fs.is_dir('/home/jdvor/.local/include')
+    zofu_inc = '/home/jdvor/.local/include'
+else
+    zofu_inc = '/home/jdvorak/.local/include'
+endif
+
 zofu = meson.get_compiler('fortran').find_library('zofu')
 zofu_driver = find_program('zofu-driver')
 
