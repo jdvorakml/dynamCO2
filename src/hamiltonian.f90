@@ -7,7 +7,9 @@ module hamiltonian
     !  1) initialize hamiltonian calculation 
     !      call init_ham_calc(ns, nt, nb)
     !       ns, nt, nb - numbers of basis states, see below
-    !  2) apply operator (E-H) on vector for E = tot_energy
+    !  2) get initial state |psi_in>, e.g.
+    !       call get_initial_state(ele_in, symmetry, psi)
+    !  3) apply operator (E-H) on vector for E = tot_energy
     !      call full_op(psi_in, psi, tot_energy, herm_conjg)
     !       if herm_conjg = False, then |psi> = (E-H)|psi_in>
     !       if herm_conjg = True, then |psi> = (E-H)^T*|psi_in>, where
@@ -134,7 +136,26 @@ module hamiltonian
 
     end subroutine init_ham_calc
 
+    ! deallocate auxiliary arrays used for calculation (E-H)|psi>
+    subroutine clean_ham_calc()
 
+        print '(A)', 'clean_ham_calc: deallocating auxiliary arrays...'
+        current_total_energy = -1000.0_rp
+        call dealloc_all_f_energy_terms()
+        call dealloc_aux_arrays_for_f()
+
+    end subroutine clean_ham_calc
+
+    ! return initial states |psi_in> for (E-H)|psi> = |psi_in> 
+    !  |psi_in> = Vde|vib_in>, where |vib_in> is ground vibrational state,
+    !  model parameters used for calculating |psi_in> are the same as the
+    !   params that were used in initializing Hamiltonian calculation
+    !   (init_ham_calc(...))
+    ! ele_in = initial electron energy
+    ! symmetry = p+, s, p-, pz, p, all
+    !   p - return sum of p+ and p- contirbutions
+    !   all - return sum of p+, s, p-, and pz contrinutions
+    ! psi - returned initial state |psi_in>
     subroutine get_initial_state(ele_in, symmetry, psi)
         real(rp), intent(in) :: ele_in
         character(*), intent(in) :: symmetry
@@ -155,17 +176,6 @@ module hamiltonian
         deallocate(vib_in)
 
     end subroutine get_initial_state
-
-
-    ! deallocate auxiliary arrays used for calculation (E-H)|psi>
-    subroutine clean_ham_calc()
-
-        print '(A)', 'clean_ham_calc: deallocating auxiliary arrays...'
-        current_total_energy = -1000.0_rp
-        call dealloc_all_f_energy_terms()
-        call dealloc_aux_arrays_for_f()
-
-    end subroutine clean_ham_calc
 
     ! -------------------------------------------------------------------------
     ! Full operator E - H(E) = E - H0 - Hd - F(E)
