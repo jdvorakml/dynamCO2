@@ -5,10 +5,21 @@ module hamiltonian
     ! =========================================================================
     ! how to run |psi> = (E-H)|psi_in>
     !  1) initialize hamiltonian calculation 
-    !      call init_ham_calc(ns, nt, nb)
+    !      call init_ham_calc(ns, nt, nb, model)
     !       ns, nt, nb - numbers of basis states, see below
+    !       model - optional string to select which Hd and Vde parameters
+    !        should be used to calculate (E-H)|psi_in>,
+    !        default = full model, other options - model with frozen asymmetric
+    !        stretch (model = 'freeze_asym'), model with frozen bending
+    !        (model = 'freeze_bending')
     !  2) get initial state |psi_in>, e.g.
     !       call get_initial_state(ele_in, symmetry, psi)
+    !        ele_in = energy of the incoming electron
+    !        symmetry = symmetry of incoming electron
+    !           options: p+, s, p-, pz, p, all
+    !            p means sum of p+ and p- contributions
+    !            all means sum of p+, s, p-, and pz contributions
+    !        psi = returned initial state   
     !  3) apply operator (E-H) on vector for E = tot_energy
     !      call full_op(psi_in, psi, tot_energy, herm_conjg)
     !       if herm_conjg = False, then |psi> = (E-H)|psi_in>
@@ -18,6 +29,8 @@ module hamiltonian
     !     - energy terms of F(E) are calculated only once when new tot_energy 
     !       is encountered, current calculated energy is stored is module
     !       variable current_total_energy
+    !  4) after calculation - deallocate auxiliary arrays 
+    !      call clean_ham_calc()
     ! #########################################################################
 
     use envir

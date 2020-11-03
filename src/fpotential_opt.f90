@@ -39,8 +39,8 @@ module fpotential_opt
     ! #########################################################################
 
     use envir
-    use general
     use model_params
+    use lho_operators, only: lval
     use psi_operators
     use h0_and_hd
     implicit none

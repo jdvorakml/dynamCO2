@@ -2,7 +2,6 @@ module test_psi_operators
 
     use envir
     use basis
-    use general
     use lho_operators
     use psi_operators
     use zofu

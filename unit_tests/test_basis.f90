@@ -7,20 +7,6 @@ module test_basis
 
     contains
 
-    subroutine test_lval(test)
-        class(unit_test_type), intent(inout) :: test
-
-        call test%assert(0, lval(0))
-        call test%assert(1, lval(1))
-        call test%assert(1, lval(5))
-        call test%assert(1, lval(131))
-        call test%assert(2, lval(2))
-        call test%assert(2, lval(4))
-        call test%assert(2, lval(122))
-
-    end subroutine test_lval
-
-
     subroutine test_vib_fn_expansion_x_repr(test)
         class(unit_test_type), intent(inout) :: test
         complex(rp), allocatable :: psi(:,:,:,:)

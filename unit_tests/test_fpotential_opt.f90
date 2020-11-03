@@ -1,7 +1,6 @@
 module test_fpotential_opt
 
     use envir
-    use general
     use model_params
     use lho_operators
     use fpotential

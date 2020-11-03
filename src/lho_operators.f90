@@ -7,7 +7,6 @@ module lho_operators
     !  call precalc_sqrt_for_lho_ops(n)
 
     use envir
-    use general
     implicit none
 
     ! arrays to store precalculated square roots for q and q^2 operators
@@ -49,7 +48,7 @@ module lho_operators
     ! which is the result of acting of operator O on initial vector phi(:)
     ! |phi> = \sum_n phi(n) |n>, |psi> = O|phi>
     ! psi(n) = <n|psi> = <n|O|phi> = \sum_m <n|O|m> phi(m)
-
+    !
     ! coordinate operator q
     ! if x0 is given, then acting by operator x = x0 * q (x in bohrs)
     subroutine operator_q(phi, psi, x0)
@@ -211,11 +210,31 @@ module lho_operators
     ! -------------------------------------------------------------------------
     ! subroutines below return the vector of expansion coefficients psi(:,:) 
     ! which is the result of acting of operator O on initial vector phi(:,:)
-    ! 
     ! |phi> = \sum_n\sum_l phi(n,l) |n,l>, values of l are restricted to 
     !  be abs(l) <= 2, i.e. for n even, l = -2, 0, 2, for n odd, l = -1, 1
+    !  (for n = 0, l = 0) 
     ! |psi> = O|phi>
     ! psi(n,l) = <n,l|psi> = <n,l|O|phi> = \sum_m\sum_k <n,l|O|m,k> phi(m,k)
+    !
+    ! auxiliary function
+    ! for n = 0 return 0
+    ! for n odd return 1
+    ! for n even return 2
+    ! that is for given n, the following values of l are valid
+    !  l = -lval(n), lval(n), 2
+    ! i.e.  n = 0, l =0
+    !       n even (>0), l = -2, 0, 2
+    !       n odd, l = -1, 1
+    integer function lval(n)
+        integer, intent(in) :: n
+
+        if (n > 0) then
+            lval = 2 - mod(n,2)
+        else
+            lval = 0
+        end if
+
+    end function lval
 
     ! auxiliary signum functions 
     ! return (-1) for j > 0

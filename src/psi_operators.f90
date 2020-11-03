@@ -12,15 +12,26 @@ module psi_operators
     !     d = 1, 2, 3 - discrete states
     !
     ! Coefficients are stored in five-dimensional array
-    !  psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-2:2,1:3).
+    !  psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-2:2,1:3),
+    !  i.e. 1st index - symmetric stretch (ns)
+    !       2nd index - asymmetric stretch (nt)
+    !       3rd and 4th indices - bending (nb,lb)
+    !       5th index - discrete state (d)
     !
     ! Coordinate operators given by subroutines below act only on vibrational
     !  part of the wave function, i.e. on 
     !  vib_psi(0:ns_size-1,0:nt_size-1,0:nb_size-1,-2:2).
+    !
+    ! The following operators are implemented:
+    ! 1) symmetric stretch - coordinate s
+    !     operators: s, polynomial(s)
+    ! 2) asymmetric stretch - coordinate t
+    !     operators: t, t^2, t^4
+    ! 3) bending - coordinates Q+, Q-, rho^2 = Q+Q- = Q-Q+
+    !     operators: Q+, Q-, Q+^2, Q-^2, rho^2, rho^4 
     ! #########################################################################
 
     use envir
-    use general
     use lho_operators
 
     implicit none

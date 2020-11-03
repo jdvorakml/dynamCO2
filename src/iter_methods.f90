@@ -3,9 +3,10 @@ module iter_methods
     ! =========================================================================
     ! Solve (E-H)|psi> = |psi_in> using iterative methods
     ! =========================================================================
+    ! implemented methods (no preconditioning): COCG, BiCG 
 
     use envir
-    use general
+    use lho_operators, only: lval
     use hamiltonian
     implicit none
 
@@ -14,8 +15,8 @@ module iter_methods
     ! -------------------------------------------------------------------------
     ! Auxiliary functions for iterative methods
     ! -------------------------------------------------------------------------
-
-    ! Euclidean norm of full wave function psi
+    ! Euclidean norm of full wave function vector psi 
+    ! |\sum_i conjg(psi_i) * psi_i||, where i is multiindex i = (ns,nt,nb,lb,d)
     real(rp) function psi_norm(psi)
         complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
         complex(rp) :: suma, hlp
@@ -77,7 +78,7 @@ module iter_methods
     end function psi_dot_product
 
     ! symmetric dot product of two psi vectors 
-    ! [<psi1,psi2]> = \sum_i psi1_i * psi2_i - no complex conjugate
+    ! [psi1, psi2] = \sum_i psi1_i * psi2_i - no complex conjugate
     complex(rp) function psi_sym_product(psi1, psi2)
         complex(rp), intent(in) :: psi1(0:,0:,0:,-2:,:)
         complex(rp), intent(in) :: psi2(0:,0:,0:,-2:,:)

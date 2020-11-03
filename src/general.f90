@@ -17,21 +17,6 @@ module general
 
     contains
 
-    ! for n = 0 return 0
-    ! for n odd return 1
-    ! for n even return 2
-    integer function lval(n)
-        integer, intent(in) :: n
-
-        if (n > 0) then
-            lval = 2 - mod(n,2)
-        else
-            lval = 0
-        end if
-
-    end function lval
-
-
     real(rp) function factorial(n)
         integer, intent(in) :: n
         real(rp) :: s

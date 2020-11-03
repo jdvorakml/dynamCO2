@@ -11,7 +11,7 @@ module h0_and_hd
     !       ns = number of symmetric stretch states
     !       nt = number of asymmetric stretch states
     !       nb = number of bending states
-    !  2) apply (E-H0) on vector
+    !  2) apply (E-H0) on vector - |psi> = (E-H0)|psi_in>
     !      call emh0_op(psi_in, psi)
     !
     ! how to run |psi> = Hd|psi_in>
@@ -20,8 +20,8 @@ module h0_and_hd
     ! #########################################################################
 
     use envir
-    use general
     use model_params
+    use lho_operators, only: lval
     use psi_operators
 
     implicit none

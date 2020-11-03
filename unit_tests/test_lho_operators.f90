@@ -17,6 +17,20 @@ module test_lho_operators
     end subroutine setup
 
 
+    subroutine test_lval(test)
+        class(unit_test_type), intent(inout) :: test
+
+        call test%assert(0, lval(0))
+        call test%assert(1, lval(1))
+        call test%assert(1, lval(5))
+        call test%assert(1, lval(131))
+        call test%assert(2, lval(2))
+        call test%assert(2, lval(4))
+        call test%assert(2, lval(122))
+
+    end subroutine test_lval
+
+
     subroutine test_operator_q(test)
         class(unit_test_type), intent(inout) :: test
         complex(rp) :: coefs(0:60), f, qf, qcoefs(0:60)
