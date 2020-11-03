@@ -820,4 +820,107 @@ module test_vde
 
     end subroutine test_extract_sym_part_of_wf
 
+
+    subroutine test_vde_in_one_e_sym(test)
+        class(unit_test_type), intent(inout) :: test
+        type(TVdeParams) :: params
+        complex(rp) :: g
+        real(rp) :: energy, tol
+
+        tol = 1.0e-14_rp
+        energy = 0.024_rp
+
+        call init_vde_params(params)
+
+        psi_in = (0.0_rp, 0.0_rp)
+        call vde_in(energy, 'Pi+', 'p+', vib_in, psi2, params)
+        psi_in = psi_in + psi2
+        call vde_in(energy, 'Sigma', 'p+', vib_in, psi2, params)
+        psi_in = psi_in + psi2
+        call vde_in(energy, 'Pi-', 'p+', vib_in, psi2, params)
+        psi_in = psi_in + psi2
+
+        call vde_in_one_e_sym(energy, 'p+', vib_in, psi, params)
+        
+        g = sum(conjg(psi_in - psi) * (psi_in - psi))
+        print *
+        print *, g
+        call test%assert(0.0_rp, real(g), tol=tol)
+        call test%assert(0.0_rp, aimag(g), tol=tol)
+
+
+        psi_in = (0.0_rp, 0.0_rp)
+        call vde_in(energy, 'Pi+', 's', vib_in, psi2, params)
+        psi_in = psi_in + psi2
+        call vde_in(energy, 'Sigma', 's', vib_in, psi2, params)
+        psi_in = psi_in + psi2
+        call vde_in(energy, 'Pi-', 's', vib_in, psi2, params)
+        psi_in = psi_in + psi2
+
+        call vde_in_one_e_sym(energy, 's', vib_in, psi, params)
+        
+        g = sum(conjg(psi_in - psi) * (psi_in - psi))
+        print *, g
+        call test%assert(0.0_rp, real(g), tol=tol)
+        call test%assert(0.0_rp, aimag(g), tol=tol)
+
+
+        psi_in = (0.0_rp, 0.0_rp)
+        call vde_in(energy, 'Pi+', 'p-', vib_in, psi2, params)
+        psi_in = psi_in + psi2
+        call vde_in(energy, 'Sigma', 'p-', vib_in, psi2, params)
+        psi_in = psi_in + psi2
+        call vde_in(energy, 'Pi-', 'p-', vib_in, psi2, params)
+        psi_in = psi_in + psi2
+
+        call vde_in_one_e_sym(energy, 'p-', vib_in, psi, params)
+        
+        g = sum(conjg(psi_in - psi) * (psi_in - psi))
+        print *, g
+        call test%assert(0.0_rp, real(g), tol=tol)
+        call test%assert(0.0_rp, aimag(g), tol=tol)
+
+
+        psi_in = (0.0_rp, 0.0_rp)
+        call vde_in(energy, 'Pi+', 'pz', vib_in, psi2, params)
+        psi_in = psi_in + psi2
+        call vde_in(energy, 'Sigma', 'pz', vib_in, psi2, params)
+        psi_in = psi_in + psi2
+        call vde_in(energy, 'Pi-', 'pz', vib_in, psi2, params)
+        psi_in = psi_in + psi2
+
+        call vde_in_one_e_sym(energy, 'pz', vib_in, psi, params)
+        
+        g = sum(conjg(psi_in - psi) * (psi_in - psi))
+        print *, g
+        call test%assert(0.0_rp, real(g), tol=tol)
+        call test%assert(0.0_rp, aimag(g), tol=tol)
+
+
+        psi_in = (0.0_rp, 0.0_rp)
+        call vde_in(energy, 'Pi+', 'p+', vib_in, psi2, params)
+        psi_in = psi_in + psi2
+        call vde_in(energy, 'Sigma', 'p+', vib_in, psi2, params)
+        psi_in = psi_in + psi2
+        call vde_in(energy, 'Pi-', 'p+', vib_in, psi2, params)
+        psi_in = psi_in + psi2
+        call vde_in(energy, 'Pi+', 'p-', vib_in, psi2, params)
+        psi_in = psi_in + psi2
+        call vde_in(energy, 'Sigma', 'p-', vib_in, psi2, params)
+        psi_in = psi_in + psi2
+        call vde_in(energy, 'Pi-', 'p-', vib_in, psi2, params)
+        psi_in = psi_in + psi2
+
+        call vde_in_one_e_sym(energy, 'p', vib_in, psi, params)
+        
+        g = sum(conjg(psi_in - psi) * (psi_in - psi))
+        print *, g
+        call test%assert(0.0_rp, real(g), tol=tol)
+        call test%assert(0.0_rp, aimag(g), tol=tol)
+
+
+
+    end subroutine test_vde_in_one_e_sym
+
+
 end module test_vde

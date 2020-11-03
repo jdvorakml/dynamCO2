@@ -250,6 +250,54 @@ module vde
         deallocate(pp)
 
     end subroutine vde_in_all_states
+
+    ! return the initial vector containing all contributions for one symmetry,
+    ! i.e.
+    !         (Vde_Pi+_e|vib_in>  )
+    !   psi = (Vde_Sigma_e|vib_in>), where e = p+, s, p-, or pz.
+    !         (Vde_Pi-_e|vib_in>  )
+    ! e_sym = electron state symmetry = p+, s, p-, pz, p
+    !  e_sym = p returns sum of p+ and p- contributions
+    ! energy = energy of the incoming electron
+    ! vib_in = initial vibrational state of the molecule
+    subroutine vde_in_one_e_sym(energy, e_sym, vib_in, psi, params)
+        real(rp), intent(in) :: energy
+        character(*), intent(in) :: e_sym
+        complex(rp), intent(in) :: vib_in(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
+        type(TVdeParams), intent(in) :: params
+        complex(rp), allocatable :: pp(:,:,:,:,:)
+        character(10) :: d_states(3)
+        character(:), allocatable :: d_char
+        integer :: i
+
+        d_states(1) = 'Pi+'
+        d_states(2) = 'Sigma'
+        d_states(3) = 'Pi-'
+
+        allocate(pp, mold=psi)
+        psi = (0.0_rp, 0.0_rp)
+
+        if (e_sym == 'p') then
+            do i = 1, 3
+                d_char = trim(d_states(i))
+                call vde_in(energy, d_char, 'p+', vib_in, pp, params)
+                psi = psi + pp
+                call vde_in(energy, d_char, 'p-', vib_in, pp, params)
+                psi = psi + pp
+            end do
+        else
+            do i = 1, 3
+                d_char = trim(d_states(i))
+                call vde_in(energy, d_char, e_sym, vib_in, pp, params)
+                psi = psi + pp
+            end do
+        end if
+
+        deallocate(pp)
+
+    end subroutine vde_in_one_e_sym
+
    
     ! Vde_in: |vib> --> Vde|d>|vib>
     ! energy = electron energy
