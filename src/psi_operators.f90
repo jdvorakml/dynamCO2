@@ -235,12 +235,15 @@ module psi_operators
         real(rp), optional, intent(in) :: r0
         complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
         real(rp) :: r00
-        integer :: ns, nt, is, it
+        integer :: ns, nt, nb, is, it
 
         ns = size(psi, 1)
         nt = size(psi, 2)
+        nb = size(psi, 3)
 
         psi_out = (0.0_rp, 0.0_rp)
+
+        if (nb == 1) return
 
         if (present(r0)) then
             r00 = r0
@@ -266,12 +269,15 @@ module psi_operators
         real(rp), optional, intent(in) :: r0
         complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
         real(rp) :: r00
-        integer :: ns, nt, is, it
+        integer :: ns, nt, nb, is, it
 
         ns = size(psi, 1)
         nt = size(psi, 2)
+        nb = size(psi, 3)
 
         psi_out = (0.0_rp, 0.0_rp)
+
+        if (nb == 1) return
 
         if (present(r0)) then
             r00 = r0
@@ -297,12 +303,15 @@ module psi_operators
         real(rp), optional, intent(in) :: r0
         complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
         real(rp) :: r00
-        integer :: ns, nt, is, it
+        integer :: ns, nt, nb, is, it
 
         ns = size(psi, 1)
         nt = size(psi, 2)
+        nb = size(psi, 3)
 
         psi_out = (0.0_rp, 0.0_rp)
+
+        if (nb == 1) return
 
         if (present(r0)) then
             r00 = r0
@@ -328,12 +337,15 @@ module psi_operators
         real(rp), optional, intent(in) :: r0
         complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
         real(rp) :: r00
-        integer :: ns, nt, is, it
+        integer :: ns, nt, nb, is, it
 
         ns = size(psi, 1)
         nt = size(psi, 2)
+        nb = size(psi, 3)
 
         psi_out = (0.0_rp, 0.0_rp)
+
+        if (nb == 1) return
 
         if (present(r0)) then
             r00 = r0
@@ -359,12 +371,15 @@ module psi_operators
         real(rp), optional, intent(in) :: r0
         complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
         real(rp) :: r00
-        integer :: ns, nt, is, it
+        integer :: ns, nt, nb, is, it
 
         ns = size(psi, 1)
         nt = size(psi, 2)
+        nb = size(psi, 3)
 
         psi_out = (0.0_rp, 0.0_rp)
+
+        if (nb == 1) return
 
         if (present(r0)) then
             r00 = r0

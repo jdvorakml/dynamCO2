@@ -288,4 +288,83 @@ module model_params
     end subroutine init_vde_params_freeze_asym
     ! #########################################################################
 
+    ! -------------------------------------------------------------------------
+    ! Parameters of Hd and Vde with frozen bending
+    ! -------------------------------------------------------------------------
+    !
+    ! return parameters of resonant energy Hd term of Hamiltonian
+    subroutine init_hd_params_freeze_bending(pars)
+        type(THdParams), intent(out) :: pars
+        real(rp) :: Ep2bA(3), Ep2bB(3), Ep4bA(2), Ep4bB(2)
+
+        Ep2bA = [0.0040744108_rp, -0.0014648726_rp, 9.42375e-05_rp]
+        Ep2bB = [-0.0018234191_rp, -0.0001119183_rp, 0.0_rp]
+        Ep4bA = [1.22239e-05_rp, 0.0_rp]
+        Ep4bB = [5.4899e-06_rp, 7.31e-08_rp]
+
+        ! parameters
+        pars%Ep0 = TPoly([0.1322917698_rp, 0.0201304549_rp, 0.0004031031_rp], &
+            & 'Ep0')
+        ! Ep2b = 0.5 * (Ep2bA + Ep2bB)
+        pars%Ep2b = TPoly([0.0_rp], 'Ep2b')
+        pars%Ep2u = TPoly([0.001267452_rp, 3.106e-06_rp, 2.287e-07_rp], 'Ep2u')
+        ! Ep4b = 0.5 * (Ep4bA + Ep4bB)
+        pars%Ep4b = TPoly([0.0_rp], 'Ep4b')
+        pars%Es0 = TPoly([0.3999999997_rp], 'Es0')
+        pars%Es2b = TPoly([0.0_rp], 'Es2b')
+        pars%Es2u = TPoly([0.0299347118_rp, 0.0044367109_rp, 4.91985e-05_rp], &
+            & 'Es2u')
+        pars%Es4b = TPoly([0.0_rp], 'Es4b')
+        pars%Es4u = TPoly([0.0020877585_rp, 0.0005067774_rp, 3.20745e-05_rp], &
+            & 'Es4u')
+        pars%Es4bu = TPoly([0.0_rp], 'Es4bu')
+        pars%lbd = TPoly([0.0_rp], 'lbd')
+        ! g = 0.5 * (Ep2bA - Ep2bB)
+        pars%g = TPoly([0.0_rp], 'g')
+        ! kappa = 0.5 * (Ep4bA - Ep4bB)
+        pars%kappa = TPoly([0.0_rp], 'kappa')
+
+    end subroutine init_hd_params_freeze_bending
+
+    ! return parameters of coupling Vde to continuum
+    subroutine init_vde_params_freeze_bending(pars)
+        type(TVdeParams), intent(out) :: pars
+        real(rp) :: alpp, alps, aA(4), aB(3), bA, bB
+
+        alpp = 0.75_rp
+        alps = 0.25_rp
+
+        aA = [-0.0084071892_rp, 0.0019155808_rp, -7.82791e-05_rp, &
+            -1.49128e-05_rp]
+        bA = 5.4980455807_rp
+        aB = [0.0001839166_rp, -4.80367e-05_rp, 2.2031e-06_rp]
+        bB = 33.4183177807_rp
+
+        ! parameters
+        pars%vpp0 = TVdeTerm([0.1026518421_rp, 0.0118940276_rp, &
+            & 0.0005783947_rp], alpp, 2.9575358336_rp, 'vpp0')
+        ! vpp2b = 0.5 * (vpp2bA + vpp2bB)
+        pars%vpp2b = TVdeTerm2([0.0_rp], alpp, bA, [0.0_rp], alpp, bB, &
+            & 'vpp2b')
+        pars%vpp2u = TVdeTerm([0.0016150696_rp, 3.22618e-05_rp, -8.639e-07_rp], &
+            & alpp, 3.38146532_rp, 'vpp2u')
+        pars%vss0 = TVdeTerm([0.1009982139_rp, -0.0378807471_rp, 0.0031372557_rp], &
+            & alps, 6.9267071344_rp, 'vss0')
+        pars%vss2b = TVdeTerm([0.0_rp], alps, 12.6179009243_rp, 'vss2b')
+        pars%vss2u = TVdeTerm([0.0507492759_rp, 0.0064009298_rp, -2.49521e-05_rp], &
+            & alps, 199.99999998_rp, 'vss2u')
+        pars%vps = TVdeTerm([0.0_rp], alps, 0.6006995528_rp, 'vps')
+        pars%wps = TVdeTerm([0.0_rp], alps, 1.8082484513_rp, 'wps')
+        ! wpp = 0.5 * (vpp2bA - vpp2bB)
+        pars%wpp = TVdeTerm2([0.0_rp], alpp, bA, [0.0_rp], alpp, bB, &
+            'wpp')
+        pars%vpz = TVdeTerm([0.0_rp], alpp, 20.7909476508_rp, 'vpz')
+        pars%vsp = TVdeTerm([0.0_rp], alpp, 2.0416372861_rp, 'vsp')
+        pars%vsz = TVdeTerm([0.1289807446_rp, 0.0132804697_rp, 0.0016691809_rp], &
+            & alpp, 36.6514869713_rp, 'vsz')
+
+    end subroutine init_vde_params_freeze_bending
+    ! #########################################################################
+
+
 end module model_params
