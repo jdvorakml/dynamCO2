@@ -5,11 +5,13 @@ module test_hamiltonian
     use h0_and_hd_x_repr
     use fpotential_x_repr
     use hamiltonian
+    use vde
     use zofu
     implicit none
 
     complex(rp), allocatable, private :: psi_in(:,:,:,:,:), &
-        & psi(:,:,:,:,:), psi2(:,:,:,:,:), psi_in2(:,:,:,:,:)
+        & psi(:,:,:,:,:), psi2(:,:,:,:,:), psi_in2(:,:,:,:,:), &
+        & vib_in(:,:,:,:)
     integer, parameter, private :: ns = 30, nt = 20, nb = 60
 
     contains
@@ -27,6 +29,10 @@ module test_hamiltonian
         psi2 = (0.0_rp, 0.0_rp)
         psi_in = (0.0_rp, 0.0_rp)
         psi_in2 = (0.0_rp, 0.0_rp)
+
+        allocate(vib_in(0:ns-1,0:nt-1,0:nb-1,-2:2))
+        vib_in = (0.0_rp, 0.0_rp)
+        vib_in(0,0,0,0) = (1.0_rp, 0.0_rp)
 
         lb = 0
         do d = 1, 3
@@ -59,7 +65,7 @@ module test_hamiltonian
 
     subroutine teardown()
 
-        deallocate(psi, psi_in, psi2)
+        deallocate(psi, psi_in, psi2, psi_in2, vib_in)
 
     end subroutine teardown
 
@@ -124,8 +130,45 @@ module test_hamiltonian
         call test%assert(real(g(1)), real(f(1)), tol=tol)
         call test%assert(aimag(g(1)), aimag(f(1)), tol=tol)
 
+        call clean_ham_calc()
 
     end subroutine test_full_op
+
+
+    subroutine test_get_initial_state(test)
+        class(unit_test_type), intent(inout) :: test
+        real(rp) :: ele_in, tol
+        type(TVdeParams) :: params
+        complex(rp) :: g
+
+        tol = 1.0e-14_rp
+        ele_in = 1.0_rp / phys_h0
+
+
+        call init_vde_params(params)
+        call vde_in_all_states(ele_in, vib_in, psi2, params)
+
+        call init_ham_calc(ns, nt, nb)
+        call get_initial_state(ele_in, 'all', psi)
+
+        g = sum(conjg(psi2 - psi) * (psi2 - psi))
+        print *, g
+        call test%assert(0.0_rp, real(g), tol=tol)
+        call test%assert(0.0_rp, aimag(g), tol=tol)
+
+
+        call vde_in_one_e_sym(ele_in, 'p', vib_in, psi2, params)
+
+        call get_initial_state(ele_in, 'p', psi)
+
+        g = sum(conjg(psi2 - psi) * (psi2 - psi))
+        print *, g
+        call test%assert(0.0_rp, real(g), tol=tol)
+        call test%assert(0.0_rp, aimag(g), tol=tol)
+
+        call clean_ham_calc()
+
+     end subroutine test_get_initial_state
 
 
 end module test_hamiltonian

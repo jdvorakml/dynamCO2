@@ -23,6 +23,7 @@ module hamiltonian
     use model_params
     use h0_and_hd
     use fpotential_opt
+    use vde, only: vde_in_all_states, vde_in_one_e_sym
     implicit none
 
     ! -------------------------------------------------------------------------
@@ -105,9 +106,21 @@ module hamiltonian
             call init_hd_params_freeze_asym(hd_parameters)
             call init_vde_params_freeze_asym(vde_parameters)
 
+        else if (model_type == 'freeze_bending') then
+            print '(A)', 'init_ham_calc: initializing parameters&
+                & of Hd and Vde of model with '
+            print '(2A)', repeat(' ', len('init_ham_calc: ')), &
+                & 'frozen bending...'
+            call init_hd_params_freeze_bending(hd_parameters)
+            call init_vde_params_freeze_bending(vde_parameters)
+
         else
             STOP 'init_ham_calc: Uknown model type! STOP...'
         end if
+        
+        ! print parameters
+        call print_hd_params(hd_parameters)
+        call print_vde_params(vde_parameters)
 
         call init_basis_size(ns, nt, nb)
         ! precalculate square roots for lho operators
@@ -122,9 +135,32 @@ module hamiltonian
     end subroutine init_ham_calc
 
 
+    subroutine get_initial_state(ele_in, symmetry, psi)
+        real(rp), intent(in) :: ele_in
+        character(*), intent(in) :: symmetry
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
+        complex(rp), allocatable :: vib_in(:,:,:,:)
+
+        allocate(vib_in(0:size(psi,1)-1,0:size(psi,2)-1,0:size(psi,3)-1,-2:2))
+
+        vib_in = (0.0_rp, 0.0_rp)
+        vib_in(0,0,0,0) = (1.0_rp, 0.0_rp)
+
+        if (symmetry == 'all') then
+            call vde_in_all_states(ele_in, vib_in, psi, vde_parameters)
+        else
+            call vde_in_one_e_sym(ele_in, symmetry, vib_in, psi, vde_parameters)
+        end if
+
+        deallocate(vib_in)
+
+    end subroutine get_initial_state
+
+
     ! deallocate auxiliary arrays used for calculation (E-H)|psi>
     subroutine clean_ham_calc()
 
+        print '(A)', 'clean_ham_calc: deallocating auxiliary arrays...'
         current_total_energy = -1000.0_rp
         call dealloc_all_f_energy_terms()
         call dealloc_aux_arrays_for_f()
