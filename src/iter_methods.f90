@@ -7,7 +7,7 @@ module iter_methods
 
     use envir
     use lho_operators, only: lval
-    use hamiltonian
+    use hamiltonian2
     implicit none
 
     contains

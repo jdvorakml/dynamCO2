@@ -5,7 +5,7 @@ module test_symmetries
     use lho_operators
     use vde
     use h0_and_hd
-    use hamiltonian
+    use hamiltonian2
     use zofu
     implicit none
 

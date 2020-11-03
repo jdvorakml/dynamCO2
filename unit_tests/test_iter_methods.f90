@@ -3,7 +3,7 @@ module test_iter_methods
     use envir
     use vde
     use h0_and_hd
-    use hamiltonian
+    use hamiltonian2
     use iter_methods
     use zofu
     implicit none
