@@ -8,7 +8,7 @@ module h0_and_hd_x_repr
     use basis
     use model_params
     use lho_operators, only: lval
-    use h0_and_hd
+!    use h0_and_hd
 
     implicit none
 

@@ -72,6 +72,20 @@ module model_params
 
     end function V0
 
+    ! energy of vibrational states of neutral potential
+    ! E0(ns, nt, nb) = omg_s * (ns + 1/2) + omg_t * (nt + 1/2) +
+    !                   + omg_b * (nb + 1)
+    real(rp) function neutral_energy(ns, nt, nb)
+        integer, intent(in) :: ns, nt, nb
+        real(rp) :: energy
+
+        energy = OMG_SYM * (ns + 0.5_rp)
+        energy = energy + OMG_ASYM * (nt + 0.5_rp)
+        energy = energy + OMG_BEND * (nb + 1.0_rp)
+        neutral_energy = energy
+
+    end function neutral_energy
+
     ! print info about all parameters of hd term of hamiltonian
     subroutine print_hd_params(params)
         type(THdParams), intent(in) :: params

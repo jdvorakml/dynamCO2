@@ -1,0 +1,84 @@
+module test_h0_operator
+
+    use envir
+    use basis
+    use lho_operators
+    use h0_operator
+    use h0_operator_x_repr
+    use zofu
+    implicit none
+
+    complex(rp), allocatable, private :: psi(:,:,:,:,:), psi_in(:,:,:,:,:)
+    integer, parameter, private :: ns = 30, nt = 20, nb = 60
+
+    contains
+
+    subroutine setup()
+        integer :: is, it, ib, lb, d, pp
+
+        call precalc_sqrt_for_lho_ops(max(ns,nt,nb)+10)
+
+        allocate(psi(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
+        allocate(psi_in(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
+        psi = (0.0_rp, 0.0_rp)
+        psi_in = (0.0_rp, 0.0_rp)
+
+        lb = 0
+        do d = 1, 3
+            do ib = 0, nb - 1, 2
+                do it = 0, nt - 1
+                    do is = 0, ns - 1
+                        pp = is+it+ib+lb+d
+                        psi_in(is,it,ib,lb,d) = (-1)*pp &
+                            & * (0.175_rp, -0.23_rp) * exp(-1.5_rp * pp)
+                    end do
+                end do
+            end do
+        end do
+
+    end subroutine setup
+
+
+    subroutine teardown()
+
+        deallocate(psi, psi_in)
+
+    end subroutine teardown
+
+
+    subroutine test_TOperatorH0(test)
+        class(unit_test_type), intent(inout) :: test
+        real(rp) :: tol, tot_energy, s, t, rho, phi
+        complex(rp) :: g(3), f(3)
+        type(TOperatorH0) :: h0_op
+        integer :: d
+
+        tot_energy = 0.036_rp
+        tol = 1.0e-10_rp
+        s = 0.73_rp
+        t = 0.32_rp
+        rho = 0.81_rp
+        phi = -5.16_rp
+
+        call emh0_op_x_repr(psi_in, tot_energy, s, t, rho, phi, g)
+
+        
+        h0_op = TOperatorH0(ns, nt, nb)
+        call h0_op%precalc_energies(tot_energy)
+        call h0_op%apply_op(psi_in, psi)
+
+        do d = 1, 3
+            f(d) = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
+        end do
+
+        do d = 1, 3
+            print *, g(d)
+            print *, f(d)
+
+            call test%assert(real(g(d)), real(f(d)), tol=tol)
+            call test%assert(aimag(g(d)), aimag(f(d)), tol=tol)
+        end do
+
+    end subroutine test_TOperatorH0
+
+end module test_h0_operator
