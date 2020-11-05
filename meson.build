@@ -80,6 +80,7 @@ fsrcs = [
         'typedef.f90',
         'vde.f90',
         'vde_x_repr.f90',
+        'wf_tools.f90',
         ]
 
 modules = []
@@ -102,6 +103,7 @@ test_modules = [
         'test_psi_operators',
 #        'test_symetries',
         'test_vde',
+        'test_wf_tools',
         ]
 
 ## find cfgio library
