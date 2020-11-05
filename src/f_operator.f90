@@ -1,7 +1,7 @@
 module f_operator
 
     ! =========================================================================
-    ! Operator F(E) - Optimized version
+    ! Operator F(E) - Optimized OOP version
     ! =========================================================================
     ! Nonlocal potential matrix F(E)
     ! ____F____|__Pi+__|__Sigma__|__Pi-__
@@ -20,22 +20,20 @@ module f_operator
     !          Vpe & Vqe^* = f(E-H0)
     !
     ! how to run |psi> = F(E)|psi_in> 
-    !  1) precalculated energy terms for energy E (tot_energy), i.e.
-    !      call precalc_all_f_energy_terms(tot_energy, ns, nt, nb, params)
+    !  1) create instance of TOperatorF class
+    !      type(TOperatorF) :: op_f
+    !      call op_f%init(ns, nt, nb, vde_params) 
     !       ns = number of symmetric stretch states
     !       nt = number of asymmetric stretch states
     !       nb = number of bending states
-    !       params = parameters of continuum coupling
-    !  2) allocate auxiliary array, i.e.
-    !      call alloc_aux_arrays_for_f(ns, nt, nb)
+    !       vde_params = parameters of continuum coupling
+    !  2) precalculated energy terms for energy E (tot_energy)
+    !      call f_op%precalc_energy_terms(tot_energy)
     !  3) apply F(E) on vector
-    !      call full_f_op(psi_in, psi, params, hemr_conjg)
+    !      call f_op%apply_op(psi_in, psi, herm_conjg)
     !       if herm_conjg = False, then |psi> = F(E)|psi_in>
     !       if herm_conjg = True, then |psi> = F(E)^T*|psi_in>, where F(E)^T*
     !        is hermitian conjugate of F(E)
-    !  4) deallocate all auxiliary arrays
-    !      call dealloc_all_f_energy_terms()
-    !      call dealloc_aux_arrays_for_f()
     ! #########################################################################
 
     use envir
@@ -47,9 +45,16 @@ module f_operator
     private
     public :: TOperatorF
 
-
+    ! -------------------------------------------------------------------------
+    ! F(E) operator class
+    ! -------------------------------------------------------------------------
     type :: TOperatorF
-
+        ! basis size
+        integer, private :: ns
+        integer, private :: nt
+        integer, private :: nb
+        ! parameters of continuum coupling Vde
+        type(TVdeParams), private :: vde_parameters
         ! auxiliary arrays for f_column1_op, f_column2_op, f_column3_op
         complex(rp), allocatable, private :: pp(:,:,:,:), pp2(:,:,:,:)
         ! auxiliary arrays for f_column1_op
@@ -144,16 +149,51 @@ module f_operator
         complex(rp), allocatable, private :: f_e_vsp_wpp2(:,:,:,:)
 
         contains
+            ! initialize object
+            procedure, pass :: init => init_f
+            ! precalculate all energy-dependent terms
+            procedure, pass :: precalc_energy_terms
+            ! apply operator F(E)
+            procedure, pass :: apply_op => apply_op_f
+            final :: destructor_TOperatorF
 
     end type TOperatorF
-
-
-    interface TOperatorF
-        module procedure constructor_TOperatorF
-    end interface TOperatorF
+    ! #########################################################################
 
     contains
- 
+
+    ! initialize instance of TOperatorF
+    ! ns = number of symmetric stretch basis states
+    ! nt = number of asymmetric stretch basis states
+    ! nb = number of bending basis states
+    ! vde_params = parameters of continuum coupling
+    subroutine init_f(self, ns, nt, nb, vde_params) 
+        class(TOperatorF), intent(inout) :: self
+        integer, intent(in) :: ns, nt, nb
+        type(TVdeParams), intent(in) :: vde_params
+
+        self%ns = ns
+        self%nt = nt
+        self%nb = nb
+
+        self%vde_parameters = vde_params
+
+        print '(A)', 'TOperatorF: allocating auxiliary arrays...'
+        call alloc_aux_arrays_for_f(self)
+
+    end subroutine init_f
+
+
+    subroutine destructor_TOperatorF(self)
+        type(TOperatorF), intent(inout) :: self
+
+        print '(A)', 'TOperatorF: deallocating energy arrays...'
+        call dealloc_all_f_energy_terms(self)
+        print '(A)', 'TOperatorF: deallocating auxiliary arrays...'
+        call dealloc_aux_arrays_for_f(self)
+
+    end subroutine destructor_TOperatorF
+
     ! -------------------------------------------------------------------------
     ! Energy part of F(E) operator - f(E-H0)
     ! -------------------------------------------------------------------------
@@ -174,119 +214,114 @@ module f_operator
     !  gamma(e) = 2 * pi * Vde1_epart * Vde2_epart
     !           = 2 * pi * b1^alp1 * b2^alp2 * e^(alp1+alp2) * exp(-(b1+b2)*e)
     ! 
-    ! arguments:
-    !  tot_energy - total energy E
-    !  basis size:
-    !  ns = number of symmetric stretch states
-    !  nt = number of asymmetric stretch states
-    !  nb = number of bending states
-    !  params - parameters of continuum coupling
-    subroutine precalc_all_f_energy_terms(tot_energy, ns, nt, nb, params)
+    subroutine precalc_energy_terms(self, tot_energy)
+        class(TOperatorF), intent(inout) :: self
         real(rp), intent(in) :: tot_energy
-        integer, intent(in) :: ns, nt, nb
-        type(TVdeParams), intent(in) :: params
+        type(TVdeParams) :: params
         real(rp) :: alp1, alp2, b1, b2
 
-        if (allocated(f_e_vpp0_vpp0)) deallocate(f_e_vpp0_vpp0)
-        if (allocated(f_e_vpp0_vpp2b1)) deallocate(f_e_vpp0_vpp2b1)
-        if (allocated(f_e_vpp0_vpp2b2)) deallocate(f_e_vpp0_vpp2b2)
-        if (allocated(f_e_vpp0_vpp2u)) deallocate(f_e_vpp0_vpp2u)
-        if (allocated(f_e_vpp2b1_vpp2b1)) deallocate(f_e_vpp2b1_vpp2b1)
-        if (allocated(f_e_vpp2b1_vpp2b2)) deallocate(f_e_vpp2b1_vpp2b2)
-        if (allocated(f_e_vpp2b1_vpp2u)) deallocate(f_e_vpp2b1_vpp2u)
-        if (allocated(f_e_vpp2b2_vpp2b2)) deallocate(f_e_vpp2b2_vpp2b2)
-        if (allocated(f_e_vpp2b2_vpp2u)) deallocate(f_e_vpp2b2_vpp2u)
-        if (allocated(f_e_vpp2u_vpp2u)) deallocate(f_e_vpp2u_vpp2u)
-        if (allocated(f_e_wpp1_wpp1)) deallocate(f_e_wpp1_wpp1)
-        if (allocated(f_e_wpp1_wpp2)) deallocate(f_e_wpp1_wpp2)
-        if (allocated(f_e_wpp2_wpp2)) deallocate(f_e_wpp2_wpp2)
-        if (allocated(f_e_vsp_vsp)) deallocate(f_e_vsp_vsp)
-        if (allocated(f_e_vss0_vss0)) deallocate(f_e_vss0_vss0)
-        if (allocated(f_e_vss0_vss2b)) deallocate(f_e_vss0_vss2b)
-        if (allocated(f_e_vss0_vss2u)) deallocate(f_e_vss0_vss2u)
-        if (allocated(f_e_vss2b_vss2b)) deallocate(f_e_vss2b_vss2b)
-        if (allocated(f_e_vss2b_vss2u)) deallocate(f_e_vss2b_vss2u)
-        if (allocated(f_e_vss2u_vss2u)) deallocate(f_e_vss2u_vss2u)
-        if (allocated(f_e_vsz_vsz)) deallocate(f_e_vsz_vsz)
-        if (allocated(f_e_vpp0_vsp)) deallocate(f_e_vpp0_vsp)
-        if (allocated(f_e_vpp2b1_vsp)) deallocate(f_e_vpp2b1_vsp)
-        if (allocated(f_e_vpp2b2_vsp)) deallocate(f_e_vpp2b2_vsp)
-        if (allocated(f_e_vpp2u_vsp)) deallocate(f_e_vpp2u_vsp)
-        if (allocated(f_e_vpp0_wpp1)) deallocate(f_e_vpp0_wpp1)
-        if (allocated(f_e_vpp2b1_wpp1)) deallocate(f_e_vpp2b1_wpp1)
-        if (allocated(f_e_vpp2b2_wpp1)) deallocate(f_e_vpp2b2_wpp1)
-        if (allocated(f_e_vpp2u_wpp1)) deallocate(f_e_vpp2u_wpp1)
-        if (allocated(f_e_vpp0_wpp2)) deallocate(f_e_vpp0_wpp2)
-        if (allocated(f_e_vpp2b1_wpp2)) deallocate(f_e_vpp2b1_wpp2)
-        if (allocated(f_e_vpp2b2_wpp2)) deallocate(f_e_vpp2b2_wpp2)
-        if (allocated(f_e_vpp2u_wpp2)) deallocate(f_e_vpp2u_wpp2)
-        if (allocated(f_e_vps_vss0)) deallocate(f_e_vps_vss0)
-        if (allocated(f_e_vps_vss2b)) deallocate(f_e_vps_vss2b)
-        if (allocated(f_e_vps_vss2u)) deallocate(f_e_vps_vss2u)
-        if (allocated(f_e_wps_vss0)) deallocate(f_e_wps_vss0)
-        if (allocated(f_e_wps_vss2b)) deallocate(f_e_wps_vss2b)
-        if (allocated(f_e_wps_vss2u)) deallocate(f_e_wps_vss2u)
-        if (allocated(f_e_vps_vps)) deallocate(f_e_vps_vps)
-        if (allocated(f_e_vps_wps)) deallocate(f_e_vps_wps)
-        if (allocated(f_e_wps_wps)) deallocate(f_e_wps_wps)
-        if (allocated(f_e_vpz_vsz)) deallocate(f_e_vpz_vsz)
-        if (allocated(f_e_vpz_vpz)) deallocate(f_e_vpz_vpz)
-        if (allocated(f_e_vsp_wpp1)) deallocate(f_e_vsp_wpp1)
-        if (allocated(f_e_vsp_wpp2)) deallocate(f_e_vsp_wpp2)
+        params = self%vde_parameters
 
-        allocate(f_e_vpp0_vsp(0:ns-1,0:nt-1,0:nb-1,-2:2))
-        allocate(f_e_vpp0_vpp0, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpp0_vpp2b1, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpp0_vpp2b2, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpp0_vpp2u, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpp2b1_vpp2b1, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpp2b1_vpp2b2, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpp2b1_vpp2u, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpp2b2_vpp2b2, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpp2b2_vpp2u, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpp2u_vpp2u, mold=f_e_vpp0_vsp)
-        allocate(f_e_wpp1_wpp1, mold=f_e_vpp0_vsp)
-        allocate(f_e_wpp1_wpp2, mold=f_e_vpp0_vsp)
-        allocate(f_e_wpp2_wpp2, mold=f_e_vpp0_vsp)
-        allocate(f_e_vsp_vsp, mold=f_e_vpp0_vsp)
-        allocate(f_e_vss0_vss0, mold=f_e_vpp0_vsp)
-        allocate(f_e_vss0_vss2b, mold=f_e_vpp0_vsp)
-        allocate(f_e_vss0_vss2u, mold=f_e_vpp0_vsp)
-        allocate(f_e_vss2b_vss2b, mold=f_e_vpp0_vsp)
-        allocate(f_e_vss2b_vss2u, mold=f_e_vpp0_vsp)
-        allocate(f_e_vss2u_vss2u, mold=f_e_vpp0_vsp)
-        allocate(f_e_vsz_vsz, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpp2b1_vsp, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpp2b2_vsp, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpp2u_vsp, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpp0_wpp1, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpp2b1_wpp1, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpp2b2_wpp1, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpp2u_wpp1, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpp0_wpp2, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpp2b1_wpp2, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpp2b2_wpp2, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpp2u_wpp2, mold=f_e_vpp0_vsp)
-        allocate(f_e_vps_vss0, mold=f_e_vpp0_vsp)
-        allocate(f_e_vps_vss2b, mold=f_e_vpp0_vsp)
-        allocate(f_e_vps_vss2u, mold=f_e_vpp0_vsp)
-        allocate(f_e_wps_vss0, mold=f_e_vpp0_vsp)
-        allocate(f_e_wps_vss2b, mold=f_e_vpp0_vsp)
-        allocate(f_e_wps_vss2u, mold=f_e_vpp0_vsp)
-        allocate(f_e_vps_vps, mold=f_e_vpp0_vsp)
-        allocate(f_e_vps_wps, mold=f_e_vpp0_vsp)
-        allocate(f_e_wps_wps, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpz_vsz, mold=f_e_vpp0_vsp)
-        allocate(f_e_vpz_vpz, mold=f_e_vpp0_vsp)
-        allocate(f_e_vsp_wpp1, mold=f_e_vpp0_vsp)
-        allocate(f_e_vsp_wpp2, mold=f_e_vpp0_vsp)
+        if (allocated(self%f_e_vpp0_vpp0)) deallocate(self%f_e_vpp0_vpp0)
+        if (allocated(self%f_e_vpp0_vpp2b1)) deallocate(self%f_e_vpp0_vpp2b1)
+        if (allocated(self%f_e_vpp0_vpp2b2)) deallocate(self%f_e_vpp0_vpp2b2)
+        if (allocated(self%f_e_vpp0_vpp2u)) deallocate(self%f_e_vpp0_vpp2u)
+        if (allocated(self%f_e_vpp2b1_vpp2b1)) deallocate(self%f_e_vpp2b1_vpp2b1)
+        if (allocated(self%f_e_vpp2b1_vpp2b2)) deallocate(self%f_e_vpp2b1_vpp2b2)
+        if (allocated(self%f_e_vpp2b1_vpp2u)) deallocate(self%f_e_vpp2b1_vpp2u)
+        if (allocated(self%f_e_vpp2b2_vpp2b2)) deallocate(self%f_e_vpp2b2_vpp2b2)
+        if (allocated(self%f_e_vpp2b2_vpp2u)) deallocate(self%f_e_vpp2b2_vpp2u)
+        if (allocated(self%f_e_vpp2u_vpp2u)) deallocate(self%f_e_vpp2u_vpp2u)
+        if (allocated(self%f_e_wpp1_wpp1)) deallocate(self%f_e_wpp1_wpp1)
+        if (allocated(self%f_e_wpp1_wpp2)) deallocate(self%f_e_wpp1_wpp2)
+        if (allocated(self%f_e_wpp2_wpp2)) deallocate(self%f_e_wpp2_wpp2)
+        if (allocated(self%f_e_vsp_vsp)) deallocate(self%f_e_vsp_vsp)
+        if (allocated(self%f_e_vss0_vss0)) deallocate(self%f_e_vss0_vss0)
+        if (allocated(self%f_e_vss0_vss2b)) deallocate(self%f_e_vss0_vss2b)
+        if (allocated(self%f_e_vss0_vss2u)) deallocate(self%f_e_vss0_vss2u)
+        if (allocated(self%f_e_vss2b_vss2b)) deallocate(self%f_e_vss2b_vss2b)
+        if (allocated(self%f_e_vss2b_vss2u)) deallocate(self%f_e_vss2b_vss2u)
+        if (allocated(self%f_e_vss2u_vss2u)) deallocate(self%f_e_vss2u_vss2u)
+        if (allocated(self%f_e_vsz_vsz)) deallocate(self%f_e_vsz_vsz)
+        if (allocated(self%f_e_vpp0_vsp)) deallocate(self%f_e_vpp0_vsp)
+        if (allocated(self%f_e_vpp2b1_vsp)) deallocate(self%f_e_vpp2b1_vsp)
+        if (allocated(self%f_e_vpp2b2_vsp)) deallocate(self%f_e_vpp2b2_vsp)
+        if (allocated(self%f_e_vpp2u_vsp)) deallocate(self%f_e_vpp2u_vsp)
+        if (allocated(self%f_e_vpp0_wpp1)) deallocate(self%f_e_vpp0_wpp1)
+        if (allocated(self%f_e_vpp2b1_wpp1)) deallocate(self%f_e_vpp2b1_wpp1)
+        if (allocated(self%f_e_vpp2b2_wpp1)) deallocate(self%f_e_vpp2b2_wpp1)
+        if (allocated(self%f_e_vpp2u_wpp1)) deallocate(self%f_e_vpp2u_wpp1)
+        if (allocated(self%f_e_vpp0_wpp2)) deallocate(self%f_e_vpp0_wpp2)
+        if (allocated(self%f_e_vpp2b1_wpp2)) deallocate(self%f_e_vpp2b1_wpp2)
+        if (allocated(self%f_e_vpp2b2_wpp2)) deallocate(self%f_e_vpp2b2_wpp2)
+        if (allocated(self%f_e_vpp2u_wpp2)) deallocate(self%f_e_vpp2u_wpp2)
+        if (allocated(self%f_e_vps_vss0)) deallocate(self%f_e_vps_vss0)
+        if (allocated(self%f_e_vps_vss2b)) deallocate(self%f_e_vps_vss2b)
+        if (allocated(self%f_e_vps_vss2u)) deallocate(self%f_e_vps_vss2u)
+        if (allocated(self%f_e_wps_vss0)) deallocate(self%f_e_wps_vss0)
+        if (allocated(self%f_e_wps_vss2b)) deallocate(self%f_e_wps_vss2b)
+        if (allocated(self%f_e_wps_vss2u)) deallocate(self%f_e_wps_vss2u)
+        if (allocated(self%f_e_vps_vps)) deallocate(self%f_e_vps_vps)
+        if (allocated(self%f_e_vps_wps)) deallocate(self%f_e_vps_wps)
+        if (allocated(self%f_e_wps_wps)) deallocate(self%f_e_wps_wps)
+        if (allocated(self%f_e_vpz_vsz)) deallocate(self%f_e_vpz_vsz)
+        if (allocated(self%f_e_vpz_vpz)) deallocate(self%f_e_vpz_vpz)
+        if (allocated(self%f_e_vsp_wpp1)) deallocate(self%f_e_vsp_wpp1)
+        if (allocated(self%f_e_vsp_wpp2)) deallocate(self%f_e_vsp_wpp2)
+
+        allocate(self%f_e_vpp0_vsp(0:self%ns-1,0:self%nt-1,0:self%nb-1,-2:2))
+        allocate(self%f_e_vpp0_vpp0, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpp0_vpp2b1, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpp0_vpp2b2, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpp0_vpp2u, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpp2b1_vpp2b1, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpp2b1_vpp2b2, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpp2b1_vpp2u, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpp2b2_vpp2b2, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpp2b2_vpp2u, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpp2u_vpp2u, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_wpp1_wpp1, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_wpp1_wpp2, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_wpp2_wpp2, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vsp_vsp, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vss0_vss0, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vss0_vss2b, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vss0_vss2u, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vss2b_vss2b, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vss2b_vss2u, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vss2u_vss2u, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vsz_vsz, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpp2b1_vsp, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpp2b2_vsp, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpp2u_vsp, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpp0_wpp1, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpp2b1_wpp1, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpp2b2_wpp1, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpp2u_wpp1, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpp0_wpp2, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpp2b1_wpp2, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpp2b2_wpp2, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpp2u_wpp2, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vps_vss0, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vps_vss2b, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vps_vss2u, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_wps_vss0, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_wps_vss2b, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_wps_vss2u, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vps_vps, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vps_wps, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_wps_wps, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpz_vsz, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vpz_vpz, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vsp_wpp1, mold=self%f_e_vpp0_vsp)
+        allocate(self%f_e_vsp_wpp2, mold=self%f_e_vpp0_vsp)
 
         ! vpp0 & vpp0
         alp1 = params%vpp0%alp
         b1 = params%vpp0%b
         alp2 = alp1
         b2 = b1
-        call calc_f_e_term(tot_energy, f_e_vpp0_vpp0, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp0_vpp0, alp1, alp2, &
             & b1, b2)
 
         ! vpp0 & vpp2b1
@@ -294,7 +329,7 @@ module f_operator
         b1 = params%vpp0%b
         alp2 = params%vpp2b%alp1
         b2 = params%vpp2b%b1
-        call calc_f_e_term(tot_energy, f_e_vpp0_vpp2b1, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp0_vpp2b1, alp1, alp2, &
             & b1, b2)
 
         ! vpp0 & vpp2b2
@@ -302,7 +337,7 @@ module f_operator
         b1 = params%vpp0%b
         alp2 = params%vpp2b%alp2
         b2 = params%vpp2b%b2
-        call calc_f_e_term(tot_energy, f_e_vpp0_vpp2b2, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp0_vpp2b2, alp1, alp2, &
             & b1, b2)
 
         ! vpp0 & vpp2u
@@ -310,7 +345,7 @@ module f_operator
         b1 = params%vpp0%b
         alp2 = params%vpp2u%alp
         b2 = params%vpp2u%b
-        call calc_f_e_term(tot_energy, f_e_vpp0_vpp2u, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp0_vpp2u, alp1, alp2, &
             & b1, b2)
 
         ! vpp2b1 & vpp2b1
@@ -318,7 +353,7 @@ module f_operator
         b1 = params%vpp2b%b1
         alp2 = alp1
         b2 = b1
-        call calc_f_e_term(tot_energy, f_e_vpp2b1_vpp2b1, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp2b1_vpp2b1, alp1, alp2, &
             & b1, b2)
 
         ! vpp2b1 & vpp2b2
@@ -326,7 +361,7 @@ module f_operator
         b1 = params%vpp2b%b1
         alp2 = params%vpp2b%alp2
         b2 = params%vpp2b%b2
-        call calc_f_e_term(tot_energy, f_e_vpp2b1_vpp2b2, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp2b1_vpp2b2, alp1, alp2, &
             & b1, b2)
 
         ! vpp2b1 & vpp2u
@@ -334,7 +369,7 @@ module f_operator
         b1 = params%vpp2b%b1
         alp2 = params%vpp2u%alp
         b2 = params%vpp2u%b
-        call calc_f_e_term(tot_energy, f_e_vpp2b1_vpp2u, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp2b1_vpp2u, alp1, alp2, &
             & b1, b2)
 
         ! vpp2b2 & vpp2b2
@@ -342,7 +377,7 @@ module f_operator
         b1 = params%vpp2b%b2
         alp2 = alp1
         b2 = b1
-        call calc_f_e_term(tot_energy, f_e_vpp2b2_vpp2b2, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp2b2_vpp2b2, alp1, alp2, &
             & b1, b2)
 
         ! vpp2b2 & vpp2u
@@ -350,7 +385,7 @@ module f_operator
         b1 = params%vpp2b%b2
         alp2 = params%vpp2u%alp
         b2 = params%vpp2u%b
-        call calc_f_e_term(tot_energy, f_e_vpp2b2_vpp2u, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp2b2_vpp2u, alp1, alp2, &
             & b1, b2)
 
         ! vpp2u & vpp2u
@@ -358,7 +393,7 @@ module f_operator
         b1 = params%vpp2u%b
         alp2 = alp1
         b2 = b1
-        call calc_f_e_term(tot_energy, f_e_vpp2u_vpp2u, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp2u_vpp2u, alp1, alp2, &
             & b1, b2)
 
         ! wpp1 & wpp1
@@ -366,7 +401,7 @@ module f_operator
         b1 = params%wpp%b1
         alp2 = alp1
         b2 = b1
-        call calc_f_e_term(tot_energy, f_e_wpp1_wpp1, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_wpp1_wpp1, alp1, alp2, &
             & b1, b2)
 
         ! wpp1 & wpp2
@@ -374,7 +409,7 @@ module f_operator
         b1 = params%wpp%b1
         alp2 = params%wpp%alp2
         b2 = params%wpp%b2
-        call calc_f_e_term(tot_energy, f_e_wpp1_wpp2, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_wpp1_wpp2, alp1, alp2, &
             & b1, b2)
 
         ! wpp2 & wpp2
@@ -382,7 +417,7 @@ module f_operator
         b1 = params%wpp%b2
         alp2 = alp1
         b2 = b1
-        call calc_f_e_term(tot_energy, f_e_wpp2_wpp2, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_wpp2_wpp2, alp1, alp2, &
             & b1, b2)
 
         ! vsp & vsp
@@ -390,7 +425,7 @@ module f_operator
         b1 = params%vsp%b
         alp2 = alp1
         b2 = b1
-        call calc_f_e_term(tot_energy, f_e_vsp_vsp, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vsp_vsp, alp1, alp2, &
             & b1, b2)
 
         ! vss0 & vss0
@@ -398,7 +433,7 @@ module f_operator
         b1 = params%vss0%b
         alp2 = alp1
         b2 = b1
-        call calc_f_e_term(tot_energy, f_e_vss0_vss0, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vss0_vss0, alp1, alp2, &
             & b1, b2)
 
         ! vss0 & vss2b
@@ -406,7 +441,7 @@ module f_operator
         b1 = params%vss0%b
         alp2 = params%vss2b%alp
         b2 = params%vss2b%b
-        call calc_f_e_term(tot_energy, f_e_vss0_vss2b, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vss0_vss2b, alp1, alp2, &
             & b1, b2)
 
         ! vss0 & vss2u
@@ -414,7 +449,7 @@ module f_operator
         b1 = params%vss0%b
         alp2 = params%vss2u%alp
         b2 = params%vss2u%b
-        call calc_f_e_term(tot_energy, f_e_vss0_vss2u, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vss0_vss2u, alp1, alp2, &
             & b1, b2)
 
         ! vss2b & vss2b
@@ -422,7 +457,7 @@ module f_operator
         b1 = params%vss2b%b
         alp2 = alp1
         b2 = b1
-        call calc_f_e_term(tot_energy, f_e_vss2b_vss2b, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vss2b_vss2b, alp1, alp2, &
             & b1, b2)
 
         ! vss2b & vss2u
@@ -430,7 +465,7 @@ module f_operator
         b1 = params%vss2b%b
         alp2 = params%vss2u%alp
         b2 = params%vss2u%b
-        call calc_f_e_term(tot_energy, f_e_vss2b_vss2u, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vss2b_vss2u, alp1, alp2, &
             & b1, b2)
 
         ! vss2u & vss2u
@@ -438,7 +473,7 @@ module f_operator
         b1 = params%vss2u%b
         alp2 = params%vss2u%alp
         b2 = params%vss2u%b
-        call calc_f_e_term(tot_energy, f_e_vss2u_vss2u, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vss2u_vss2u, alp1, alp2, &
             & b1, b2)
 
         ! vsz & vsz
@@ -446,7 +481,7 @@ module f_operator
         b1 = params%vsz%b
         alp2 = alp1
         b2 = b1
-        call calc_f_e_term(tot_energy, f_e_vsz_vsz, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vsz_vsz, alp1, alp2, &
             & b1, b2)
 
         ! vpp0 & vsp
@@ -454,7 +489,7 @@ module f_operator
         b1 = params%vpp0%b
         alp2 = params%vsp%alp
         b2 = params%vsp%b
-        call calc_f_e_term(tot_energy, f_e_vpp0_vsp, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp0_vsp, alp1, alp2, &
             & b1, b2)
 
         ! vpp2b1 & vsp
@@ -462,7 +497,7 @@ module f_operator
         b1 = params%vpp2b%b1
         alp2 = params%vsp%alp
         b2 = params%vsp%b
-        call calc_f_e_term(tot_energy, f_e_vpp2b1_vsp, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp2b1_vsp, alp1, alp2, &
             & b1, b2)
 
         ! vpp2b2 & vsp
@@ -470,7 +505,7 @@ module f_operator
         b1 = params%vpp2b%b2
         alp2 = params%vsp%alp
         b2 = params%vsp%b
-        call calc_f_e_term(tot_energy, f_e_vpp2b2_vsp, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp2b2_vsp, alp1, alp2, &
             & b1, b2)
 
         ! vpp2u & vsp
@@ -478,7 +513,7 @@ module f_operator
         b1 = params%vpp2u%b
         alp2 = params%vsp%alp
         b2 = params%vsp%b
-        call calc_f_e_term(tot_energy, f_e_vpp2u_vsp, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp2u_vsp, alp1, alp2, &
             & b1, b2)
 
         ! vpp0 & wpp1
@@ -486,7 +521,7 @@ module f_operator
         b1 = params%vpp0%b
         alp2 = params%wpp%alp1
         b2 = params%wpp%b1
-        call calc_f_e_term(tot_energy, f_e_vpp0_wpp1, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp0_wpp1, alp1, alp2, &
             & b1, b2)
 
         ! vpp2b1 & wpp1
@@ -494,7 +529,7 @@ module f_operator
         b1 = params%vpp2b%b1
         alp2 = params%wpp%alp1
         b2 = params%wpp%b1
-        call calc_f_e_term(tot_energy, f_e_vpp2b1_wpp1, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp2b1_wpp1, alp1, alp2, &
             & b1, b2)
 
         ! vpp2b2 & wpp1
@@ -502,7 +537,7 @@ module f_operator
         b1 = params%vpp2b%b2
         alp2 = params%wpp%alp1
         b2 = params%wpp%b1
-        call calc_f_e_term(tot_energy, f_e_vpp2b2_wpp1, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp2b2_wpp1, alp1, alp2, &
             & b1, b2)
 
         ! vpp2u & wpp1
@@ -510,7 +545,7 @@ module f_operator
         b1 = params%vpp2u%b
         alp2 = params%wpp%alp1
         b2 = params%wpp%b1
-        call calc_f_e_term(tot_energy, f_e_vpp2u_wpp1, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp2u_wpp1, alp1, alp2, &
             & b1, b2)
 
         ! vpp0 & wpp2
@@ -518,7 +553,7 @@ module f_operator
         b1 = params%vpp0%b
         alp2 = params%wpp%alp2
         b2 = params%wpp%b2
-        call calc_f_e_term(tot_energy, f_e_vpp0_wpp2, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp0_wpp2, alp1, alp2, &
             & b1, b2)
 
         ! vpp2b1 & wpp2
@@ -526,7 +561,7 @@ module f_operator
         b1 = params%vpp2b%b1
         alp2 = params%wpp%alp2
         b2 = params%wpp%b2
-        call calc_f_e_term(tot_energy, f_e_vpp2b1_wpp2, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp2b1_wpp2, alp1, alp2, &
             & b1, b2)
 
         ! vpp2b2 & wpp2
@@ -534,7 +569,7 @@ module f_operator
         b1 = params%vpp2b%b2
         alp2 = params%wpp%alp2
         b2 = params%wpp%b2
-        call calc_f_e_term(tot_energy, f_e_vpp2b2_wpp2, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp2b2_wpp2, alp1, alp2, &
             & b1, b2)
 
         ! vpp2u & wpp2
@@ -542,7 +577,7 @@ module f_operator
         b1 = params%vpp2u%b
         alp2 = params%wpp%alp2
         b2 = params%wpp%b2
-        call calc_f_e_term(tot_energy, f_e_vpp2u_wpp2, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpp2u_wpp2, alp1, alp2, &
             & b1, b2)
 
         ! vps & vss0
@@ -550,7 +585,7 @@ module f_operator
         b1 = params%vps%b
         alp2 = params%vss0%alp
         b2 = params%vss0%b
-        call calc_f_e_term(tot_energy, f_e_vps_vss0, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vps_vss0, alp1, alp2, &
             & b1, b2)
 
         ! vps & vss2b
@@ -558,7 +593,7 @@ module f_operator
         b1 = params%vps%b
         alp2 = params%vss2b%alp
         b2 = params%vss2b%b
-        call calc_f_e_term(tot_energy, f_e_vps_vss2b, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vps_vss2b, alp1, alp2, &
             & b1, b2)
 
         ! vps & vss2u
@@ -566,7 +601,7 @@ module f_operator
         b1 = params%vps%b
         alp2 = params%vss2u%alp
         b2 = params%vss2u%b
-        call calc_f_e_term(tot_energy, f_e_vps_vss2u, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vps_vss2u, alp1, alp2, &
             & b1, b2)
 
         ! wps & vss0
@@ -574,7 +609,7 @@ module f_operator
         b1 = params%wps%b
         alp2 = params%vss0%alp
         b2 = params%vss0%b
-        call calc_f_e_term(tot_energy, f_e_wps_vss0, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_wps_vss0, alp1, alp2, &
             & b1, b2)
 
         ! wps & vss2b
@@ -582,7 +617,7 @@ module f_operator
         b1 = params%wps%b
         alp2 = params%vss2b%alp
         b2 = params%vss2b%b
-        call calc_f_e_term(tot_energy, f_e_wps_vss2b, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_wps_vss2b, alp1, alp2, &
             & b1, b2)
 
         ! wps & vss2u
@@ -590,7 +625,7 @@ module f_operator
         b1 = params%wps%b
         alp2 = params%vss2u%alp
         b2 = params%vss2u%b
-        call calc_f_e_term(tot_energy, f_e_wps_vss2u, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_wps_vss2u, alp1, alp2, &
             & b1, b2)
 
         ! vps & vps
@@ -598,7 +633,7 @@ module f_operator
         b1 = params%vps%b
         alp2 = alp1
         b2 = b1
-        call calc_f_e_term(tot_energy, f_e_vps_vps, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vps_vps, alp1, alp2, &
             & b1, b2)
 
         ! vps & wps
@@ -606,7 +641,7 @@ module f_operator
         b1 = params%vps%b
         alp2 = params%wps%alp
         b2 = params%wps%b
-        call calc_f_e_term(tot_energy, f_e_vps_wps, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vps_wps, alp1, alp2, &
             & b1, b2)
 
         ! wps & wps
@@ -614,7 +649,7 @@ module f_operator
         b1 = params%wps%b
         alp2 = params%wps%alp
         b2 = params%wps%b
-        call calc_f_e_term(tot_energy, f_e_wps_wps, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_wps_wps, alp1, alp2, &
             & b1, b2)
 
         ! vpz & vsz
@@ -622,7 +657,7 @@ module f_operator
         b1 = params%vpz%b
         alp2 = params%vsz%alp
         b2 = params%vsz%b
-        call calc_f_e_term(tot_energy, f_e_vpz_vsz, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpz_vsz, alp1, alp2, &
             & b1, b2)
 
         ! vpz & vpz
@@ -630,7 +665,7 @@ module f_operator
         b1 = params%vpz%b
         alp2 = alp1
         b2 = b1
-        call calc_f_e_term(tot_energy, f_e_vpz_vpz, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vpz_vpz, alp1, alp2, &
             & b1, b2)
 
         ! vsp & wpp1
@@ -638,7 +673,7 @@ module f_operator
         b1 = params%vsp%b
         alp2 = params%wpp%alp1
         b2 = params%wpp%b1
-        call calc_f_e_term(tot_energy, f_e_vsp_wpp1, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vsp_wpp1, alp1, alp2, &
             & b1, b2)
 
         ! vsp & wpp2
@@ -646,64 +681,62 @@ module f_operator
         b1 = params%vsp%b
         alp2 = params%wpp%alp2
         b2 = params%wpp%b2
-        call calc_f_e_term(tot_energy, f_e_vsp_wpp2, alp1, alp2, &
+        call calc_f_e_term(tot_energy, self%f_e_vsp_wpp2, alp1, alp2, &
             & b1, b2)
 
-    end subroutine precalc_all_f_energy_terms
+    end subroutine precalc_energy_terms
 
 
     ! deallocate auxiliary arrays for energy terms of F(E)
-    subroutine dealloc_all_f_energy_terms()
+    subroutine dealloc_all_f_energy_terms(self)
+        class(TOperatorF), intent(inout) :: self
 
-        print '(A)', 'dealloc_all_f_energy_terms: deallocating &
-            &auxiliary energy arrays for F(E)'
-
-        if (allocated(f_e_vpp0_vpp0)) deallocate(f_e_vpp0_vpp0)
-        if (allocated(f_e_vpp0_vpp2b1)) deallocate(f_e_vpp0_vpp2b1)
-        if (allocated(f_e_vpp0_vpp2b2)) deallocate(f_e_vpp0_vpp2b2)
-        if (allocated(f_e_vpp0_vpp2u)) deallocate(f_e_vpp0_vpp2u)
-        if (allocated(f_e_vpp2b1_vpp2b1)) deallocate(f_e_vpp2b1_vpp2b1)
-        if (allocated(f_e_vpp2b1_vpp2b2)) deallocate(f_e_vpp2b1_vpp2b2)
-        if (allocated(f_e_vpp2b1_vpp2u)) deallocate(f_e_vpp2b1_vpp2u)
-        if (allocated(f_e_vpp2b2_vpp2b2)) deallocate(f_e_vpp2b2_vpp2b2)
-        if (allocated(f_e_vpp2b2_vpp2u)) deallocate(f_e_vpp2b2_vpp2u)
-        if (allocated(f_e_vpp2u_vpp2u)) deallocate(f_e_vpp2u_vpp2u)
-        if (allocated(f_e_wpp1_wpp1)) deallocate(f_e_wpp1_wpp1)
-        if (allocated(f_e_wpp1_wpp2)) deallocate(f_e_wpp1_wpp2)
-        if (allocated(f_e_wpp2_wpp2)) deallocate(f_e_wpp2_wpp2)
-        if (allocated(f_e_vsp_vsp)) deallocate(f_e_vsp_vsp)
-        if (allocated(f_e_vss0_vss0)) deallocate(f_e_vss0_vss0)
-        if (allocated(f_e_vss0_vss2b)) deallocate(f_e_vss0_vss2b)
-        if (allocated(f_e_vss0_vss2u)) deallocate(f_e_vss0_vss2u)
-        if (allocated(f_e_vss2b_vss2b)) deallocate(f_e_vss2b_vss2b)
-        if (allocated(f_e_vss2b_vss2u)) deallocate(f_e_vss2b_vss2u)
-        if (allocated(f_e_vss2u_vss2u)) deallocate(f_e_vss2u_vss2u)
-        if (allocated(f_e_vsz_vsz)) deallocate(f_e_vsz_vsz)
-        if (allocated(f_e_vpp0_vsp)) deallocate(f_e_vpp0_vsp)
-        if (allocated(f_e_vpp2b1_vsp)) deallocate(f_e_vpp2b1_vsp)
-        if (allocated(f_e_vpp2b2_vsp)) deallocate(f_e_vpp2b2_vsp)
-        if (allocated(f_e_vpp2u_vsp)) deallocate(f_e_vpp2u_vsp)
-        if (allocated(f_e_vpp0_wpp1)) deallocate(f_e_vpp0_wpp1)
-        if (allocated(f_e_vpp2b1_wpp1)) deallocate(f_e_vpp2b1_wpp1)
-        if (allocated(f_e_vpp2b2_wpp1)) deallocate(f_e_vpp2b2_wpp1)
-        if (allocated(f_e_vpp2u_wpp1)) deallocate(f_e_vpp2u_wpp1)
-        if (allocated(f_e_vpp0_wpp2)) deallocate(f_e_vpp0_wpp2)
-        if (allocated(f_e_vpp2b1_wpp2)) deallocate(f_e_vpp2b1_wpp2)
-        if (allocated(f_e_vpp2b2_wpp2)) deallocate(f_e_vpp2b2_wpp2)
-        if (allocated(f_e_vpp2u_wpp2)) deallocate(f_e_vpp2u_wpp2)
-        if (allocated(f_e_vps_vss0)) deallocate(f_e_vps_vss0)
-        if (allocated(f_e_vps_vss2b)) deallocate(f_e_vps_vss2b)
-        if (allocated(f_e_vps_vss2u)) deallocate(f_e_vps_vss2u)
-        if (allocated(f_e_wps_vss0)) deallocate(f_e_wps_vss0)
-        if (allocated(f_e_wps_vss2b)) deallocate(f_e_wps_vss2b)
-        if (allocated(f_e_wps_vss2u)) deallocate(f_e_wps_vss2u)
-        if (allocated(f_e_vps_vps)) deallocate(f_e_vps_vps)
-        if (allocated(f_e_vps_wps)) deallocate(f_e_vps_wps)
-        if (allocated(f_e_wps_wps)) deallocate(f_e_wps_wps)
-        if (allocated(f_e_vpz_vsz)) deallocate(f_e_vpz_vsz)
-        if (allocated(f_e_vpz_vpz)) deallocate(f_e_vpz_vpz)
-        if (allocated(f_e_vsp_wpp1)) deallocate(f_e_vsp_wpp1)
-        if (allocated(f_e_vsp_wpp2)) deallocate(f_e_vsp_wpp2)
+        if (allocated(self%f_e_vpp0_vpp0)) deallocate(self%f_e_vpp0_vpp0)
+        if (allocated(self%f_e_vpp0_vpp2b1)) deallocate(self%f_e_vpp0_vpp2b1)
+        if (allocated(self%f_e_vpp0_vpp2b2)) deallocate(self%f_e_vpp0_vpp2b2)
+        if (allocated(self%f_e_vpp0_vpp2u)) deallocate(self%f_e_vpp0_vpp2u)
+        if (allocated(self%f_e_vpp2b1_vpp2b1)) deallocate(self%f_e_vpp2b1_vpp2b1)
+        if (allocated(self%f_e_vpp2b1_vpp2b2)) deallocate(self%f_e_vpp2b1_vpp2b2)
+        if (allocated(self%f_e_vpp2b1_vpp2u)) deallocate(self%f_e_vpp2b1_vpp2u)
+        if (allocated(self%f_e_vpp2b2_vpp2b2)) deallocate(self%f_e_vpp2b2_vpp2b2)
+        if (allocated(self%f_e_vpp2b2_vpp2u)) deallocate(self%f_e_vpp2b2_vpp2u)
+        if (allocated(self%f_e_vpp2u_vpp2u)) deallocate(self%f_e_vpp2u_vpp2u)
+        if (allocated(self%f_e_wpp1_wpp1)) deallocate(self%f_e_wpp1_wpp1)
+        if (allocated(self%f_e_wpp1_wpp2)) deallocate(self%f_e_wpp1_wpp2)
+        if (allocated(self%f_e_wpp2_wpp2)) deallocate(self%f_e_wpp2_wpp2)
+        if (allocated(self%f_e_vsp_vsp)) deallocate(self%f_e_vsp_vsp)
+        if (allocated(self%f_e_vss0_vss0)) deallocate(self%f_e_vss0_vss0)
+        if (allocated(self%f_e_vss0_vss2b)) deallocate(self%f_e_vss0_vss2b)
+        if (allocated(self%f_e_vss0_vss2u)) deallocate(self%f_e_vss0_vss2u)
+        if (allocated(self%f_e_vss2b_vss2b)) deallocate(self%f_e_vss2b_vss2b)
+        if (allocated(self%f_e_vss2b_vss2u)) deallocate(self%f_e_vss2b_vss2u)
+        if (allocated(self%f_e_vss2u_vss2u)) deallocate(self%f_e_vss2u_vss2u)
+        if (allocated(self%f_e_vsz_vsz)) deallocate(self%f_e_vsz_vsz)
+        if (allocated(self%f_e_vpp0_vsp)) deallocate(self%f_e_vpp0_vsp)
+        if (allocated(self%f_e_vpp2b1_vsp)) deallocate(self%f_e_vpp2b1_vsp)
+        if (allocated(self%f_e_vpp2b2_vsp)) deallocate(self%f_e_vpp2b2_vsp)
+        if (allocated(self%f_e_vpp2u_vsp)) deallocate(self%f_e_vpp2u_vsp)
+        if (allocated(self%f_e_vpp0_wpp1)) deallocate(self%f_e_vpp0_wpp1)
+        if (allocated(self%f_e_vpp2b1_wpp1)) deallocate(self%f_e_vpp2b1_wpp1)
+        if (allocated(self%f_e_vpp2b2_wpp1)) deallocate(self%f_e_vpp2b2_wpp1)
+        if (allocated(self%f_e_vpp2u_wpp1)) deallocate(self%f_e_vpp2u_wpp1)
+        if (allocated(self%f_e_vpp0_wpp2)) deallocate(self%f_e_vpp0_wpp2)
+        if (allocated(self%f_e_vpp2b1_wpp2)) deallocate(self%f_e_vpp2b1_wpp2)
+        if (allocated(self%f_e_vpp2b2_wpp2)) deallocate(self%f_e_vpp2b2_wpp2)
+        if (allocated(self%f_e_vpp2u_wpp2)) deallocate(self%f_e_vpp2u_wpp2)
+        if (allocated(self%f_e_vps_vss0)) deallocate(self%f_e_vps_vss0)
+        if (allocated(self%f_e_vps_vss2b)) deallocate(self%f_e_vps_vss2b)
+        if (allocated(self%f_e_vps_vss2u)) deallocate(self%f_e_vps_vss2u)
+        if (allocated(self%f_e_wps_vss0)) deallocate(self%f_e_wps_vss0)
+        if (allocated(self%f_e_wps_vss2b)) deallocate(self%f_e_wps_vss2b)
+        if (allocated(self%f_e_wps_vss2u)) deallocate(self%f_e_wps_vss2u)
+        if (allocated(self%f_e_vps_vps)) deallocate(self%f_e_vps_vps)
+        if (allocated(self%f_e_vps_wps)) deallocate(self%f_e_vps_wps)
+        if (allocated(self%f_e_wps_wps)) deallocate(self%f_e_wps_wps)
+        if (allocated(self%f_e_vpz_vsz)) deallocate(self%f_e_vpz_vsz)
+        if (allocated(self%f_e_vpz_vpz)) deallocate(self%f_e_vpz_vpz)
+        if (allocated(self%f_e_vsp_wpp1)) deallocate(self%f_e_vsp_wpp1)
+        if (allocated(self%f_e_vsp_wpp2)) deallocate(self%f_e_vsp_wpp2)
 
     end subroutine dealloc_all_f_energy_terms
 
@@ -866,178 +899,167 @@ module f_operator
     ! The right-hand sides of "fundamental" terms Vpe_a * f(E-H0) * Vqe_a^*
     ! can be precalculated for elements in the same column for given initial 
     ! vector.
-
-
+    !
     ! allocate auxiliary arrays for subroutines that calculate F(E)
-    ! basis size:
-    !  ns = number of symmetric stretch states
-    !  nt = number of asymmetric stretch states
-    !  nb = number of bending states
-    subroutine alloc_aux_arrays_for_f(ns, nt, nb)
-        integer, intent(in) :: ns, nt, nb
-
-        print '(A)', 'alloc_aux_arrays_for_f: allocating auxiliary &
-            &arrays for F(E)...'
+    subroutine alloc_aux_arrays_for_f(self)
+        class(TOperatorF), intent(inout) :: self
 
         ! auxiliary arrays for f_column1_op, f_column2_op, f_column3_op
-        if (allocated(pp)) deallocate(pp)
-        if (allocated(pp2)) deallocate(pp2)
+        if (allocated(self%pp)) deallocate(self%pp)
+        if (allocated(self%pp2)) deallocate(self%pp2)
         
         ! auxiliary arrays for f_column1_op
-        if (allocated(rho2in1)) deallocate(rho2in1)
-        if (allocated(t2in1)) deallocate(t2in1)
-        if (allocated(Qpin1)) deallocate(Qpin1)
-        if (allocated(Qp2in1)) deallocate(Qp2in1)
-        if (allocated(tQpin1)) deallocate(tQpin1)
-        if (allocated(t2Qpin1)) deallocate(t2Qpin1)
+        if (allocated(self%rho2in1)) deallocate(self%rho2in1)
+        if (allocated(self%t2in1)) deallocate(self%t2in1)
+        if (allocated(self%Qpin1)) deallocate(self%Qpin1)
+        if (allocated(self%Qp2in1)) deallocate(self%Qp2in1)
+        if (allocated(self%tQpin1)) deallocate(self%tQpin1)
+        if (allocated(self%t2Qpin1)) deallocate(self%t2Qpin1)
         
-        if (allocated(vpp0_in1)) deallocate(vpp0_in1)
-        if (allocated(vpp2b1_rho2in1)) deallocate(vpp2b1_rho2in1)
-        if (allocated(vpp2b2_rho2in1)) deallocate(vpp2b2_rho2in1)
-        if (allocated(vpp2u_t2in1)) deallocate(vpp2u_t2in1)
-        if (allocated(vps_Qpin1)) deallocate(vps_Qpin1)
-        if (allocated(wps_t2Qpin1)) deallocate(wps_t2Qpin1)
-        if (allocated(wpp1_Qp2in1)) deallocate(wpp1_Qp2in1)
-        if (allocated(wpp2_Qp2in1)) deallocate(wpp2_Qp2in1)
-        if (allocated(vpz_tQpin1)) deallocate(vpz_tQpin1)
-        if (allocated(vpz_t_vpz_tQpin1)) deallocate(vpz_t_vpz_tQpin1)
+        if (allocated(self%vpp0_in1)) deallocate(self%vpp0_in1)
+        if (allocated(self%vpp2b1_rho2in1)) deallocate(self%vpp2b1_rho2in1)
+        if (allocated(self%vpp2b2_rho2in1)) deallocate(self%vpp2b2_rho2in1)
+        if (allocated(self%vpp2u_t2in1)) deallocate(self%vpp2u_t2in1)
+        if (allocated(self%vps_Qpin1)) deallocate(self%vps_Qpin1)
+        if (allocated(self%wps_t2Qpin1)) deallocate(self%wps_t2Qpin1)
+        if (allocated(self%wpp1_Qp2in1)) deallocate(self%wpp1_Qp2in1)
+        if (allocated(self%wpp2_Qp2in1)) deallocate(self%wpp2_Qp2in1)
+        if (allocated(self%vpz_tQpin1)) deallocate(self%vpz_tQpin1)
+        if (allocated(self%vpz_t_vpz_tQpin1)) deallocate(self%vpz_t_vpz_tQpin1)
         
         ! auxiliary arrays for f_column2_op
-        if (allocated(tin2)) deallocate(tin2)
-        if (allocated(vsp_in2)) deallocate(vsp_in2)
-        if (allocated(vss0_in2)) deallocate(vss0_in2)
-        if (allocated(vss2b_rho2in2)) deallocate(vss2b_rho2in2)
-        if (allocated(vss2u_t2in2)) deallocate(vss2u_t2in2)
-        if (allocated(vsp_Qpin2)) deallocate(vsp_Qpin2)
-        if (allocated(vsp_Qmin2)) deallocate(vsp_Qmin2)
-        if (allocated(vsz_tin2)) deallocate(vsz_tin2)
-        if (allocated(vpz_t_vsz_tin2)) deallocate(vpz_t_vsz_tin2)
+        if (allocated(self%tin2)) deallocate(self%tin2)
+        if (allocated(self%vsp_in2)) deallocate(self%vsp_in2)
+        if (allocated(self%vss0_in2)) deallocate(self%vss0_in2)
+        if (allocated(self%vss2b_rho2in2)) deallocate(self%vss2b_rho2in2)
+        if (allocated(self%vss2u_t2in2)) deallocate(self%vss2u_t2in2)
+        if (allocated(self%vsp_Qpin2)) deallocate(self%vsp_Qpin2)
+        if (allocated(self%vsp_Qmin2)) deallocate(self%vsp_Qmin2)
+        if (allocated(self%vsz_tin2)) deallocate(self%vsz_tin2)
+        if (allocated(self%vpz_t_vsz_tin2)) deallocate(self%vpz_t_vsz_tin2)
         
         ! auxiliary arrays for f_column3_op
-        if (allocated(Qmin3)) deallocate(Qmin3)
-        if (allocated(Qm2in3)) deallocate(Qm2in3)
-        if (allocated(rho2in3)) deallocate(rho2in3)
-        if (allocated(t2in3)) deallocate(t2in3)
-        if (allocated(wpp1_Qm2in3)) deallocate(wpp1_Qm2in3)
-        if (allocated(wpp2_Qm2in3)) deallocate(wpp2_Qm2in3)
-        if (allocated(vps_Qmin3)) deallocate(vps_Qmin3)
-        if (allocated(wps_t2Qmin3)) deallocate(wps_t2Qmin3)
-        if (allocated(vpp0_in3)) deallocate(vpp0_in3)
-        if (allocated(vpp2b1_rho2in3)) deallocate(vpp2b1_rho2in3)
-        if (allocated(vpp2b2_rho2in3)) deallocate(vpp2b2_rho2in3)
-        if (allocated(vpp2u_t2in3)) deallocate(vpp2u_t2in3)
-        if (allocated(vpz_tQmin3)) deallocate(vpz_tQmin3)
-        if (allocated(vpz_t_vpz_tQmin3)) deallocate(vpz_t_vpz_tQmin3)
+        if (allocated(self%Qmin3)) deallocate(self%Qmin3)
+        if (allocated(self%Qm2in3)) deallocate(self%Qm2in3)
+        if (allocated(self%rho2in3)) deallocate(self%rho2in3)
+        if (allocated(self%t2in3)) deallocate(self%t2in3)
+        if (allocated(self%wpp1_Qm2in3)) deallocate(self%wpp1_Qm2in3)
+        if (allocated(self%wpp2_Qm2in3)) deallocate(self%wpp2_Qm2in3)
+        if (allocated(self%vps_Qmin3)) deallocate(self%vps_Qmin3)
+        if (allocated(self%wps_t2Qmin3)) deallocate(self%wps_t2Qmin3)
+        if (allocated(self%vpp0_in3)) deallocate(self%vpp0_in3)
+        if (allocated(self%vpp2b1_rho2in3)) deallocate(self%vpp2b1_rho2in3)
+        if (allocated(self%vpp2b2_rho2in3)) deallocate(self%vpp2b2_rho2in3)
+        if (allocated(self%vpp2u_t2in3)) deallocate(self%vpp2u_t2in3)
+        if (allocated(self%vpz_tQmin3)) deallocate(self%vpz_tQmin3)
+        if (allocated(self%vpz_t_vpz_tQmin3)) deallocate(self%vpz_t_vpz_tQmin3)
 
-        allocate(pp(0:ns-1, 0:nt-1, 0:nb-1, -2:2))
-        allocate(pp2, mold=pp)
+        allocate(self%pp(0:self%ns-1, 0:self%nt-1, 0:self%nb-1, -2:2))
+        allocate(self%pp2, mold=self%pp)
 
         ! auxiliary arrays for f_column1_op
-        allocate(rho2in1, mold=pp)
-        allocate(t2in1, mold=pp)
-        allocate(Qpin1, mold=pp)
-        allocate(Qp2in1, mold=pp)
-        allocate(tQpin1, mold=pp)
-        allocate(t2Qpin1, mold=pp)
+        allocate(self%rho2in1, mold=self%pp)
+        allocate(self%t2in1, mold=self%pp)
+        allocate(self%Qpin1, mold=self%pp)
+        allocate(self%Qp2in1, mold=self%pp)
+        allocate(self%tQpin1, mold=self%pp)
+        allocate(self%t2Qpin1, mold=self%pp)
 
-        allocate(vpp0_in1, mold=pp)
-        allocate(vpp2b1_rho2in1, mold=pp)
-        allocate(vpp2b2_rho2in1, mold=pp)
-        allocate(vpp2u_t2in1, mold=pp)
-        allocate(vps_Qpin1, mold=pp)
-        allocate(wps_t2Qpin1, mold=pp)
-        allocate(wpp1_Qp2in1, mold=pp)
-        allocate(wpp2_Qp2in1, mold=pp)
-        allocate(vpz_tQpin1, mold=pp)
-        allocate(vpz_t_vpz_tQpin1, mold=pp)
+        allocate(self%vpp0_in1, mold=self%pp)
+        allocate(self%vpp2b1_rho2in1, mold=self%pp)
+        allocate(self%vpp2b2_rho2in1, mold=self%pp)
+        allocate(self%vpp2u_t2in1, mold=self%pp)
+        allocate(self%vps_Qpin1, mold=self%pp)
+        allocate(self%wps_t2Qpin1, mold=self%pp)
+        allocate(self%wpp1_Qp2in1, mold=self%pp)
+        allocate(self%wpp2_Qp2in1, mold=self%pp)
+        allocate(self%vpz_tQpin1, mold=self%pp)
+        allocate(self%vpz_t_vpz_tQpin1, mold=self%pp)
 
         ! auxiliary arrays for f_column2_op
-        allocate(tin2, mold=pp)
-        allocate(vsp_in2, mold=pp)
-        allocate(vss0_in2, mold=pp)
-        allocate(vss2b_rho2in2, mold=pp)
-        allocate(vss2u_t2in2, mold=pp)
-        allocate(vsp_Qpin2, mold=pp)
-        allocate(vsp_Qmin2, mold=pp)
-        allocate(vsz_tin2, mold=pp)
-        allocate(vpz_t_vsz_tin2, mold=pp)
+        allocate(self%tin2, mold=self%pp)
+        allocate(self%vsp_in2, mold=self%pp)
+        allocate(self%vss0_in2, mold=self%pp)
+        allocate(self%vss2b_rho2in2, mold=self%pp)
+        allocate(self%vss2u_t2in2, mold=self%pp)
+        allocate(self%vsp_Qpin2, mold=self%pp)
+        allocate(self%vsp_Qmin2, mold=self%pp)
+        allocate(self%vsz_tin2, mold=self%pp)
+        allocate(self%vpz_t_vsz_tin2, mold=self%pp)
 
         ! auxiliary arrays for f_column3_op
-        allocate(Qmin3, mold=pp)
-        allocate(Qm2in3, mold=pp)
-        allocate(rho2in3, mold=pp)
-        allocate(t2in3, mold=pp)
-        allocate(wpp1_Qm2in3, mold=pp)
-        allocate(wpp2_Qm2in3, mold=pp)
-        allocate(vps_Qmin3, mold=pp)
-        allocate(wps_t2Qmin3, mold=pp)
-        allocate(vpp0_in3, mold=pp)
-        allocate(vpp2b1_rho2in3, mold=pp)
-        allocate(vpp2b2_rho2in3, mold=pp)
-        allocate(vpp2u_t2in3, mold=pp)
-        allocate(vpz_tQmin3, mold=pp)
-        allocate(vpz_t_vpz_tQmin3, mold=pp)
+        allocate(self%Qmin3, mold=self%pp)
+        allocate(self%Qm2in3, mold=self%pp)
+        allocate(self%rho2in3, mold=self%pp)
+        allocate(self%t2in3, mold=self%pp)
+        allocate(self%wpp1_Qm2in3, mold=self%pp)
+        allocate(self%wpp2_Qm2in3, mold=self%pp)
+        allocate(self%vps_Qmin3, mold=self%pp)
+        allocate(self%wps_t2Qmin3, mold=self%pp)
+        allocate(self%vpp0_in3, mold=self%pp)
+        allocate(self%vpp2b1_rho2in3, mold=self%pp)
+        allocate(self%vpp2b2_rho2in3, mold=self%pp)
+        allocate(self%vpp2u_t2in3, mold=self%pp)
+        allocate(self%vpz_tQmin3, mold=self%pp)
+        allocate(self%vpz_t_vpz_tQmin3, mold=self%pp)
 
     end subroutine alloc_aux_arrays_for_f
 
     ! deallocate auxiliary array for subroutines that calculate F(E)
-    subroutine dealloc_aux_arrays_for_f()
-
-        print '(A)', 'dealloc_aux_arrays_for_f: deallocating auxiliary &
-            &arrays for F(E)...'
+    subroutine dealloc_aux_arrays_for_f(self)
+        class(TOperatorF), intent(inout) :: self
 
         ! auxiliary arrays for f_column1_op, f_column2_op, f_column3_op
-        if (allocated(pp)) deallocate(pp)
-        if (allocated(pp2)) deallocate(pp2)
+        if (allocated(self%pp)) deallocate(self%pp)
+        if (allocated(self%pp2)) deallocate(self%pp2)
         
         ! auxiliary arrays for f_column1_op
-        if (allocated(rho2in1)) deallocate(rho2in1)
-        if (allocated(t2in1)) deallocate(t2in1)
-        if (allocated(Qpin1)) deallocate(Qpin1)
-        if (allocated(Qp2in1)) deallocate(Qp2in1)
-        if (allocated(tQpin1)) deallocate(tQpin1)
-        if (allocated(t2Qpin1)) deallocate(t2Qpin1)
+        if (allocated(self%rho2in1)) deallocate(self%rho2in1)
+        if (allocated(self%t2in1)) deallocate(self%t2in1)
+        if (allocated(self%Qpin1)) deallocate(self%Qpin1)
+        if (allocated(self%Qp2in1)) deallocate(self%Qp2in1)
+        if (allocated(self%tQpin1)) deallocate(self%tQpin1)
+        if (allocated(self%t2Qpin1)) deallocate(self%t2Qpin1)
         
-        if (allocated(vpp0_in1)) deallocate(vpp0_in1)
-        if (allocated(vpp2b1_rho2in1)) deallocate(vpp2b1_rho2in1)
-        if (allocated(vpp2b2_rho2in1)) deallocate(vpp2b2_rho2in1)
-        if (allocated(vpp2u_t2in1)) deallocate(vpp2u_t2in1)
-        if (allocated(vps_Qpin1)) deallocate(vps_Qpin1)
-        if (allocated(wps_t2Qpin1)) deallocate(wps_t2Qpin1)
-        if (allocated(wpp1_Qp2in1)) deallocate(wpp1_Qp2in1)
-        if (allocated(wpp2_Qp2in1)) deallocate(wpp2_Qp2in1)
-        if (allocated(vpz_tQpin1)) deallocate(vpz_tQpin1)
-        if (allocated(vpz_t_vpz_tQpin1)) deallocate(vpz_t_vpz_tQpin1)
+        if (allocated(self%vpp0_in1)) deallocate(self%vpp0_in1)
+        if (allocated(self%vpp2b1_rho2in1)) deallocate(self%vpp2b1_rho2in1)
+        if (allocated(self%vpp2b2_rho2in1)) deallocate(self%vpp2b2_rho2in1)
+        if (allocated(self%vpp2u_t2in1)) deallocate(self%vpp2u_t2in1)
+        if (allocated(self%vps_Qpin1)) deallocate(self%vps_Qpin1)
+        if (allocated(self%wps_t2Qpin1)) deallocate(self%wps_t2Qpin1)
+        if (allocated(self%wpp1_Qp2in1)) deallocate(self%wpp1_Qp2in1)
+        if (allocated(self%wpp2_Qp2in1)) deallocate(self%wpp2_Qp2in1)
+        if (allocated(self%vpz_tQpin1)) deallocate(self%vpz_tQpin1)
+        if (allocated(self%vpz_t_vpz_tQpin1)) deallocate(self%vpz_t_vpz_tQpin1)
         
         ! auxiliary arrays for f_column2_op
-        if (allocated(tin2)) deallocate(tin2)
-        if (allocated(vsp_in2)) deallocate(vsp_in2)
-        if (allocated(vss0_in2)) deallocate(vss0_in2)
-        if (allocated(vss2b_rho2in2)) deallocate(vss2b_rho2in2)
-        if (allocated(vss2u_t2in2)) deallocate(vss2u_t2in2)
-        if (allocated(vsp_Qpin2)) deallocate(vsp_Qpin2)
-        if (allocated(vsp_Qmin2)) deallocate(vsp_Qmin2)
-        if (allocated(vsz_tin2)) deallocate(vsz_tin2)
-        if (allocated(vpz_t_vsz_tin2)) deallocate(vpz_t_vsz_tin2)
+        if (allocated(self%tin2)) deallocate(self%tin2)
+        if (allocated(self%vsp_in2)) deallocate(self%vsp_in2)
+        if (allocated(self%vss0_in2)) deallocate(self%vss0_in2)
+        if (allocated(self%vss2b_rho2in2)) deallocate(self%vss2b_rho2in2)
+        if (allocated(self%vss2u_t2in2)) deallocate(self%vss2u_t2in2)
+        if (allocated(self%vsp_Qpin2)) deallocate(self%vsp_Qpin2)
+        if (allocated(self%vsp_Qmin2)) deallocate(self%vsp_Qmin2)
+        if (allocated(self%vsz_tin2)) deallocate(self%vsz_tin2)
+        if (allocated(self%vpz_t_vsz_tin2)) deallocate(self%vpz_t_vsz_tin2)
         
         ! auxiliary arrays for f_column3_op
-        if (allocated(Qmin3)) deallocate(Qmin3)
-        if (allocated(Qm2in3)) deallocate(Qm2in3)
-        if (allocated(rho2in3)) deallocate(rho2in3)
-        if (allocated(t2in3)) deallocate(t2in3)
-        if (allocated(wpp1_Qm2in3)) deallocate(wpp1_Qm2in3)
-        if (allocated(wpp2_Qm2in3)) deallocate(wpp2_Qm2in3)
-        if (allocated(vps_Qmin3)) deallocate(vps_Qmin3)
-        if (allocated(wps_t2Qmin3)) deallocate(wps_t2Qmin3)
-        if (allocated(vpp0_in3)) deallocate(vpp0_in3)
-        if (allocated(vpp2b1_rho2in3)) deallocate(vpp2b1_rho2in3)
-        if (allocated(vpp2b2_rho2in3)) deallocate(vpp2b2_rho2in3)
-        if (allocated(vpp2u_t2in3)) deallocate(vpp2u_t2in3)
-        if (allocated(vpz_tQmin3)) deallocate(vpz_tQmin3)
-        if (allocated(vpz_t_vpz_tQmin3)) deallocate(vpz_t_vpz_tQmin3)
+        if (allocated(self%Qmin3)) deallocate(self%Qmin3)
+        if (allocated(self%Qm2in3)) deallocate(self%Qm2in3)
+        if (allocated(self%rho2in3)) deallocate(self%rho2in3)
+        if (allocated(self%t2in3)) deallocate(self%t2in3)
+        if (allocated(self%wpp1_Qm2in3)) deallocate(self%wpp1_Qm2in3)
+        if (allocated(self%wpp2_Qm2in3)) deallocate(self%wpp2_Qm2in3)
+        if (allocated(self%vps_Qmin3)) deallocate(self%vps_Qmin3)
+        if (allocated(self%wps_t2Qmin3)) deallocate(self%wps_t2Qmin3)
+        if (allocated(self%vpp0_in3)) deallocate(self%vpp0_in3)
+        if (allocated(self%vpp2b1_rho2in3)) deallocate(self%vpp2b1_rho2in3)
+        if (allocated(self%vpp2b2_rho2in3)) deallocate(self%vpp2b2_rho2in3)
+        if (allocated(self%vpp2u_t2in3)) deallocate(self%vpp2u_t2in3)
+        if (allocated(self%vpz_tQmin3)) deallocate(self%vpz_tQmin3)
+        if (allocated(self%vpz_t_vpz_tQmin3)) deallocate(self%vpz_t_vpz_tQmin3)
 
     end subroutine dealloc_aux_arrays_for_f
-
 
     ! full F(E) operator acting on full wave function
     ! return |psi> = F(E)|psi_in>
@@ -1045,53 +1067,62 @@ module f_operator
     ! if herm_conjg = True, then return F^T*|psi_in> (act by hermitian 
     !  conjugate of F)
     ! herm_conjg - optional, default is False
-    subroutine full_f_op_opt(psi_in, psi, params, herm_conjg)
-         complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
-         complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
-         type(TVdeParams), intent(in) :: params
-         logical, optional, intent(in) :: herm_conjg
-         complex(rp), allocatable :: psi1(:,:,:,:)
-         complex(rp), allocatable :: psi2(:,:,:,:)
-         complex(rp), allocatable :: psi3(:,:,:,:)
-         integer :: ns, nt, nb, lb
-         logical :: hconjg
+    subroutine apply_op_f(self, psi_in, psi, herm_conjg)
+        class(TOperatorF), intent(inout) :: self    
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
+        logical, optional, intent(in) :: herm_conjg
+        complex(rp), allocatable :: psi1(:,:,:,:)
+        complex(rp), allocatable :: psi2(:,:,:,:)
+        complex(rp), allocatable :: psi3(:,:,:,:)
+        integer :: ns, nt, nb, lb
+        logical :: hconjg
 
-         if (present(herm_conjg)) then
-             hconjg = herm_conjg
-         else
-             hconjg = .false.
-         end if
+        if (present(herm_conjg)) then
+            hconjg = herm_conjg
+        else
+            hconjg = .false.
+        end if
 
-         ns = size(psi, 1)
-         nt = size(psi, 2)
-         nb = size(psi, 3)
-         lb = ubound(psi, 4)
+        ns = size(psi, 1)
+        nt = size(psi, 2)
+        nb = size(psi, 3)
+        lb = ubound(psi, 4)
 
-         psi = (0.0_rp, 0.0_rp)
-         allocate(psi1(0:ns-1, 0:nt-1, 0:nb-1, -lb:lb))
-         allocate(psi2, mold=psi1)
-         allocate(psi3, mold=psi1)
+        if (ns /= self%ns) then
+            stop 'TOperatorF%apply_op: Bad ns size! STOP'
+        end if
+        if (nt /= self%nt) then
+            stop 'TOperatorF%apply_op: Bad nt size! STOP'
+        end if
+        if (nb /= self%nb) then
+            stop 'TOperatorF%apply_op: Bad nb size! STOP'
+        end if
 
-         call f_column1_op(psi_in(:,:,:,:,1), psi1, psi2, psi3, params, hconjg)
-         psi(:,:,:,:,1) = psi1
-         psi(:,:,:,:,2) = psi2
-         psi(:,:,:,:,3) = psi3
+        psi = (0.0_rp, 0.0_rp)
+        allocate(psi1(0:ns-1, 0:nt-1, 0:nb-1, -lb:lb))
+        allocate(psi2, mold=psi1)
+        allocate(psi3, mold=psi1)
 
-         call f_column2_op(psi_in(:,:,:,:,2), psi1, psi2, psi3, params, hconjg)
-         psi(:,:,:,:,1) = psi(:,:,:,:,1) + psi1
-         psi(:,:,:,:,2) = psi(:,:,:,:,2) + psi2
-         psi(:,:,:,:,3) = psi(:,:,:,:,3) + psi3
+        call f_column1_op(self, psi_in(:,:,:,:,1), psi1, psi2, psi3, hconjg)
+        psi(:,:,:,:,1) = psi1
+        psi(:,:,:,:,2) = psi2
+        psi(:,:,:,:,3) = psi3
 
-         call f_column3_op(psi_in(:,:,:,:,3), psi1, psi2, psi3, params, hconjg)
-         psi(:,:,:,:,1) = psi(:,:,:,:,1) + psi1
-         psi(:,:,:,:,2) = psi(:,:,:,:,2) + psi2
-         psi(:,:,:,:,3) = psi(:,:,:,:,3) + psi3
+        call f_column2_op(self, psi_in(:,:,:,:,2), psi1, psi2, psi3, hconjg)
+        psi(:,:,:,:,1) = psi(:,:,:,:,1) + psi1
+        psi(:,:,:,:,2) = psi(:,:,:,:,2) + psi2
+        psi(:,:,:,:,3) = psi(:,:,:,:,3) + psi3
 
-         deallocate(psi1, psi2, psi3)
+        call f_column3_op(self, psi_in(:,:,:,:,3), psi1, psi2, psi3, hconjg)
+        psi(:,:,:,:,1) = psi(:,:,:,:,1) + psi1
+        psi(:,:,:,:,2) = psi(:,:,:,:,2) + psi2
+        psi(:,:,:,:,3) = psi(:,:,:,:,3) + psi3
 
-    end subroutine full_f_op_opt
+        deallocate(psi1, psi2, psi3)
+
+    end subroutine apply_op_f
     ! #########################################################################
-
 
     ! -------------------------------------------------------------------------
     ! First column elements of F(E)
@@ -1101,13 +1132,14 @@ module f_operator
     !  |psi1> = F++|psi_in>
     !  |psi2> = FS+|psi_in>
     !  |psi3> = F-+|psi_in>
-    subroutine f_column1_op(psi_in, psi1, psi2, psi3, params, herm_conjg) 
+    subroutine f_column1_op(self, psi_in, psi1, psi2, psi3, herm_conjg) 
+        class(TOperatorF), intent(inout) :: self
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi1(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi2(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi3(0:,0:,0:,-2:)
-        type(TVdeParams), intent(in) :: params
         logical, optional, intent(in) :: herm_conjg
+        type(TVdeParams) :: params
         logical :: hconjg
 
         if (present(herm_conjg)) then
@@ -1116,31 +1148,35 @@ module f_operator
             hconjg = .false.
         end if
 
+        params = self%vde_parameters
+
         psi1 = (0.0_rp, 0.0_rp)
         psi2 = (0.0_rp, 0.0_rp)
         psi3 = (0.0_rp, 0.0_rp)
 
         ! precalculate right-hand side parts of Vpe_a * f(E-H0) * Vqe_a^*
-        call rho2_on_psi(psi_in, rho2in1)
-        call t2_on_psi(psi_in, t2in1)
-        call Qp_on_psi(psi_in, Qpin1)
-        call Qp_on_psi(Qpin1, Qp2in1)
-        call t_on_psi(Qpin1, tQpin1)
-        call t_on_psi(tQpin1, t2Qpin1)
+        call rho2_on_psi(psi_in, self%rho2in1)
+        call t2_on_psi(psi_in, self%t2in1)
+        call Qp_on_psi(psi_in, self%Qpin1)
+        call Qp_on_psi(self%Qpin1, self%Qp2in1)
+        call t_on_psi(self%Qpin1, self%tQpin1)
+        call t_on_psi(self%tQpin1, self%t2Qpin1)
 
-        call spoly_on_psi(psi_in, vpp0_in1, params%vpp0%a%coefs)
-        call spoly_on_psi(rho2in1, vpp2b1_rho2in1, params%vpp2b%a1%coefs)
-        call spoly_on_psi(rho2in1, vpp2b2_rho2in1, params%vpp2b%a2%coefs)
-        call spoly_on_psi(t2in1, vpp2u_t2in1, params%vpp2u%a%coefs)
-        call spoly_on_psi(Qpin1, vps_Qpin1, params%vps%a%coefs)
-        call spoly_on_psi(t2Qpin1, wps_t2Qpin1, params%wps%a%coefs)
-        call spoly_on_psi(Qp2in1, wpp1_Qp2in1, params%wpp%a1%coefs)
-        call spoly_on_psi(Qp2in1, wpp2_Qp2in1, params%wpp%a2%coefs)
-        call spoly_on_psi(tQpin1, vpz_tQpin1, params%vpz%a%coefs)
+        call spoly_on_psi(psi_in, self%vpp0_in1, params%vpp0%a%coefs)
+        call spoly_on_psi(self%rho2in1, self%vpp2b1_rho2in1, &
+            & params%vpp2b%a1%coefs)
+        call spoly_on_psi(self%rho2in1, self%vpp2b2_rho2in1, &
+            & params%vpp2b%a2%coefs)
+        call spoly_on_psi(self%t2in1, self%vpp2u_t2in1, params%vpp2u%a%coefs)
+        call spoly_on_psi(self%Qpin1, self%vps_Qpin1, params%vps%a%coefs)
+        call spoly_on_psi(self%t2Qpin1, self%wps_t2Qpin1, params%wps%a%coefs)
+        call spoly_on_psi(self%Qp2in1, self%wpp1_Qp2in1, params%wpp%a1%coefs)
+        call spoly_on_psi(self%Qp2in1, self%wpp2_Qp2in1, params%wpp%a2%coefs)
+        call spoly_on_psi(self%tQpin1, self%vpz_tQpin1, params%vpz%a%coefs)
 
-        call f_energy_op(vpz_tQpin1, pp2, f_e_vpz_vpz, hconjg)
-        call t_on_psi(pp2, pp)
-        call spoly_on_psi(pp, vpz_t_vpz_tQpin1, params%vpz%a%coefs)
+        call f_energy_op(self%vpz_tQpin1, self%pp2, self%f_e_vpz_vpz, hconjg)
+        call t_on_psi(self%pp2, self%pp)
+        call spoly_on_psi(self%pp, self%vpz_t_vpz_tQpin1, params%vpz%a%coefs)
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! F++ element of F(E)
@@ -1148,138 +1184,138 @@ module f_operator
         ! F++ = F++_p+ + F++_s + F++_p- + F++_pz
         ! F++_p+ |psi_in>
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp0|psi_in>
-        call f_energy_op(vpp0_in1, pp, f_e_vpp0_vpp0, hconjg)
-        call spoly_on_psi(pp, pp2, params%vpp0%a%coefs)
-        psi1 = psi1 + pp2
+        call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_vpp0, hconjg)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
+        psi1 = psi1 + self%pp2
 
-        call f_energy_op(vpp0_in1, pp, f_e_vpp0_vpp2b1, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a1%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_vpp2b1, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(vpp0_in1, pp, f_e_vpp0_vpp2b2, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a2%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_vpp2b2, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(vpp0_in1, pp, f_e_vpp0_vpp2u, hconjg)
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2u%a%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_vpp2u, hconjg)
+        call t2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
+        psi1 = psi1 + self%pp
 
         ! (vpp0+vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp2b1*rho^2|psi_in>
-        call f_energy_op(vpp2b1_rho2in1, pp, f_e_vpp0_vpp2b1, hconjg)
-        call spoly_on_psi(pp, pp2, params%vpp0%a%coefs)
-        psi1 = psi1 + pp2
+        call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp0_vpp2b1, hconjg)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
+        psi1 = psi1 + self%pp2
 
-        call f_energy_op(vpp2b1_rho2in1, pp, f_e_vpp2b1_vpp2b1, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a1%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_vpp2b1, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(vpp2b1_rho2in1, pp, f_e_vpp2b1_vpp2b2, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a2%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_vpp2b2, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(vpp2b1_rho2in1, pp, f_e_vpp2b1_vpp2u, hconjg)
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2u%a%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_vpp2u, hconjg)
+        call t2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
+        psi1 = psi1 + self%pp
 
         ! (vpp0+vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp2b2*rho^2|psi_in>
-        call f_energy_op(vpp2b2_rho2in1, pp, f_e_vpp0_vpp2b2, hconjg)
-        call spoly_on_psi(pp, pp2, params%vpp0%a%coefs)
-        psi1 = psi1 + pp2
+        call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp0_vpp2b2, hconjg)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
+        psi1 = psi1 + self%pp2
 
-        call f_energy_op(vpp2b2_rho2in1, pp, f_e_vpp2b1_vpp2b2, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a1%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b1_vpp2b2, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(vpp2b2_rho2in1, pp, f_e_vpp2b2_vpp2b2, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a2%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b2_vpp2b2, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(vpp2b2_rho2in1, pp, f_e_vpp2b2_vpp2u, hconjg)
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2u%a%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b2_vpp2u, hconjg)
+        call t2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
+        psi1 = psi1 + self%pp
 
         ! (vpp0+vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp2u*t^2|psi_in>
-        call f_energy_op(vpp2u_t2in1, pp, f_e_vpp0_vpp2u, hconjg)
-        call spoly_on_psi(pp, pp2, params%vpp0%a%coefs)
-        psi1 = psi1 + pp2
+        call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp0_vpp2u, hconjg)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
+        psi1 = psi1 + self%pp2
 
-        call f_energy_op(vpp2u_t2in1, pp, f_e_vpp2b1_vpp2u, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a1%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp2b1_vpp2u, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(vpp2u_t2in1, pp, f_e_vpp2b2_vpp2u, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a2%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp2b2_vpp2u, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(vpp2u_t2in1, pp, f_e_vpp2u_vpp2u, hconjg)
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2u%a%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp2u_vpp2u, hconjg)
+        call t2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
+        psi1 = psi1 + self%pp
 
 
         ! F++_s |psi_in>
         ! (vps*Q- + wps*t^2*Q-) x vps*Q+|psi_in>
-        call f_energy_op(vps_Qpin1, pp, f_e_vps_vps, hconjg)
-        call Qm_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vps_Qpin1, self%pp, self%f_e_vps_vps, hconjg)
+        call Qm_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(vps_Qpin1, pp, f_e_vps_wps, hconjg)
-        call Qm_on_psi(pp, pp2)
-        call t2_on_psi(pp2, pp)
-        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
-        psi1 = psi1 + pp2
+        call f_energy_op(self%vps_Qpin1, self%pp, self%f_e_vps_wps, hconjg)
+        call Qm_on_psi(self%pp, self%pp2)
+        call t2_on_psi(self%pp2, self%pp)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
+        psi1 = psi1 + self%pp2
 
         ! (vps*Q- + wps*t^2*Q-) x wps*t^2*Q+|psi_in>
-        call f_energy_op(wps_t2Qpin1, pp, f_e_vps_wps, hconjg)
-        call Qm_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%wps_t2Qpin1, self%pp, self%f_e_vps_wps, hconjg)
+        call Qm_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(wps_t2Qpin1, pp, f_e_wps_wps, hconjg)
-        call Qm_on_psi(pp, pp2)
-        call t2_on_psi(pp2, pp)
-        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
-        psi1 = psi1 + pp2
+        call f_energy_op(self%wps_t2Qpin1, self%pp, self%f_e_wps_wps, hconjg)
+        call Qm_on_psi(self%pp, self%pp2)
+        call t2_on_psi(self%pp2, self%pp)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
+        psi1 = psi1 + self%pp2
 
         ! F++_p- |psi_in>
         ! (wpp1*Q-^2 + wpp2*Q-^2) x wpp1*Q+^2|psi_in>
-        call f_energy_op(wpp1_Qp2in1, pp, f_e_wpp1_wpp1, hconjg)
-        call Qm2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a1%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%wpp1_Qp2in1, self%pp, self%f_e_wpp1_wpp1, hconjg)
+        call Qm2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(wpp1_Qp2in1, pp, f_e_wpp1_wpp2, hconjg)
-        call Qm2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a2%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%wpp1_Qp2in1, self%pp, self%f_e_wpp1_wpp2, hconjg)
+        call Qm2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
+        psi1 = psi1 + self%pp
 
         ! (wpp1*Q-^2 + wpp2*Q-^2) x wpp2*Q+^2|psi_in>
-        call f_energy_op(wpp2_Qp2in1, pp, f_e_wpp1_wpp2, hconjg)
-        call Qm2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a1%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%wpp2_Qp2in1, self%pp, self%f_e_wpp1_wpp2, hconjg)
+        call Qm2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(wpp2_Qp2in1, pp, f_e_wpp2_wpp2, hconjg)
-        call Qm2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a2%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%wpp2_Qp2in1, self%pp, self%f_e_wpp2_wpp2, hconjg)
+        call Qm2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
+        psi1 = psi1 + self%pp
 
         ! F++_pz |psi_in>
         ! vpz*t*Q- x vpz*t*Q+
-        call Qm_on_psi(vpz_t_vpz_tQpin1, pp)
-        psi1 = psi1 + pp
+        call Qm_on_psi(self%vpz_t_vpz_tQpin1, self%pp)
+        psi1 = psi1 + self%pp
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! FS+ element of F(E)
@@ -1287,79 +1323,79 @@ module f_operator
         ! FS+ = FS+_p+ + FS+_s + FS+_p- + FS+_pz
         ! FS+_p+ |psi_in>
         ! vspQ+ x vpp0|psi_in>
-        call f_energy_op(vpp0_in1, pp, f_e_vpp0_vsp, hconjg)
-        call Qp_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_vsp, hconjg)
+        call Qp_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
+        psi2 = psi2 + self%pp
 
         ! vspQ+ x vpp2b1*rho^2|psi_in>
-        call f_energy_op(vpp2b1_rho2in1, pp, f_e_vpp2b1_vsp, hconjg)
-        call Qp_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_vsp, hconjg)
+        call Qp_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
+        psi2 = psi2 + self%pp
 
         ! vspQ+ x vpp2b2*rho^2|psi_in>
-        call f_energy_op(vpp2b2_rho2in1, pp, f_e_vpp2b2_vsp, hconjg)
-        call Qp_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b2_vsp, hconjg)
+        call Qp_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
+        psi2 = psi2 + self%pp
 
         ! vspQ+ x vpp2u*t^2|psi_in>
-        call f_energy_op(vpp2u_t2in1, pp, f_e_vpp2u_vsp, hconjg)
-        call Qp_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp2u_vsp, hconjg)
+        call Qp_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
+        psi2 = psi2 + self%pp
 
         ! FS+_s |psi_in>
         ! (vss0 + vss2b*rho^2 + vss2u*t^2) x vps*Q+|psi_in>
-        call f_energy_op(vps_Qpin1, pp, f_e_vps_vss0, hconjg)
-        call spoly_on_psi(pp, pp2, params%vss0%a%coefs)
-        psi2 = psi2 + pp2
+        call f_energy_op(self%vps_Qpin1, self%pp, self%f_e_vps_vss0, hconjg)
+        call spoly_on_psi(self%pp, self%pp2, params%vss0%a%coefs)
+        psi2 = psi2 + self%pp2
 
-        call f_energy_op(vps_Qpin1, pp, f_e_vps_vss2b, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vss2b%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vps_Qpin1, self%pp, self%f_e_vps_vss2b, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2b%a%coefs)
+        psi2 = psi2 + self%pp
 
-        call f_energy_op(vps_Qpin1, pp, f_e_vps_vss2u, hconjg)
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vss2u%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vps_Qpin1, self%pp, self%f_e_vps_vss2u, hconjg)
+        call t2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2u%a%coefs)
+        psi2 = psi2 + self%pp
 
         ! (vss0 + vss2b*rho^2 + vss2u*t^2) x wps*t^2*Q+|psi_in>
-        call f_energy_op(wps_t2Qpin1, pp, f_e_wps_vss0, hconjg)
-        call spoly_on_psi(pp, pp2, params%vss0%a%coefs)
-        psi2 = psi2 + pp2
+        call f_energy_op(self%wps_t2Qpin1, self%pp, self%f_e_wps_vss0, hconjg)
+        call spoly_on_psi(self%pp, self%pp2, params%vss0%a%coefs)
+        psi2 = psi2 + self%pp2
 
-        call f_energy_op(wps_t2Qpin1, pp, f_e_wps_vss2b, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vss2b%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%wps_t2Qpin1, self%pp, self%f_e_wps_vss2b, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2b%a%coefs)
+        psi2 = psi2 + self%pp
 
-        call f_energy_op(wps_t2Qpin1, pp, f_e_wps_vss2u, hconjg)
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vss2u%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%wps_t2Qpin1, self%pp, self%f_e_wps_vss2u, hconjg)
+        call t2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2u%a%coefs)
+        psi2 = psi2 + self%pp
 
         ! FS+_p- |psi_in>
         ! vsp*Q- x wpp1*Q+^2|psi_in>
-        call f_energy_op(wpp1_Qp2in1, pp, f_e_vsp_wpp1, hconjg)
-        call Qm_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%wpp1_Qp2in1, self%pp, self%f_e_vsp_wpp1, hconjg)
+        call Qm_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
+        psi2 = psi2 + self%pp
 
         ! vsp*Q- x wpp2*Q+^2|psi_in>
-        call f_energy_op(wpp2_Qp2in1, pp, f_e_vsp_wpp2, hconjg)
-        call Qm_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%wpp2_Qp2in1, self%pp, self%f_e_vsp_wpp2, hconjg)
+        call Qm_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
+        psi2 = psi2 + self%pp
 
         ! FS+_pz |psi_in>
         ! vsz*t x vpz*t*Q+|psi_in>
-        call f_energy_op(vpz_tQpin1, pp, f_e_vpz_vsz, hconjg)
-        call t_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vsz%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vpz_tQpin1, self%pp, self%f_e_vpz_vsz, hconjg)
+        call t_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vsz%a%coefs)
+        psi2 = psi2 + self%pp
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! F-+ element of F(E)
@@ -1367,119 +1403,119 @@ module f_operator
         ! F-+ = F-+_p+ + F-+_s + F-+_p- + F-+_pz
         ! F-+_p+ |psi_in>
         ! (wpp1*Q+^2 + wpp2*Q+^2) x vpp0|psi_in>
-        call f_energy_op(vpp0_in1, pp, f_e_vpp0_wpp1, hconjg)
-        call Qp2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a1%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_wpp1, hconjg)
+        call Qp2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(vpp0_in1, pp, f_e_vpp0_wpp2, hconjg)
-        call Qp2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a2%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_wpp2, hconjg)
+        call Qp2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
+        psi3 = psi3 + self%pp
 
         ! (wpp1*Q+^2 + wpp2*Q+^2) x vpp2b1*rho^2|psi_in>
-        call f_energy_op(vpp2b1_rho2in1, pp, f_e_vpp2b1_wpp1, hconjg)
-        call Qp2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a1%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_wpp1, hconjg)
+        call Qp2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(vpp2b1_rho2in1, pp, f_e_vpp2b1_wpp2, hconjg)
-        call Qp2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a2%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_wpp2, hconjg)
+        call Qp2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
+        psi3 = psi3 + self%pp
 
         ! (wpp1*Q+^2 + wpp2*Q+^2) x vpp2b2*rho^2|psi_in>
-        call f_energy_op(vpp2b2_rho2in1, pp, f_e_vpp2b2_wpp1, hconjg)
-        call Qp2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a1%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b2_wpp1, hconjg)
+        call Qp2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(vpp2b2_rho2in1, pp, f_e_vpp2b2_wpp2, hconjg)
-        call Qp2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a2%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b2_wpp2, hconjg)
+        call Qp2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
+        psi3 = psi3 + self%pp
 
         ! (wpp1*Q+^2 + wpp2*Q+^2) x vpp2u*t^2|psi_in>
-        call f_energy_op(vpp2u_t2in1, pp, f_e_vpp2u_wpp1, hconjg)
-        call Qp2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a1%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp2u_wpp1, hconjg)
+        call Qp2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(vpp2u_t2in1, pp, f_e_vpp2u_wpp2, hconjg)
-        call Qp2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a2%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp2u_wpp2, hconjg)
+        call Qp2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
+        psi3 = psi3 + self%pp
 
         ! F-+_s |psi_in>
         ! (vps*Q+ + wps*t^2*Q+) x vps*Q+|psi_in>
-        call f_energy_op(vps_Qpin1, pp, f_e_vps_vps, hconjg)
-        call Qp_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vps_Qpin1, self%pp, self%f_e_vps_vps, hconjg)
+        call Qp_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(vps_Qpin1, pp, f_e_vps_wps, hconjg)
-        call Qp_on_psi(pp, pp2)
-        call t2_on_psi(pp2, pp)
-        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
-        psi3 = psi3 + pp2
+        call f_energy_op(self%vps_Qpin1, self%pp, self%f_e_vps_wps, hconjg)
+        call Qp_on_psi(self%pp, self%pp2)
+        call t2_on_psi(self%pp2, self%pp)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
+        psi3 = psi3 + self%pp2
 
         ! (vps*Q+ + wps*t^2*Q+) x wps*t^2*Q+|psi_in>
-        call f_energy_op(wps_t2Qpin1, pp, f_e_vps_wps, hconjg)
-        call Qp_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%wps_t2Qpin1, self%pp, self%f_e_vps_wps, hconjg)
+        call Qp_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(wps_t2Qpin1, pp, f_e_wps_wps, hconjg)
-        call Qp_on_psi(pp, pp2)
-        call t2_on_psi(pp2, pp)
-        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
-        psi3 = psi3 + pp2
+        call f_energy_op(self%wps_t2Qpin1, self%pp, self%f_e_wps_wps, hconjg)
+        call Qp_on_psi(self%pp, self%pp2)
+        call t2_on_psi(self%pp2, self%pp)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
+        psi3 = psi3 + self%pp2
 
         ! F-+_p- |psi_in>
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x wpp1*Q+^2|psi_in>
-        call f_energy_op(wpp1_Qp2in1, pp, f_e_vpp0_wpp1, hconjg)
-        call spoly_on_psi(pp, pp2, params%vpp0%a%coefs)
-        psi3 = psi3 + pp2
+        call f_energy_op(self%wpp1_Qp2in1, self%pp, self%f_e_vpp0_wpp1, hconjg)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
+        psi3 = psi3 + self%pp2
 
-        call f_energy_op(wpp1_Qp2in1, pp, f_e_vpp2b1_wpp1, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a1%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%wpp1_Qp2in1, self%pp, self%f_e_vpp2b1_wpp1, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(wpp1_Qp2in1, pp, f_e_vpp2b2_wpp1, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a2%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%wpp1_Qp2in1, self%pp, self%f_e_vpp2b2_wpp1, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(wpp1_Qp2in1, pp, f_e_vpp2u_wpp1, hconjg)
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2u%a%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%wpp1_Qp2in1, self%pp, self%f_e_vpp2u_wpp1, hconjg)
+        call t2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
+        psi3 = psi3 + self%pp
 
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x wpp2*Q+^2|psi_in>
-        call f_energy_op(wpp2_Qp2in1, pp, f_e_vpp0_wpp2, hconjg)
-        call spoly_on_psi(pp, pp2, params%vpp0%a%coefs)
-        psi3 = psi3 + pp2
+        call f_energy_op(self%wpp2_Qp2in1, self%pp, self%f_e_vpp0_wpp2, hconjg)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
+        psi3 = psi3 + self%pp2
 
-        call f_energy_op(wpp2_Qp2in1, pp, f_e_vpp2b1_wpp2, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a1%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%wpp2_Qp2in1, self%pp, self%f_e_vpp2b1_wpp2, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(wpp2_Qp2in1, pp, f_e_vpp2b2_wpp2, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a2%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%wpp2_Qp2in1, self%pp, self%f_e_vpp2b2_wpp2, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(wpp2_Qp2in1, pp, f_e_vpp2u_wpp2, hconjg)
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2u%a%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%wpp2_Qp2in1, self%pp, self%f_e_vpp2u_wpp2, hconjg)
+        call t2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
+        psi3 = psi3 + self%pp
 
         ! F-+_pz |psi_in>
         ! vpz*t*Q+ x vpz*t*Q+|psi_in>
-        call Qp_on_psi(vpz_t_vpz_tQpin1, pp)
-        psi3 = psi3 + pp
+        call Qp_on_psi(self%vpz_t_vpz_tQpin1, self%pp)
+        psi3 = psi3 + self%pp
 
     end subroutine f_column1_op
     ! #########################################################################
@@ -1492,13 +1528,14 @@ module f_operator
     !  |psi1> = F+S|psi_in>
     !  |psi2> = FSS|psi_in>
     !  |psi3> = F-S|psi_in>
-    subroutine f_column2_op(psi_in, psi1, psi2, psi3, params, herm_conjg) 
+    subroutine f_column2_op(self, psi_in, psi1, psi2, psi3, herm_conjg) 
+        class(TOperatorF), intent(inout) :: self
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi1(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi2(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi3(0:,0:,0:,-2:)
-        type(TVdeParams), intent(in) :: params
         logical, optional, intent(in) :: herm_conjg
+        type(TVdeParams) :: params
         logical :: hconjg
 
         if (present(herm_conjg)) then
@@ -1507,27 +1544,29 @@ module f_operator
             hconjg = .false.
         end if
 
+        params = self%vde_parameters
+
         psi1 = (0.0_rp, 0.0_rp)
         psi2 = (0.0_rp, 0.0_rp)
         psi3 = (0.0_rp, 0.0_rp)
 
         ! precalculate right-hand side parts of Vpe_a * f(E-H0) * Vqe_a^*
-        call t_on_psi(psi_in, tin2)
-        call spoly_on_psi(psi_in, vsp_in2, params%vsp%a%coefs)
-        call Qm_on_psi(vsp_in2, vsp_Qmin2)
-        call Qp_on_psi(vsp_in2, vsp_Qpin2)
-        call spoly_on_psi(psi_in, vss0_in2, params%vss0%a%coefs)
+        call t_on_psi(psi_in, self%tin2)
+        call spoly_on_psi(psi_in, self%vsp_in2, params%vsp%a%coefs)
+        call Qm_on_psi(self%vsp_in2, self%vsp_Qmin2)
+        call Qp_on_psi(self%vsp_in2, self%vsp_Qpin2)
+        call spoly_on_psi(psi_in, self%vss0_in2, params%vss0%a%coefs)
         
-        call rho2_on_psi(psi_in, pp)
-        call spoly_on_psi(pp, vss2b_rho2in2, params%vss2b%a%coefs)
-        call t_on_psi(tin2, pp)
-        call spoly_on_psi(pp, vss2u_t2in2, params%vss2u%a%coefs)
+        call rho2_on_psi(psi_in, self%pp)
+        call spoly_on_psi(self%pp, self%vss2b_rho2in2, params%vss2b%a%coefs)
+        call t_on_psi(self%tin2, self%pp)
+        call spoly_on_psi(self%pp, self%vss2u_t2in2, params%vss2u%a%coefs)
 
-        call spoly_on_psi(tin2, vsz_tin2, params%vsz%a%coefs)
+        call spoly_on_psi(self%tin2, self%vsz_tin2, params%vsz%a%coefs)
 
-        call f_energy_op(vsz_tin2, pp, f_e_vpz_vsz, hconjg)
-        call t_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, vpz_t_vsz_tin2, params%vpz%a%coefs)
+        call f_energy_op(self%vsz_tin2, self%pp, self%f_e_vpz_vsz, hconjg)
+        call t_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%vpz_t_vsz_tin2, params%vpz%a%coefs)
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! F+S element of F(E)
@@ -1535,148 +1574,148 @@ module f_operator
         ! F+S = F+S_p+ + F+S_s + F+S_p- + F+S_pz
         ! F+S_p+ |psi_in>
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vsp*Q-|psi_in>
-        call f_energy_op(vsp_Qmin2, pp, f_e_vpp0_vsp, hconjg)
-        call spoly_on_psi(pp, pp2, params%vpp0%a%coefs)
-        psi1 = psi1 + pp2
+        call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vpp0_vsp, hconjg)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
+        psi1 = psi1 + self%pp2
 
-        call f_energy_op(vsp_Qmin2, pp, f_e_vpp2b1_vsp, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a1%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vpp2b1_vsp, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(vsp_Qmin2, pp, f_e_vpp2b2_vsp, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a2%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vpp2b2_vsp, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(vsp_Qmin2, pp, f_e_vpp2u_vsp, hconjg)
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2u%a%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vpp2u_vsp, hconjg)
+        call t2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
+        psi1 = psi1 + self%pp
 
         ! F+S_s |psi_in>
         ! (vps*Q- + wps*t^2*Q-) x vss0|psi_in>
-        call f_energy_op(vss0_in2, pp, f_e_vps_vss0, hconjg)
-        call Qm_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vss0_in2, self%pp, self%f_e_vps_vss0, hconjg)
+        call Qm_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(vss0_in2, pp, f_e_wps_vss0, hconjg)
-        call Qm_on_psi(pp, pp2)
-        call t2_on_psi(pp2, pp)
-        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
-        psi1 = psi1 + pp2
+        call f_energy_op(self%vss0_in2, self%pp, self%f_e_wps_vss0, hconjg)
+        call Qm_on_psi(self%pp, self%pp2)
+        call t2_on_psi(self%pp2, self%pp)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
+        psi1 = psi1 + self%pp2
 
         ! (vps*Q- + wps*t^2*Q-) x vss2b*rho^2|psi_in>
-        call f_energy_op(vss2b_rho2in2, pp, f_e_vps_vss2b, hconjg)
-        call Qm_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vss2b_rho2in2, self%pp, self%f_e_vps_vss2b, hconjg)
+        call Qm_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(vss2b_rho2in2, pp, f_e_wps_vss2b, hconjg)
-        call Qm_on_psi(pp, pp2)
-        call t2_on_psi(pp2, pp)
-        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
-        psi1 = psi1 + pp2
+        call f_energy_op(self%vss2b_rho2in2, self%pp, self%f_e_wps_vss2b, hconjg)
+        call Qm_on_psi(self%pp, self%pp2)
+        call t2_on_psi(self%pp2, self%pp)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
+        psi1 = psi1 + self%pp2
 
         ! (vps*Q- + wps*t^2*Q-) x vss2u*t^2|psi_in>
-        call f_energy_op(vss2u_t2in2, pp, f_e_vps_vss2u, hconjg)
-        call Qm_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vss2u_t2in2, self%pp, self%f_e_vps_vss2u, hconjg)
+        call Qm_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(vss2u_t2in2, pp, f_e_wps_vss2u, hconjg)
-        call Qm_on_psi(pp, pp2)
-        call t2_on_psi(pp2, pp)
-        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
-        psi1 = psi1 + pp2
+        call f_energy_op(self%vss2u_t2in2, self%pp, self%f_e_wps_vss2u, hconjg)
+        call Qm_on_psi(self%pp, self%pp2)
+        call t2_on_psi(self%pp2, self%pp)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
+        psi1 = psi1 + self%pp2
 
         ! F+S_p- |psi_in>
         ! (wpp1*Q-^2 + wpp2*Q-^2) x vsp*Qp|psi_in>
-        call f_energy_op(vsp_Qpin2, pp, f_e_vsp_wpp1, hconjg)
-        call Qm2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a1%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vsp_wpp1, hconjg)
+        call Qm2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(vsp_Qpin2, pp, f_e_vsp_wpp2, hconjg)
-        call Qm2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a2%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vsp_wpp2, hconjg)
+        call Qm2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
+        psi1 = psi1 + self%pp
 
         ! F+S_pz |psi_in>
         ! vpz*t*Q- x vsz*t|psi_in>
-        call Qm_on_psi(vpz_t_vsz_tin2, pp)
-        psi1 = psi1 + pp
+        call Qm_on_psi(self%vpz_t_vsz_tin2, self%pp)
+        psi1 = psi1 + self%pp
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! FSS element of F(E)
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! FSS = FSS_p+ + FSS_s + FSS_p- + FSS_pz
         ! FSS_p+ |psi_in>
-        call f_energy_op(vsp_Qmin2, pp, f_e_vsp_vsp, hconjg)
-        call Qp_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vsp_vsp, hconjg)
+        call Qp_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
+        psi2 = psi2 + self%pp
 
         ! FSS_s |psi_in>
         ! (vss0 + vss2b*rho^2 + vss2u*t^2) x vss0|psi_in>
-        call f_energy_op(vss0_in2, pp, f_e_vss0_vss0, hconjg)
-        call spoly_on_psi(pp, pp2, params%vss0%a%coefs)
-        psi2 = psi2 + pp2
+        call f_energy_op(self%vss0_in2, self%pp, self%f_e_vss0_vss0, hconjg)
+        call spoly_on_psi(self%pp, self%pp2, params%vss0%a%coefs)
+        psi2 = psi2 + self%pp2
 
-        call f_energy_op(vss0_in2, pp, f_e_vss0_vss2b, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vss2b%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vss0_in2, self%pp, self%f_e_vss0_vss2b, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2b%a%coefs)
+        psi2 = psi2 + self%pp
 
-        call f_energy_op(vss0_in2, pp, f_e_vss0_vss2u, hconjg)
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vss2u%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vss0_in2, self%pp, self%f_e_vss0_vss2u, hconjg)
+        call t2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2u%a%coefs)
+        psi2 = psi2 + self%pp
 
         ! (vss0 + vss2b*rho^2 + vss2u*t^2) x vss2b*rho^2|psi_in>
-        call f_energy_op(vss2b_rho2in2, pp, f_e_vss0_vss2b, hconjg)
-        call spoly_on_psi(pp, pp2, params%vss0%a%coefs)
-        psi2 = psi2 + pp2
+        call f_energy_op(self%vss2b_rho2in2, self%pp, self%f_e_vss0_vss2b, hconjg)
+        call spoly_on_psi(self%pp, self%pp2, params%vss0%a%coefs)
+        psi2 = psi2 + self%pp2
 
-        call f_energy_op(vss2b_rho2in2, pp, f_e_vss2b_vss2b, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vss2b%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vss2b_rho2in2, self%pp, self%f_e_vss2b_vss2b, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2b%a%coefs)
+        psi2 = psi2 + self%pp
 
-        call f_energy_op(vss2b_rho2in2, pp, f_e_vss2b_vss2u, hconjg)
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vss2u%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vss2b_rho2in2, self%pp, self%f_e_vss2b_vss2u, hconjg)
+        call t2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2u%a%coefs)
+        psi2 = psi2 + self%pp
 
         ! (vss0 + vss2b*rho^2 + vss2u*t^2) x vss2u*t^2|psi_in>
-        call f_energy_op(vss2u_t2in2, pp, f_e_vss0_vss2u, hconjg)
-        call spoly_on_psi(pp, pp2, params%vss0%a%coefs)
-        psi2 = psi2 + pp2
+        call f_energy_op(self%vss2u_t2in2, self%pp, self%f_e_vss0_vss2u, hconjg)
+        call spoly_on_psi(self%pp, self%pp2, params%vss0%a%coefs)
+        psi2 = psi2 + self%pp2
 
-        call f_energy_op(vss2u_t2in2, pp, f_e_vss2b_vss2u, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vss2b%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vss2u_t2in2, self%pp, self%f_e_vss2b_vss2u, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2b%a%coefs)
+        psi2 = psi2 + self%pp
 
-        call f_energy_op(vss2u_t2in2, pp, f_e_vss2u_vss2u, hconjg)
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vss2u%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vss2u_t2in2, self%pp, self%f_e_vss2u_vss2u, hconjg)
+        call t2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2u%a%coefs)
+        psi2 = psi2 + self%pp
 
         ! FSS_p- |psi_in>
         ! vsp*Q- x vsp*Q+|psi_in>
-        call f_energy_op(vsp_Qpin2, pp, f_e_vsp_vsp, hconjg)
-        call Qm_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vsp_vsp, hconjg)
+        call Qm_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
+        psi2 = psi2 + self%pp
 
         ! FSS_pz |psi_in>
         ! vsz*t x vsz*t|psi_in>
-        call f_energy_op(vsz_tin2, pp, f_e_vsz_vsz, hconjg)
-        call t_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vsz%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vsz_tin2, self%pp, self%f_e_vsz_vsz, hconjg)
+        call t_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vsz%a%coefs)
+        psi2 = psi2 + self%pp
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! F-S element of F(E)
@@ -1684,78 +1723,78 @@ module f_operator
         ! F-S = F-S_p+ + F-S_s + F-S_p- + F-S_pz
         ! F-S_p+ |psi_in>
         ! (wpp1*Q+^2 + wpp2*Q+^2) x vsp*Q-|psi_in>
-        call f_energy_op(vsp_Qmin2, pp, f_e_vsp_wpp1, hconjg)
-        call Qp2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a1%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vsp_wpp1, hconjg)
+        call Qp2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(vsp_Qmin2, pp, f_e_vsp_wpp2, hconjg)
-        call Qp2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a2%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vsp_wpp2, hconjg)
+        call Qp2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
+        psi3 = psi3 + self%pp
 
         ! F-S_s |psi_in>
         ! (vps*Q+ + wps*t^2*Q+) x vss0|psi_in>
-        call f_energy_op(vss0_in2, pp, f_e_vps_vss0, hconjg)
-        call Qp_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vss0_in2, self%pp, self%f_e_vps_vss0, hconjg)
+        call Qp_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(vss0_in2, pp, f_e_wps_vss0, hconjg)
-        call Qp_on_psi(pp, pp2)
-        call t2_on_psi(pp2, pp)
-        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
-        psi3 = psi3 + pp2
+        call f_energy_op(self%vss0_in2, self%pp, self%f_e_wps_vss0, hconjg)
+        call Qp_on_psi(self%pp, self%pp2)
+        call t2_on_psi(self%pp2, self%pp)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
+        psi3 = psi3 + self%pp2
 
         ! (vps*Q+ + wps*t^2*Q+) x vss2b*rho^2|psi_in>
-        call f_energy_op(vss2b_rho2in2, pp, f_e_vps_vss2b, hconjg)
-        call Qp_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vss2b_rho2in2, self%pp, self%f_e_vps_vss2b, hconjg)
+        call Qp_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(vss2b_rho2in2, pp, f_e_wps_vss2b, hconjg)
-        call Qp_on_psi(pp, pp2)
-        call t2_on_psi(pp2, pp)
-        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
-        psi3 = psi3 + pp2
+        call f_energy_op(self%vss2b_rho2in2, self%pp, self%f_e_wps_vss2b, hconjg)
+        call Qp_on_psi(self%pp, self%pp2)
+        call t2_on_psi(self%pp2, self%pp)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
+        psi3 = psi3 + self%pp2
 
         ! (vps*Q+ + wps*t^2*Q+) x vss2u*t^2|psi_in>
-        call f_energy_op(vss2u_t2in2, pp, f_e_vps_vss2u, hconjg)
-        call Qp_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vss2u_t2in2, self%pp, self%f_e_vps_vss2u, hconjg)
+        call Qp_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(vss2u_t2in2, pp, f_e_wps_vss2u, hconjg)
-        call Qp_on_psi(pp, pp2)
-        call t2_on_psi(pp2, pp)
-        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
-        psi3 = psi3 + pp2
+        call f_energy_op(self%vss2u_t2in2, self%pp, self%f_e_wps_vss2u, hconjg)
+        call Qp_on_psi(self%pp, self%pp2)
+        call t2_on_psi(self%pp2, self%pp)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
+        psi3 = psi3 + self%pp2
 
         ! F-S_p- |psi_in>
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vsp*Q+|psi_in>
-        call f_energy_op(vsp_Qpin2, pp, f_e_vpp0_vsp, hconjg)
-        call spoly_on_psi(pp, pp2, params%vpp0%a%coefs)
-        psi3 = psi3 + pp2
+        call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vpp0_vsp, hconjg)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
+        psi3 = psi3 + self%pp2
 
-        call f_energy_op(vsp_Qpin2, pp, f_e_vpp2b1_vsp, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a1%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vpp2b1_vsp, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(vsp_Qpin2, pp, f_e_vpp2b2_vsp, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a2%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vpp2b2_vsp, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(vsp_Qpin2, pp, f_e_vpp2u_vsp, hconjg)
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2u%a%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vpp2u_vsp, hconjg)
+        call t2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
+        psi3 = psi3 + self%pp
 
         ! F-S_pz |psi_in>
         ! vpz*t*Q+ x vsz*t|psi_in>
-        call Qp_on_psi(vpz_t_vsz_tin2, pp)
-        psi3 = psi3 + pp
+        call Qp_on_psi(self%vpz_t_vsz_tin2, self%pp)
+        psi3 = psi3 + self%pp
   
     end subroutine f_column2_op
     ! #########################################################################
@@ -1768,13 +1807,14 @@ module f_operator
     !  |psi1> = F+-|psi_in>
     !  |psi2> = FS-|psi_in>
     !  |psi3> = F--|psi_in>
-    subroutine f_column3_op(psi_in, psi1, psi2, psi3, params, herm_conjg) 
+    subroutine f_column3_op(self, psi_in, psi1, psi2, psi3, herm_conjg) 
+        class(TOperatorF), intent(inout) :: self
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi1(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi2(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi3(0:,0:,0:,-2:)
-        type(TVdeParams), intent(in) :: params
         logical, optional, intent(in) :: herm_conjg
+        type(TVdeParams) :: params
         logical :: hconjg
 
         if (present(herm_conjg)) then
@@ -1783,32 +1823,34 @@ module f_operator
             hconjg = .false.
         end if
 
+        params = self%vde_parameters
+
         psi1 = (0.0_rp, 0.0_rp)
         psi2 = (0.0_rp, 0.0_rp)
         psi3 = (0.0_rp, 0.0_rp)
 
         ! precalculate right-hand side parts of Vpe_a * f(E-H0) * Vqe_a^*
-        call Qm_on_psi(psi_in, Qmin3)
-        call Qm_on_psi(Qmin3, Qm2in3)
-        call rho2_on_psi(psi_in, rho2in3)
-        call t2_on_psi(psi_in, t2in3)
+        call Qm_on_psi(psi_in, self%Qmin3)
+        call Qm_on_psi(self%Qmin3, self%Qm2in3)
+        call rho2_on_psi(psi_in, self%rho2in3)
+        call t2_on_psi(psi_in, self%t2in3)
 
-        call spoly_on_psi(Qm2in3, wpp1_Qm2in3, params%wpp%a1%coefs)
-        call spoly_on_psi(Qm2in3, wpp2_Qm2in3, params%wpp%a2%coefs)
-        call spoly_on_psi(Qmin3, vps_Qmin3, params%vps%a%coefs)
+        call spoly_on_psi(self%Qm2in3, self%wpp1_Qm2in3, params%wpp%a1%coefs)
+        call spoly_on_psi(self%Qm2in3, self%wpp2_Qm2in3, params%wpp%a2%coefs)
+        call spoly_on_psi(self%Qmin3, self%vps_Qmin3, params%vps%a%coefs)
 
-        call Qm_on_psi(t2in3, pp)
-        call spoly_on_psi(pp, wps_t2Qmin3, params%wps%a%coefs)
-        call spoly_on_psi(psi_in, vpp0_in3, params%vpp0%a%coefs)
-        call spoly_on_psi(rho2in3, vpp2b1_rho2in3, params%vpp2b%a1%coefs)
-        call spoly_on_psi(rho2in3, vpp2b2_rho2in3, params%vpp2b%a2%coefs)
-        call spoly_on_psi(t2in3, vpp2u_t2in3, params%vpp2u%a%coefs)
+        call Qm_on_psi(self%t2in3, self%pp)
+        call spoly_on_psi(self%pp, self%wps_t2Qmin3, params%wps%a%coefs)
+        call spoly_on_psi(psi_in, self%vpp0_in3, params%vpp0%a%coefs)
+        call spoly_on_psi(self%rho2in3, self%vpp2b1_rho2in3, params%vpp2b%a1%coefs)
+        call spoly_on_psi(self%rho2in3, self%vpp2b2_rho2in3, params%vpp2b%a2%coefs)
+        call spoly_on_psi(self%t2in3, self%vpp2u_t2in3, params%vpp2u%a%coefs)
 
-        call t_on_psi(Qmin3, pp)
-        call spoly_on_psi(pp, vpz_tQmin3, params%vpz%a%coefs)
-        call f_energy_op(vpz_tQmin3, pp, f_e_vpz_vpz, hconjg)
-        call t_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, vpz_t_vpz_tQmin3, params%vpz%a%coefs)
+        call t_on_psi(self%Qmin3, self%pp)
+        call spoly_on_psi(self%pp, self%vpz_tQmin3, params%vpz%a%coefs)
+        call f_energy_op(self%vpz_tQmin3, self%pp, self%f_e_vpz_vpz, hconjg)
+        call t_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%vpz_t_vpz_tQmin3, params%vpz%a%coefs)
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! F+- element of F(E)
@@ -1816,119 +1858,119 @@ module f_operator
         ! F+- = F+-_p+ + F+-_s + F+-_p- + F+-_pz
         ! F+-_p+ |psi_in>
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x wpp1*Q-^2|psi_in>
-        call f_energy_op(wpp1_Qm2in3, pp, f_e_vpp0_wpp1, hconjg)
-        call spoly_on_psi(pp, pp2, params%vpp0%a%coefs)
-        psi1 = psi1 + pp2
+        call f_energy_op(self%wpp1_Qm2in3, self%pp, self%f_e_vpp0_wpp1, hconjg)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
+        psi1 = psi1 + self%pp2
 
-        call f_energy_op(wpp1_Qm2in3, pp, f_e_vpp2b1_wpp1, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a1%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%wpp1_Qm2in3, self%pp, self%f_e_vpp2b1_wpp1, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(wpp1_Qm2in3, pp, f_e_vpp2b2_wpp1, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a2%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%wpp1_Qm2in3, self%pp, self%f_e_vpp2b2_wpp1, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(wpp1_Qm2in3, pp, f_e_vpp2u_wpp1, hconjg)
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2u%a%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%wpp1_Qm2in3, self%pp, self%f_e_vpp2u_wpp1, hconjg)
+        call t2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
+        psi1 = psi1 + self%pp
 
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x wpp2*Q-^2|psi_in>
-        call f_energy_op(wpp2_Qm2in3, pp, f_e_vpp0_wpp2, hconjg)
-        call spoly_on_psi(pp, pp2, params%vpp0%a%coefs)
-        psi1 = psi1 + pp2
+        call f_energy_op(self%wpp2_Qm2in3, self%pp, self%f_e_vpp0_wpp2, hconjg)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
+        psi1 = psi1 + self%pp2
 
-        call f_energy_op(wpp2_Qm2in3, pp, f_e_vpp2b1_wpp2, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a1%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%wpp2_Qm2in3, self%pp, self%f_e_vpp2b1_wpp2, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(wpp2_Qm2in3, pp, f_e_vpp2b2_wpp2, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a2%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%wpp2_Qm2in3, self%pp, self%f_e_vpp2b2_wpp2, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(wpp2_Qm2in3, pp, f_e_vpp2u_wpp2, hconjg)
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2u%a%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%wpp2_Qm2in3, self%pp, self%f_e_vpp2u_wpp2, hconjg)
+        call t2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
+        psi1 = psi1 + self%pp
 
         ! F+-_s |psi_in>
         ! (vps*Q- + wps*t^2*Q-) x vps*Q-|psi_in>
-        call f_energy_op(vps_Qmin3, pp, f_e_vps_vps, hconjg)
-        call Qm_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vps_Qmin3, self%pp, self%f_e_vps_vps, hconjg)
+        call Qm_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(vps_Qmin3, pp, f_e_vps_wps, hconjg)
-        call Qm_on_psi(pp, pp2)
-        call t2_on_psi(pp2, pp)
-        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
-        psi1 = psi1 + pp2
+        call f_energy_op(self%vps_Qmin3, self%pp, self%f_e_vps_wps, hconjg)
+        call Qm_on_psi(self%pp, self%pp2)
+        call t2_on_psi(self%pp2, self%pp)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
+        psi1 = psi1 + self%pp2
 
         ! (vps*Q- + wps*t^2*Q-) x wps*t^2*Q-|psi_in>
-        call f_energy_op(wps_t2Qmin3, pp, f_e_vps_wps, hconjg)
-        call Qm_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%wps_t2Qmin3, self%pp, self%f_e_vps_wps, hconjg)
+        call Qm_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(wps_t2Qmin3, pp, f_e_wps_wps, hconjg)
-        call Qm_on_psi(pp, pp2)
-        call t2_on_psi(pp2, pp)
-        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
-        psi1 = psi1 + pp2
+        call f_energy_op(self%wps_t2Qmin3, self%pp, self%f_e_wps_wps, hconjg)
+        call Qm_on_psi(self%pp, self%pp2)
+        call t2_on_psi(self%pp2, self%pp)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
+        psi1 = psi1 + self%pp2
 
         ! F+-_p- |psi_in>
         ! (wpp1*Q-^2 + wpp2*Q-^2) x vpp0|psi_in>
-        call f_energy_op(vpp0_in3, pp, f_e_vpp0_wpp1, hconjg)
-        call Qm2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a1%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vpp0_in3, self%pp, self%f_e_vpp0_wpp1, hconjg)
+        call Qm2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(vpp0_in3, pp, f_e_vpp0_wpp2, hconjg)
-        call Qm2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a2%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vpp0_in3, self%pp, self%f_e_vpp0_wpp2, hconjg)
+        call Qm2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
+        psi1 = psi1 + self%pp
 
         ! (wpp1*Q-^2 + wpp2*Q-^2) x vpp2b1*rho^2|psi_in>
-        call f_energy_op(vpp2b1_rho2in3, pp, f_e_vpp2b1_wpp1, hconjg)
-        call Qm2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a1%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_wpp1, hconjg)
+        call Qm2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(vpp2b1_rho2in3, pp, f_e_vpp2b1_wpp2, hconjg)
-        call Qm2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a2%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_wpp2, hconjg)
+        call Qm2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
+        psi1 = psi1 + self%pp
 
         ! (wpp1*Q-^2 + wpp2*Q-^2) x vpp2b2*rho^2|psi_in>
-        call f_energy_op(vpp2b2_rho2in3, pp, f_e_vpp2b2_wpp1, hconjg)
-        call Qm2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a1%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b2_wpp1, hconjg)
+        call Qm2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(vpp2b2_rho2in3, pp, f_e_vpp2b2_wpp2, hconjg)
-        call Qm2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a2%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b2_wpp2, hconjg)
+        call Qm2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
+        psi1 = psi1 + self%pp
 
         ! (wpp1*Q-^2 + wpp2*Q-^2) x vpp2u*t^2|psi_in>
-        call f_energy_op(vpp2u_t2in3, pp, f_e_vpp2u_wpp1, hconjg)
-        call Qm2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a1%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vpp2u_t2in3, self%pp, self%f_e_vpp2u_wpp1, hconjg)
+        call Qm2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
+        psi1 = psi1 + self%pp
 
-        call f_energy_op(vpp2u_t2in3, pp, f_e_vpp2u_wpp2, hconjg)
-        call Qm2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a2%coefs)
-        psi1 = psi1 + pp
+        call f_energy_op(self%vpp2u_t2in3, self%pp, self%f_e_vpp2u_wpp2, hconjg)
+        call Qm2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
+        psi1 = psi1 + self%pp
 
         ! F+-_pz |psi_in>
         ! vpz*t*Q- x vpz*t*Q-|psi_in>
-        call Qm_on_psi(vpz_t_vpz_tQmin3, pp)
-        psi1 = psi1 + pp
+        call Qm_on_psi(self%vpz_t_vpz_tQmin3, self%pp)
+        psi1 = psi1 + self%pp
        
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! FS- element of F(E)
@@ -1936,79 +1978,79 @@ module f_operator
         ! FS- = FS-_p+ + FS-_s + FS-_p- + FS-_pz
         ! FS-_p+ |psi_in>
         ! vsp*Q+ x wpp1*Q-^2|psi_in>
-        call f_energy_op(wpp1_Qm2in3, pp, f_e_vsp_wpp1, hconjg)
-        call Qp_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%wpp1_Qm2in3, self%pp, self%f_e_vsp_wpp1, hconjg)
+        call Qp_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
+        psi2 = psi2 + self%pp
         
         ! vsp*Q+ x wpp2*Q-^2|psi_in>
-        call f_energy_op(wpp2_Qm2in3, pp, f_e_vsp_wpp2, hconjg)
-        call Qp_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%wpp2_Qm2in3, self%pp, self%f_e_vsp_wpp2, hconjg)
+        call Qp_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
+        psi2 = psi2 + self%pp
        
         ! FS-_s |psi_in>
         ! (vss0 + vss2b*rho^2 + vss2u*t^2) x vps*Q-|psi_in>
-        call f_energy_op(vps_Qmin3, pp, f_e_vps_vss0, hconjg)
-        call spoly_on_psi(pp, pp2, params%vss0%a%coefs)
-        psi2 = psi2 + pp2
+        call f_energy_op(self%vps_Qmin3, self%pp, self%f_e_vps_vss0, hconjg)
+        call spoly_on_psi(self%pp, self%pp2, params%vss0%a%coefs)
+        psi2 = psi2 + self%pp2
 
-        call f_energy_op(vps_Qmin3, pp, f_e_vps_vss2b, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vss2b%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vps_Qmin3, self%pp, self%f_e_vps_vss2b, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2b%a%coefs)
+        psi2 = psi2 + self%pp
 
-        call f_energy_op(vps_Qmin3, pp, f_e_vps_vss2u, hconjg)
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vss2u%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vps_Qmin3, self%pp, self%f_e_vps_vss2u, hconjg)
+        call t2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2u%a%coefs)
+        psi2 = psi2 + self%pp
 
         ! (vss0 + vss2b*rho^2 + vss2u*t^2) x wps*t^2*Q-|psi_in>
-        call f_energy_op(wps_t2Qmin3, pp, f_e_wps_vss0, hconjg)
-        call spoly_on_psi(pp, pp2, params%vss0%a%coefs)
-        psi2 = psi2 + pp2
+        call f_energy_op(self%wps_t2Qmin3, self%pp, self%f_e_wps_vss0, hconjg)
+        call spoly_on_psi(self%pp, self%pp2, params%vss0%a%coefs)
+        psi2 = psi2 + self%pp2
 
-        call f_energy_op(wps_t2Qmin3, pp, f_e_wps_vss2b, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vss2b%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%wps_t2Qmin3, self%pp, self%f_e_wps_vss2b, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2b%a%coefs)
+        psi2 = psi2 + self%pp
 
-        call f_energy_op(wps_t2Qmin3, pp, f_e_wps_vss2u, hconjg)
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vss2u%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%wps_t2Qmin3, self%pp, self%f_e_wps_vss2u, hconjg)
+        call t2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2u%a%coefs)
+        psi2 = psi2 + self%pp
 
         ! FS-_p- |psi_in>
         ! vsp*Q- x vpp0|psi_in>
-        call f_energy_op(vpp0_in3, pp, f_e_vpp0_vsp, hconjg)
-        call Qm_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vpp0_in3, self%pp, self%f_e_vpp0_vsp, hconjg)
+        call Qm_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
+        psi2 = psi2 + self%pp
 
         ! vsp*Q- x vpp2b1*rho^2|psi_in>
-        call f_energy_op(vpp2b1_rho2in3, pp, f_e_vpp2b1_vsp, hconjg)
-        call Qm_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_vsp, hconjg)
+        call Qm_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
+        psi2 = psi2 + self%pp
 
         ! vsp*Q- x vpp2b2*rho^2|psi_in>
-        call f_energy_op(vpp2b2_rho2in3, pp, f_e_vpp2b2_vsp, hconjg)
-        call Qm_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b2_vsp, hconjg)
+        call Qm_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
+        psi2 = psi2 + self%pp
 
         ! vsp*Q- x vpp2u*t^2|psi_in>
-        call f_energy_op(vpp2u_t2in3, pp, f_e_vpp2u_vsp, hconjg)
-        call Qm_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vsp%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vpp2u_t2in3, self%pp, self%f_e_vpp2u_vsp, hconjg)
+        call Qm_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
+        psi2 = psi2 + self%pp
 
         ! FS-_pz |psi_in>
         ! vsz*t x vpz*t*Q-|psi_in>
-        call f_energy_op(vpz_tQmin3, pp, f_e_vpz_vsz, hconjg)
-        call t_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vsz%a%coefs)
-        psi2 = psi2 + pp
+        call f_energy_op(self%vpz_tQmin3, self%pp, self%f_e_vpz_vsz, hconjg)
+        call t_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vsz%a%coefs)
+        psi2 = psi2 + self%pp
 
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2017,137 +2059,137 @@ module f_operator
         ! F-- = F--_p+ + F--_s + F--_p- + F--_pz
         ! F--_p+ |psi_in>
         ! (wpp1*Q+^2 + wpp2*Q+^2) x wpp1*Q-^2|psi_in>
-        call f_energy_op(wpp1_Qm2in3, pp, f_e_wpp1_wpp1, hconjg)
-        call Qp2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a1%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%wpp1_Qm2in3, self%pp, self%f_e_wpp1_wpp1, hconjg)
+        call Qp2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
+        psi3 = psi3 + self%pp
     
-        call f_energy_op(wpp1_Qm2in3, pp, f_e_wpp1_wpp2, hconjg)
-        call Qp2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a2%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%wpp1_Qm2in3, self%pp, self%f_e_wpp1_wpp2, hconjg)
+        call Qp2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
+        psi3 = psi3 + self%pp
 
         ! (wpp1*Q+^2 + wpp2*Q+^2) x wpp2*Q-^2|psi_in>
-        call f_energy_op(wpp2_Qm2in3, pp, f_e_wpp1_wpp2, hconjg)
-        call Qp2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a1%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%wpp2_Qm2in3, self%pp, self%f_e_wpp1_wpp2, hconjg)
+        call Qp2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
+        psi3 = psi3 + self%pp
     
-        call f_energy_op(wpp2_Qm2in3, pp, f_e_wpp2_wpp2, hconjg)
-        call Qp2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%wpp%a2%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%wpp2_Qm2in3, self%pp, self%f_e_wpp2_wpp2, hconjg)
+        call Qp2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
+        psi3 = psi3 + self%pp
 
         ! F--_s |psi_in>
         ! (vps*Q+  + wps*t^2*Q+) x vps*Q-|psi_in>
-        call f_energy_op(vps_Qmin3, pp, f_e_vps_vps, hconjg)
-        call Qp_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vps_Qmin3, self%pp, self%f_e_vps_vps, hconjg)
+        call Qp_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(vps_Qmin3, pp, f_e_vps_wps, hconjg)
-        call Qp_on_psi(pp, pp2)
-        call t2_on_psi(pp2, pp)
-        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
-        psi3 = psi3 + pp2
+        call f_energy_op(self%vps_Qmin3, self%pp, self%f_e_vps_wps, hconjg)
+        call Qp_on_psi(self%pp, self%pp2)
+        call t2_on_psi(self%pp2, self%pp)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
+        psi3 = psi3 + self%pp2
 
         ! (vps*Q+  + wps*t^2*Q+) x wps*t^2*Q-|psi_in>
-        call f_energy_op(wps_t2Qmin3, pp, f_e_vps_wps, hconjg)
-        call Qp_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vps%a%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%wps_t2Qmin3, self%pp, self%f_e_vps_wps, hconjg)
+        call Qp_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(wps_t2Qmin3, pp, f_e_wps_wps, hconjg)
-        call Qp_on_psi(pp, pp2)
-        call t2_on_psi(pp2, pp)
-        call spoly_on_psi(pp, pp2, params%wps%a%coefs)
-        psi3 = psi3 + pp2
+        call f_energy_op(self%wps_t2Qmin3, self%pp, self%f_e_wps_wps, hconjg)
+        call Qp_on_psi(self%pp, self%pp2)
+        call t2_on_psi(self%pp2, self%pp)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
+        psi3 = psi3 + self%pp2
 
         ! F--_p- |psi_in>
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp0|psi_in>
-        call f_energy_op(vpp0_in3, pp, f_e_vpp0_vpp0, hconjg)
-        call spoly_on_psi(pp, pp2, params%vpp0%a%coefs)
-        psi3 = psi3 + pp2
+        call f_energy_op(self%vpp0_in3, self%pp, self%f_e_vpp0_vpp0, hconjg)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
+        psi3 = psi3 + self%pp2
 
-        call f_energy_op(vpp0_in3, pp, f_e_vpp0_vpp2b1, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a1%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vpp0_in3, self%pp, self%f_e_vpp0_vpp2b1, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(vpp0_in3, pp, f_e_vpp0_vpp2b2, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a2%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vpp0_in3, self%pp, self%f_e_vpp0_vpp2b2, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(vpp0_in3, pp, f_e_vpp0_vpp2u, hconjg)
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2u%a%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vpp0_in3, self%pp, self%f_e_vpp0_vpp2u, hconjg)
+        call t2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
+        psi3 = psi3 + self%pp
 
         ! (vpp0+vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp2b1*rho^2|psi_in>
-        call f_energy_op(vpp2b1_rho2in3, pp, f_e_vpp0_vpp2b1, hconjg)
-        call spoly_on_psi(pp, pp2, params%vpp0%a%coefs)
-        psi3 = psi3 + pp2
+        call f_energy_op(self%vpp2b1_rho2in3, self%pp, self%f_e_vpp0_vpp2b1, hconjg)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
+        psi3 = psi3 + self%pp2
 
-        call f_energy_op(vpp2b1_rho2in3, pp, f_e_vpp2b1_vpp2b1, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a1%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_vpp2b1, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(vpp2b1_rho2in3, pp, f_e_vpp2b1_vpp2b2, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a2%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_vpp2b2, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(vpp2b1_rho2in3, pp, f_e_vpp2b1_vpp2u, hconjg)
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2u%a%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_vpp2u, hconjg)
+        call t2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
+        psi3 = psi3 + self%pp
 
         ! (vpp0+vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp2b2*rho^2|psi_in>
-        call f_energy_op(vpp2b2_rho2in3, pp, f_e_vpp0_vpp2b2, hconjg)
-        call spoly_on_psi(pp, pp2, params%vpp0%a%coefs)
-        psi3 = psi3 + pp2
+        call f_energy_op(self%vpp2b2_rho2in3, self%pp, self%f_e_vpp0_vpp2b2, hconjg)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
+        psi3 = psi3 + self%pp2
 
-        call f_energy_op(vpp2b2_rho2in3, pp, f_e_vpp2b1_vpp2b2, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a1%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b1_vpp2b2, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(vpp2b2_rho2in3, pp, f_e_vpp2b2_vpp2b2, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a2%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b2_vpp2b2, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(vpp2b2_rho2in3, pp, f_e_vpp2b2_vpp2u, hconjg)
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2u%a%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b2_vpp2u, hconjg)
+        call t2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
+        psi3 = psi3 + self%pp
 
         ! (vpp0+vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp2u*t^2|psi_in>
-        call f_energy_op(vpp2u_t2in3, pp, f_e_vpp0_vpp2u, hconjg)
-        call spoly_on_psi(pp, pp2, params%vpp0%a%coefs)
-        psi3 = psi3 + pp2
+        call f_energy_op(self%vpp2u_t2in3, self%pp, self%f_e_vpp0_vpp2u, hconjg)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
+        psi3 = psi3 + self%pp2
 
-        call f_energy_op(vpp2u_t2in3, pp, f_e_vpp2b1_vpp2u, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a1%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vpp2u_t2in3, self%pp, self%f_e_vpp2b1_vpp2u, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(vpp2u_t2in3, pp, f_e_vpp2b2_vpp2u, hconjg)
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2b%a2%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vpp2u_t2in3, self%pp, self%f_e_vpp2b2_vpp2u, hconjg)
+        call rho2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
+        psi3 = psi3 + self%pp
 
-        call f_energy_op(vpp2u_t2in3, pp, f_e_vpp2u_vpp2u, hconjg)
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%vpp2u%a%coefs)
-        psi3 = psi3 + pp
+        call f_energy_op(self%vpp2u_t2in3, self%pp, self%f_e_vpp2u_vpp2u, hconjg)
+        call t2_on_psi(self%pp, self%pp2)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
+        psi3 = psi3 + self%pp
 
         ! F--_pz |psi_in>
         ! vpz*t*Q+ x vpz*t*Q-|psi_in>
-        call Qp_on_psi(vpz_t_vpz_tQmin3, pp)
-        psi3 = psi3 + pp
+        call Qp_on_psi(self%vpz_t_vpz_tQmin3, self%pp)
+        psi3 = psi3 + self%pp
 
     end subroutine f_column3_op
     ! #########################################################################

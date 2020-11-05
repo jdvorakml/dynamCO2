@@ -19,7 +19,6 @@ module fpotential_x_repr
     use general
     use basis
     use lho
-    use h0_and_hd
     use fpotential
     implicit none
 

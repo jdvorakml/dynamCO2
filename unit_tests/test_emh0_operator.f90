@@ -1,10 +1,10 @@
-module test_h0_operator
+module test_emh0_operator
 
     use envir
     use basis
     use lho_operators
-    use h0_operator
-    use h0_operator_x_repr
+    use emh0_operator
+    use emh0_operator_x_repr
     use zofu
     implicit none
 
@@ -46,11 +46,11 @@ module test_h0_operator
     end subroutine teardown
 
 
-    subroutine test_TOperatorH0(test)
+    subroutine test_TOperatorEmH0(test)
         class(unit_test_type), intent(inout) :: test
         real(rp) :: tol, tot_energy, s, t, rho, phi
         complex(rp) :: g(3), f(3)
-        type(TOperatorH0) :: h0_op
+        type(TOperatorEmH0) :: emh0_op
         integer :: d
 
         tot_energy = 0.036_rp
@@ -63,9 +63,10 @@ module test_h0_operator
         call emh0_op_x_repr(psi_in, tot_energy, s, t, rho, phi, g)
 
         
-        h0_op = TOperatorH0(ns, nt, nb)
-        call h0_op%precalc_energies(tot_energy)
-        call h0_op%apply_op(psi_in, psi)
+        !emh0_op = TOperatorEmH0(ns, nt, nb)
+        call emh0_op%init(ns, nt, nb)
+        call emh0_op%precalc_energies(tot_energy)
+        call emh0_op%apply_op(psi_in, psi)
 
         do d = 1, 3
             f(d) = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
@@ -79,6 +80,6 @@ module test_h0_operator
             call test%assert(aimag(g(d)), aimag(f(d)), tol=tol)
         end do
 
-    end subroutine test_TOperatorH0
+    end subroutine test_TOperatorEmH0
 
-end module test_h0_operator
+end module test_emh0_operator

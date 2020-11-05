@@ -1,4 +1,4 @@
-module h0_operator_x_repr
+module emh0_operator_x_repr
 
     ! =========================================================================
     ! Neutral Hamiltonian H0 and operator E - H0 in x representation
@@ -45,4 +45,4 @@ module h0_operator_x_repr
 
     end subroutine emh0_op_x_repr
 
-end module h0_operator_x_repr
+end module emh0_operator_x_repr
