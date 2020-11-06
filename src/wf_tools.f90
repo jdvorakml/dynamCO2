@@ -1,10 +1,169 @@
 module wf_tools
 
+    ! =========================================================================
+    ! Wave function tools
+    ! =========================================================================
     use envir
+    use model_params
     use lho_operators, only: lval
     implicit none
 
     contains
+    ! -------------------------------------------------------------------------
+    ! Decompose wf to parts with different symmetries
+    ! -------------------------------------------------------------------------
+    !
+    ! extract from wave function psi_in the part psi_sym that has given
+    ! symmetry sym = 'p+', 's', 'p-', 'pz'
+    subroutine extract_sym_part_of_wf(sym, psi_in, psi_sym)
+        character(*), intent(in) :: sym
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: psi_sym(0:,0:,0:,-2:,:)
+
+        select case (sym)
+            case ('p+')
+                call extract_pp_part_of_wf(psi_in, psi_sym)
+            case ('s')
+                call extract_s_part_of_wf(psi_in, psi_sym)
+            case ('p-')
+                call extract_pm_part_of_wf(psi_in, psi_sym)
+            case ('pz')
+                call extract_pz_part_of_wf(psi_in, psi_sym)
+            case default
+                STOP 'extract_sym_part_of_wf: Uknown sym! STOP...'
+        end select
+
+    end subroutine extract_sym_part_of_wf
+
+    ! extract wave function part that has symmetry of p+ partial wave, 
+    !  i.e. Pi_u(+) symmetry
+    subroutine extract_pp_part_of_wf(psi_in, psi_sym)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: psi_sym(0:,0:,0:,-2:,:)
+        integer :: d, lb, nt, nb
+
+        psi_sym = (0.0_rp, 0.0_rp)
+
+        ! Pi+ discrete state - nt even, lb = 0
+        d = 1
+        nt = 0
+        lb = 0
+        nb = abs(lb)
+        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+
+        ! Sigma discrete state - nt even, lb = 1
+        d = 2
+        nt = 0
+        lb = 1
+        nb = abs(lb)
+        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+
+        ! Pi- discrete state - nt even, lb = 2
+        d = 3
+        nt = 0
+        lb = 2
+        nb = abs(lb)
+        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+
+    end subroutine extract_pp_part_of_wf
+
+    ! extract wave function part that has symmetry of s partial wave, 
+    !  i.e. Sigma_g^+ symmetry
+    subroutine extract_s_part_of_wf(psi_in, psi_sym)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: psi_sym(0:,0:,0:,-2:,:)
+        integer :: d, lb, nt, nb
+
+        psi_sym = (0.0_rp, 0.0_rp)
+
+        ! Pi+ discrete state - nt even, lb = -1
+        d = 1
+        nt = 0
+        lb = -1
+        nb = abs(lb)
+        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+
+        ! Sigma discrete state - nt even, lb = 0
+        d = 2
+        nt = 0
+        lb = 0
+        nb = abs(lb)
+        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+
+        ! Pi- discrete state - nt even, lb = 1
+        d = 3
+        nt = 0
+        lb = 1
+        nb = abs(lb)
+        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+
+    end subroutine extract_s_part_of_wf
+
+    ! extract wave function part that has symmetry of p- partial wave, 
+    !  i.e. Pi_u(-) symmetry
+    subroutine extract_pm_part_of_wf(psi_in, psi_sym)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: psi_sym(0:,0:,0:,-2:,:)
+        integer :: d, lb, nt, nb
+
+        psi_sym = (0.0_rp, 0.0_rp)
+
+        ! Pi+ discrete state - nt even, lb = -2
+        d = 1
+        nt = 0
+        lb = -2
+        nb = abs(lb)
+        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+
+        ! Sigma discrete state - nt even, lb = -1
+        d = 2
+        nt = 0
+        lb = -1
+        nb = abs(lb)
+        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+
+        ! Pi- discrete state - nt even, lb = 0
+        d = 3
+        nt = 0
+        lb = 0
+        nb = abs(lb)
+        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+
+    end subroutine extract_pm_part_of_wf
+
+    ! extract wave function part that has symmetry of pz partial wave, 
+    !  i.e. Sigma_u^+ symmetry
+    subroutine extract_pz_part_of_wf(psi_in, psi_sym)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: psi_sym(0:,0:,0:,-2:,:)
+        integer :: d, lb, nt, nb
+
+        psi_sym = (0.0_rp, 0.0_rp)
+
+        ! Pi+ discrete state - nt even, lb = -1
+        d = 1
+        nt = 1
+        lb = -1
+        nb = abs(lb)
+        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+
+        ! Sigma discrete state - nt even, lb = 0
+        d = 2
+        nt = 1
+        lb = 0
+        nb = abs(lb)
+        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+
+        ! Pi- discrete state - nt even, lb = 1
+        d = 3
+        nt = 1
+        lb = 1
+        nb = abs(lb)
+        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+
+    end subroutine extract_pz_part_of_wf
+    ! #########################################################################
+
 
     ! -------------------------------------------------------------------------
     ! Norm and dot product
@@ -103,12 +262,17 @@ module wf_tools
     end function psi_sym_product
     ! #########################################################################
 
+    ! -------------------------------------------------------------------------
+    ! Save and load wave function
+    ! -------------------------------------------------------------------------
 
-    subroutine save_wf_to_file(psi, tot_energy, filename)
+    ! save wave function coefficients to file
+    subroutine save_wf_to_file(psi, ele_in, filename)
         complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
-        real(rp) :: tot_energy
+        real(rp), intent(in) :: ele_in
         character(*), intent(in) :: filename
         complex(rp) :: hlp
+        real(rp) :: tot_energy
         integer :: ns, nt, nb, lb_max, nd, id, is, it, ib, lb, d, j
 
         ns = size(psi, 1)
@@ -117,8 +281,35 @@ module wf_tools
         lb_max = ubound(psi, 4)
         nd = size(psi, 5)
 
+        tot_energy = ele_in + neutral_energy(0, 0, 0)
+
+        print '(A, G0.6, A)', 'save_wf_to_file: Saving wave function for &
+            &ele_in = ', ele_in * phys_h0, ' eV'
+        print '(3A)', '                  to file "', filename, '"'
+
         open(newunit=id, file=filename)
+
+        write(id,'(A)') '# Wave function coefficients'
+        write(id,'(A)') '# |psi> = \sum psi(ns, nt, nb, lb, d)|ns>|nt>|nb,lb>|d>'
+        write(id,'(A)') '# initial electron energy (in atomic units):'
+        write(id, '(E24.16)') ele_in
+        write(id,'(A)') '# total energy = initial electron energy + E0(vi=0)&
+            & (in atomic units):'
+        write(id, '(E24.16)') tot_energy
+
+        write(id, '(A)') '# basis size ns, nt, nb, lb_max, nd:'
         write(id, '(5(I0, X))') ns, nt, nb, lb_max, nd
+        write(id, '(A)') '# order of loops:'
+        write(id,'(A)') '# d = 1, 3'
+        write(id,'(A)') '# ib = 0, nb - 1'
+        write(id,'(A)') '# lb: if ib = 0 then lb = 0'
+        write(id,'(A)') '#     if ib odd then lb = -1, 1, 2'
+        write(id,'(A)') '#     if ib even and >0 then lb = -2, 2, 2'
+        write(id,'(A)') '# it = 0, nt - 1'
+        write(id,'(A)') '# is = 0, ns - 1'
+        write(id,'(A)') '#'
+        write(id,'(A)') '# coefficients psi(is, it, ib, lb, d)'
+        write(id,'(A)') '# real part, imaginary part'
         do d = 1, 3
             do ib = 0, nb - 1
                 j = lval(ib)
@@ -126,7 +317,7 @@ module wf_tools
                     do it = 0, nt - 1
                         do is = 0, ns - 1
                             hlp = psi(is, it, ib, lb, d)
-                            write(id, '(E22.14, E22.14)') real(hlp), aimag(hlp)
+                            write(id, '(E24.16, E24.16)') real(hlp), aimag(hlp)
                         end do
                     end do
                 end do
@@ -136,5 +327,50 @@ module wf_tools
         close(id)
 
     end subroutine save_wf_to_file
+
+    ! load wave function coefficients from file 
+    subroutine load_wf_from_file(filename, ele_in, psi)
+        character(*), intent(in) :: filename
+        real(rp), intent(out) :: ele_in
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
+        real(rp) :: hlp1, hlp2
+        integer :: ns, nt, nb, lb_max, nd, id, is, it, ib, lb, d, j
+        character(500) :: c
+
+        open(newunit=id, file=filename)
+        read(id, *) c
+        read(id, *) c
+        read(id, *) c
+        read(id, *) ele_in
+        read(id, *) c
+        read(id, *) hlp1
+        read(id, *) c
+        read(id, *) ns, nt, nb, lb_max, nd
+        do j = 1, 11
+            read(id, *) c
+        end do
+
+        print '(A, G0.6, A)', 'load_wf_from_file: Loading wave function from &
+                &file "', filename, '"'
+        print '(A, G0.6, A)', '                    with ele_in = ', &
+            ele_in * phys_h0, ' eV'
+        
+        psi = (0.0_rp, 0.0_rp)
+        do d = 1, 3
+            do ib = 0, nb - 1
+                j = lval(ib)
+                do lb = -j, j, 2
+                    do it = 0, nt - 1
+                        do is = 0, ns - 1
+                            read(id, *) hlp1, hlp2
+                            psi(is, it, ib, lb, d) = cmplx(hlp1, hlp2, kind=rp)
+                        end do
+                    end do
+                end do
+            end do
+        end do
+
+    end subroutine load_wf_from_file
+    ! #########################################################################
 
 end module wf_tools

@@ -791,36 +791,6 @@ module test_vde
     end subroutine test_vde_out_mz
 
 
-    subroutine test_extract_sym_part_of_wf(test)
-        class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
-        complex(rp) :: g
-        real(rp) :: energy, tol
-
-        tol = 1.0e-14_rp
-        energy = 0.124_rp
-
-        call init_vde_params(params)
-
-        psi_in = (0.0_rp, 0.0_rp)
-        call vde_in_all_states(energy, vib_in, psi_in, params)
-
-        call extract_sym_part_of_wf('p+', psi_in, psi2)
-        call extract_sym_part_of_wf('s', psi_in, psi3)
-        call extract_sym_part_of_wf('p-', psi_in, psi4)
-        call extract_sym_part_of_wf('pz', psi_in, psi5)
-        psi = psi2 + psi3 + psi4 + psi5
-
-        g = sum(conjg(psi_in - psi) * (psi_in - psi))
-
-        print *
-        print *, g
-        call test%assert(0.0_rp, real(g), tol=tol)
-        call test%assert(0.0_rp, aimag(g), tol=tol)
-
-    end subroutine test_extract_sym_part_of_wf
-
-
     subroutine test_vde_in_one_e_sym(test)
         class(unit_test_type), intent(inout) :: test
         type(TVdeParams) :: params
@@ -917,8 +887,6 @@ module test_vde
         print *, g
         call test%assert(0.0_rp, real(g), tol=tol)
         call test%assert(0.0_rp, aimag(g), tol=tol)
-
-
 
     end subroutine test_vde_in_one_e_sym
 
