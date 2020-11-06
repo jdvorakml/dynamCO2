@@ -1,9 +1,8 @@
 module test_iter_methods
 
     use envir
-    use vde
-    use h0_and_hd
-    use hamiltonian2
+    use wf_tools
+    use hamiltonian
     use iter_methods
     use zofu
     implicit none
@@ -14,7 +13,7 @@ module test_iter_methods
     complex(rp), allocatable, private :: psi4(:,:,:,:,:)
     complex(rp), allocatable, private :: matrix_a(:,:)
     complex(rp), allocatable, private :: matrix_b(:,:)
-    integer, parameter, private :: ns = 30, nt = 20, nb = 1
+    integer, parameter, private :: ns = 30, nt = 20, nb = 60
 
     contains
 
@@ -410,38 +409,38 @@ module test_iter_methods
 !    end subroutine test_iter_method_simple_matrix
 
    
-    subroutine test_cocg_solve(test)
-        class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: vde_params
-        real(rp) :: tot_energy, ele_in, norm, tol
-
-        tol = 1.0e-6_rp
-
-        ele_in = 4.0_rp / phys_h0
-        tot_energy = ele_in + neutral_energy(0,0,0)
-
-        call init_ham_calc(ns, nt, nb)
-        call init_vde_params(vde_params)
-
-        !call vde_in_all_states(ele_in, vib_in, psi_in, vde_params)
-        psi_in = (0.0_rp, 0.0_rp)
-        call vde_in(ele_in, 'Pi+', 's', vib_in, psi2, vde_params)
-        psi_in = psi_in + psi2
-       ! call vde_in(ele_in, 'Sigma', 'pz', vib_in, psi2, vde_params)
-       ! psi_in = psi_in + psi2
-       ! call vde_in(ele_in, 'Pi-', 'pz', vib_in, psi2, vde_params)
-       ! psi_in = psi_in + psi2
-
-        psi = (0.0_rp, 0.0_rp)
-        call cocg_solve(psi_in, psi, tot_energy, info=.true.)
-
-        call full_op(psi, psi2, tot_energy)
-        norm = psi_norm(psi2 - psi_in)
-        print *, '||b - Ax|| = ', norm
-
-        call test%assert(0.0_rp, norm, tol=tol)
-
-    end subroutine test_cocg_solve
+!    subroutine test_cocg_solve(test)
+!        class(unit_test_type), intent(inout) :: test
+!        type(TVdeParams) :: vde_params
+!        real(rp) :: tot_energy, ele_in, norm, tol
+!
+!        tol = 1.0e-6_rp
+!
+!        ele_in = 4.0_rp / phys_h0
+!        tot_energy = ele_in + neutral_energy(0,0,0)
+!
+!        call init_ham_calc(ns, nt, nb)
+!        call init_vde_params(vde_params)
+!
+!        !call vde_in_all_states(ele_in, vib_in, psi_in, vde_params)
+!        psi_in = (0.0_rp, 0.0_rp)
+!        call vde_in(ele_in, 'Pi+', 's', vib_in, psi2, vde_params)
+!        psi_in = psi_in + psi2
+!       ! call vde_in(ele_in, 'Sigma', 'pz', vib_in, psi2, vde_params)
+!       ! psi_in = psi_in + psi2
+!       ! call vde_in(ele_in, 'Pi-', 'pz', vib_in, psi2, vde_params)
+!       ! psi_in = psi_in + psi2
+!
+!        psi = (0.0_rp, 0.0_rp)
+!        call cocg_solve(psi_in, psi, tot_energy, info=.true.)
+!
+!        call full_op(psi, psi2, tot_energy)
+!        norm = psi_norm(psi2 - psi_in)
+!        print *, '||b - Ax|| = ', norm
+!
+!        call test%assert(0.0_rp, norm, tol=tol)
+!
+!    end subroutine test_cocg_solve
 
 
 !    subroutine test_bicg_solve(test)
@@ -943,32 +942,58 @@ module test_iter_methods
 !    end subroutine test_cocg_solve4
 
 
-    subroutine test_freeze_asym(test)
+!    subroutine test_freeze_asym(test)
+!        class(unit_test_type), intent(inout) :: test
+!        real(rp) :: tot_energy, ele_in, norm, tol
+!
+!        tol = 1.0e-6_rp
+!
+!        ele_in = 4.0_rp / phys_h0
+!        tot_energy = ele_in + neutral_energy(0,0,0)
+!
+!        call init_ham_calc(ns, nt, nb, 'freeze_bending')
+!
+!        call get_initial_state(ele_in, 'p', psi_in)
+!
+!        print *, sum(psi_in(:,:,1:,:,:))
+!
+!        psi = (0.0_rp, 0.0_rp)
+!        call cocg_solve(psi_in, psi, tot_energy, info=.true.)
+!
+!        call full_op(psi, psi2, tot_energy)
+!        norm = psi_norm(psi2 - psi_in)
+!        print *, '||b - Ax|| = ', norm
+!
+!        call test%assert(0.0_rp, norm, tol=tol)
+!
+!        print *, sum(psi(:,:,1:,:,:))
+!
+!    end subroutine test_freeze_asym
+
+    
+    subroutine test_cocg_solve(test)
         class(unit_test_type), intent(inout) :: test
+        type(THamiltonian) :: model
         real(rp) :: tot_energy, ele_in, norm, tol
 
         tol = 1.0e-6_rp
 
-        ele_in = 4.0_rp / phys_h0
+        ele_in = 0.1_rp / phys_h0
         tot_energy = ele_in + neutral_energy(0,0,0)
 
-        call init_ham_calc(ns, nt, nb, 'freeze_bending')
-
-        call get_initial_state(ele_in, 'p', psi_in)
-
-        print *, sum(psi_in(:,:,1:,:,:))
+        call model%init(ns, nt, nb)
+        call model%get_initial_state(ele_in, 'p', psi_in)
 
         psi = (0.0_rp, 0.0_rp)
-        call cocg_solve(psi_in, psi, tot_energy, info=.true.)
+        call cocg_solve(model, psi_in, psi, tot_energy, info=.true.)
 
-        call full_op(psi, psi2, tot_energy)
+        call model%apply_op(psi, psi2, tot_energy)
         norm = psi_norm(psi2 - psi_in)
         print *, '||b - Ax|| = ', norm
 
         call test%assert(0.0_rp, norm, tol=tol)
 
-        print *, sum(psi(:,:,1:,:,:))
+    end subroutine test_cocg_solve
 
-    end subroutine test_freeze_asym
 
 end module test_iter_methods
