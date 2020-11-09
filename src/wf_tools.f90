@@ -8,17 +8,28 @@ module wf_tools
     use lho_operators, only: lval
     implicit none
 
+
+    type :: TPsiSym
+        logical :: p
+        logical :: s
+        logical :: pz
+        contains
+            procedure, pass :: print => print_TPsiSym
+    end type TPsiSym
+
     contains
     ! -------------------------------------------------------------------------
     ! Decompose wf to parts with different symmetries
     ! -------------------------------------------------------------------------
     !
     ! extract from wave function psi_in the part psi_sym that has given
-    ! symmetry sym = 'p+', 's', 'p-', 'pz'
+    ! symmetry sym = 'p+', 's', 'p-', 'pz', 'p' 
+    !  p symmetry is sum of p+ and p- 
     subroutine extract_sym_part_of_wf(sym, psi_in, psi_sym)
         character(*), intent(in) :: sym
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
         complex(rp), intent(out) :: psi_sym(0:,0:,0:,-2:,:)
+        complex(rp), allocatable :: pp(:,:,:,:,:)
 
         select case (sym)
             case ('p+')
@@ -29,6 +40,14 @@ module wf_tools
                 call extract_pm_part_of_wf(psi_in, psi_sym)
             case ('pz')
                 call extract_pz_part_of_wf(psi_in, psi_sym)
+            case ('p') 
+                allocate(pp, mold=psi_in)
+                call extract_pp_part_of_wf(psi_in, pp)
+                psi_sym = pp
+                call extract_pm_part_of_wf(psi_in, pp)
+                psi_sym = psi_sym + pp
+                deallocate(pp)
+
             case default
                 STOP 'extract_sym_part_of_wf: Uknown sym! STOP...'
         end select
@@ -162,6 +181,52 @@ module wf_tools
         psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
 
     end subroutine extract_pz_part_of_wf
+
+   
+
+    subroutine print_TPsiSym(self)
+        class(TPsiSym), intent(in) :: self
+
+        print '(A, L)', 'p symmetry: ', self%p
+        print '(A, L)', 's symmetry: ', self%s
+        print '(A, L)', 'pz symmetry: ', self%pz
+
+    end subroutine print_TPsiSym
+    
+
+
+    ! return whether wave function psi contains symmetry sym,
+    !  sym = 'p+', 's', 'p-', 'pz', 'p',
+    ! p sym is sum of p+ and p-
+    logical function is_sym_contained_in_psi(sym, psi)
+        character(*), intent(in) :: sym
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
+        complex(rp), allocatable :: psi_sym(:,:,:,:,:)
+
+        allocate(psi_sym, mold=psi)
+
+        call extract_sym_part_of_wf(sym, psi, psi_sym)
+        if (psi_norm(psi_sym) == 0.0_rp) then
+            is_sym_contained_in_psi = .false.
+        else
+            is_sym_contained_in_psi = .true.
+        end if
+
+        deallocate(psi_sym)
+
+    end function is_sym_contained_in_psi
+
+    ! return symmetries that are contained in psi in structure TPsiSym
+    subroutine analyze_psi_sym(psi, symmetries)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
+        type(TPsiSym), intent(out) :: symmetries
+
+        symmetries%p = is_sym_contained_in_psi('p', psi)
+        symmetries%s = is_sym_contained_in_psi('s', psi)
+        symmetries%pz = is_sym_contained_in_psi('pz', psi)
+
+    end subroutine analyze_psi_sym
+
     ! #########################################################################
 
 
@@ -260,7 +325,69 @@ module wf_tools
         psi_sym_product = suma
 
     end function psi_sym_product
-    ! #########################################################################
+
+
+    function psi_norm_sep_sym(psi, syms) result(norms)
+        real(rp) :: norms(3)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
+        type(TPsiSym), intent(in) :: syms
+        complex(rp), allocatable :: psi_sym(:,:,:,:,:)
+
+        allocate(psi_sym, mold=psi)
+
+        norms = 0.0_rp
+        if (syms%p) then
+            call extract_sym_part_of_wf('p', psi, psi_sym)
+            norms(1) = psi_norm(psi_sym)
+        end if
+        if (syms%s) then
+            call extract_sym_part_of_wf('s', psi, psi_sym)
+            norms(2) = psi_norm(psi_sym)
+        end if
+        if (syms%pz) then
+            call extract_sym_part_of_wf('pz', psi, psi_sym)
+            norms(3) = psi_norm(psi_sym)
+        end if
+ 
+        deallocate(psi_sym)
+
+    end function psi_norm_sep_sym
+
+
+    function psi_sym_product_sep_sym(psi1, psi2, syms) result(products)
+        complex(rp) :: products(3)
+        complex(rp), intent(in) :: psi1(0:,0:,0:,-2:,:)
+        complex(rp), intent(in) :: psi2(0:,0:,0:,-2:,:)
+        type(TPsiSym), intent(in) :: syms
+        complex(rp), allocatable :: psi1_sym(:,:,:,:,:)
+        complex(rp), allocatable :: psi2_sym(:,:,:,:,:)
+
+        allocate(psi1_sym, mold=psi1)
+        allocate(psi2_sym, mold=psi2)
+
+        products = 0.0_rp
+        if (syms%p) then
+            call extract_sym_part_of_wf('p', psi1, psi1_sym)
+            call extract_sym_part_of_wf('p', psi2, psi2_sym)
+            products(1) = psi_sym_product(psi1_sym, psi2_sym)
+        end if
+        if (syms%s) then
+            call extract_sym_part_of_wf('s', psi1, psi1_sym)
+            call extract_sym_part_of_wf('s', psi2, psi2_sym)
+            products(2) = psi_sym_product(psi1_sym, psi2_sym)
+        end if
+        if (syms%pz) then
+            call extract_sym_part_of_wf('pz', psi1, psi1_sym)
+            call extract_sym_part_of_wf('pz', psi2, psi2_sym)
+            products(3) = psi_sym_product(psi1_sym, psi2_sym)
+        end if
+
+        deallocate(psi1_sym)
+        deallocate(psi2_sym)
+
+    end function psi_sym_product_sep_sym
+
+     ! #########################################################################
 
     ! -------------------------------------------------------------------------
     ! Save and load wave function

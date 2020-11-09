@@ -132,6 +132,12 @@ module hamiltonian
             call init_hd_params_freeze_bending(self%hd_parameters)
             call init_vde_params_freeze_bending(self%vde_parameters)
 
+        else if (self%model_type == 'semifreeze_bending') then
+            print '(A)', 'Initializing Hd and Vde parameters of model with &
+                &semi-frozen bending...'
+            call init_hd_params_semifreeze_bending(self%hd_parameters)
+            call init_vde_params_semifreeze_bending(self%vde_parameters)
+
         else
             STOP 'Uknown model type! STOP'
         end if

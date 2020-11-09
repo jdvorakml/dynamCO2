@@ -13,7 +13,7 @@ module test_iter_methods
     complex(rp), allocatable, private :: psi4(:,:,:,:,:)
     complex(rp), allocatable, private :: matrix_a(:,:)
     complex(rp), allocatable, private :: matrix_b(:,:)
-    integer, parameter, private :: ns = 30, nt = 20, nb = 60
+    integer, parameter, private :: ns = 20, nt = 15, nb = 40
 
     contains
 
@@ -971,35 +971,120 @@ module test_iter_methods
 !    end subroutine test_freeze_asym
 
     
-    subroutine test_cocg_solve(test)
+!    subroutine test_cocg_solve(test)
+!        class(unit_test_type), intent(inout) :: test
+!        type(THamiltonian) :: model, prec
+!        real(rp) :: tot_energy, ele_in, norm, tol
+!
+!        tol = 1.0e-6_rp
+!
+!        ele_in = 0.5_rp / phys_h0
+!        tot_energy = ele_in + neutral_energy(0,0,0)
+!
+!        call model%init(ns, nt, nb)
+!        !call model%init(ns, nt, nb, 'freeze_bending')
+!        call model%get_initial_state(ele_in, 'p', psi_in)
+!
+!        !call prec%init(ns, nt, nb, 'freeze_bending')
+!
+!        psi = (0.0_rp, 0.0_rp)
+!        call cocg_solve(model, psi_in, psi, tot_energy, info=.true.)
+!        !call cocg_solve(model, psi_in, psi, tot_energy, preconditioner=prec, &
+!        !    & info=.true.)
+!
+!        call model%apply_op(psi, psi2, tot_energy)
+!        norm = psi_norm(psi2 - psi_in)
+!        print *, '||b - Ax|| = ', norm
+!        call save_wf_to_file(psi, ele_in, 'psi0.5eV_p.dt')
+!
+!        call test%assert(0.0_rp, norm, tol=tol)
+!
+!    end subroutine test_cocg_solve
+
+
+!    subroutine test_cocg_solve2(test)
+!        class(unit_test_type), intent(inout) :: test
+!        type(THamiltonian) :: model, prec
+!        real(rp) :: tot_energy, ele_in, norm, tol
+!
+!        tol = 1.0e-6_rp
+!
+!        ele_in = 0.5_rp / phys_h0
+!        tot_energy = ele_in + neutral_energy(0,0,0)
+!
+!        call model%init(ns, nt, nb)
+!        !call model%init(ns, nt, nb, 'freeze_bending')
+!        call model%get_initial_state(ele_in, 'p', psi_in)
+!
+!        call prec%init(ns, nt, nb, 'semifreeze_bending')
+!
+!        psi = (0.0_rp, 0.0_rp)
+!        !call cocg_solve(model, psi_in, psi, tot_energy, info=.true.)
+!        call cocg_solve(model, psi_in, psi, tot_energy, preconditioner=prec, &
+!            & info=.true.)
+!
+!        call model%apply_op(psi, psi2, tot_energy)
+!        norm = psi_norm(psi2 - psi_in)
+!        print *, '||b - Ax|| = ', norm
+!        call save_wf_to_file(psi, ele_in, 'psi0.5eV_p.dt')
+!
+!        call test%assert(0.0_rp, norm, tol=tol)
+!
+!    end subroutine test_cocg_solve2
+
+
+    subroutine test_cocg_solve_sep_sym(test)
         class(unit_test_type), intent(inout) :: test
-        type(THamiltonian) :: model, prec
+        type(THamiltonian) :: model
         real(rp) :: tot_energy, ele_in, norm, tol
 
         tol = 1.0e-6_rp
 
-        ele_in = 1.0_rp / phys_h0
+        ele_in = 0.1_rp / phys_h0
         tot_energy = ele_in + neutral_energy(0,0,0)
 
         call model%init(ns, nt, nb)
-        !call model%init(ns, nt, nb, 'freeze_bending')
-        call model%get_initial_state(ele_in, 'p', psi_in)
-
-        call prec%init(ns, nt, nb, 'freeze_bending')
 
         psi = (0.0_rp, 0.0_rp)
-        !call cocg_solve(model, psi_in, psi, tot_energy, info=.true.)
-        call cocg_solve(model, psi_in, psi, tot_energy, preconditioner=prec, &
-            & info=.true.)
+        
+        call model%get_initial_state(ele_in, 'p', psi_in)
+        psi2 = (0.0_rp, 0.0_rp)
+        call cocg_solve(model, psi_in, psi2, tot_energy, info=.true.)
+        psi = psi + psi2
 
-        call model%apply_op(psi, psi2, tot_energy)
+        call model%get_initial_state(ele_in, 's', psi_in)
+        psi2 = (0.0_rp, 0.0_rp)
+        call cocg_solve(model, psi_in, psi2, tot_energy, info=.true.)
+        psi = psi + psi2
+
+        call model%get_initial_state(ele_in, 'pz', psi_in)
+        psi2 = (0.0_rp, 0.0_rp)
+        call cocg_solve(model, psi_in, psi2, tot_energy, info=.true.)
+        psi = psi + psi2
+
+        call save_wf_to_file(psi, ele_in, 'psi0.5eV_all_separately.dt')
+
+        psi3 = (0.0_rp, 0.0_rp)
+        psi_in = (0.0_rp, 0.0_rp) 
+        call model%get_initial_state(ele_in, 'p', psi2)
+        psi_in = psi_in + psi2
+        call model%get_initial_state(ele_in, 's', psi2)
+        psi_in = psi_in + psi2
+        call model%get_initial_state(ele_in, 'pz', psi2)
+        psi_in = psi_in + psi2
+        call cocg_solve_sep_sym(model, psi_in, psi3, tot_energy, info=.true.)
+
+        call model%apply_op(psi3, psi2, tot_energy)
         norm = psi_norm(psi2 - psi_in)
         print *, '||b - Ax|| = ', norm
-        call save_wf_to_file(psi, ele_in, 'psi.dt')
+        call save_wf_to_file(psi3, ele_in, 'psi0.5eV_all_together.dt')
+
+        norm = psi_norm(psi3 - psi)
+        print *, 'diff = ', norm
 
         call test%assert(0.0_rp, norm, tol=tol)
 
-    end subroutine test_cocg_solve
+    end subroutine test_cocg_solve_sep_sym
 
 
 end module test_iter_methods

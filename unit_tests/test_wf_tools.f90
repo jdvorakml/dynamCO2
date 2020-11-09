@@ -9,6 +9,8 @@ module test_wf_tools
 
     complex(rp), allocatable, private :: psi(:,:,:,:,:), vib_in(:,:,:,:)
     complex(rp), allocatable, private :: psi2(:,:,:,:,:)
+    complex(rp), allocatable, private :: psi3(:,:,:,:,:)
+    complex(rp), allocatable, private :: psi4(:,:,:,:,:)
     complex(rp), allocatable, private :: psi_in(:,:,:,:,:)
 
     contains
@@ -33,6 +35,10 @@ module test_wf_tools
 
         allocate(psi2, mold=psi)
         psi2 = (0.0_rp, 0.0_rp)
+        allocate(psi3, mold=psi)
+        psi3 = (0.0_rp, 0.0_rp)
+        allocate(psi4, mold=psi)
+        psi4 = (0.0_rp, 0.0_rp)
 
         lb = 0
         do d = 1, 3
@@ -97,6 +103,7 @@ module test_wf_tools
         type(THamiltonian) :: ham
         integer :: ns, nb, nt, lb_max, nd
         real(rp) :: ele_in, tot_energy, ele_in2, norm, tol
+        character(40) :: filename
 
         tol = 1.0e-14_rp
         ele_in = 1.0_rp / phys_h0
@@ -115,9 +122,10 @@ module test_wf_tools
 
         print *, 'ele_in = ', ele_in
 
-        call save_wf_to_file(psi, ele_in, 'psi.dt')
+        filename = 'tmp_psi_file_generated_by_unit_test.dt'
+        call save_wf_to_file(psi, ele_in, trim(filename))
 
-        call load_wf_from_file('psi.dt', ele_in2, psi2)
+        call load_wf_from_file(trim(filename), ele_in2, psi2)
 
         norm = psi_norm(psi - psi2)
         print *, 'norm = ', norm
@@ -127,4 +135,168 @@ module test_wf_tools
 
     end subroutine test_save_and_load_wf
 
-end module
+
+    subroutine test_is_sym_contained_in_psi(test)
+        class(unit_test_type), intent(inout) :: test
+        type(THamiltonian) :: model
+        logical :: bool
+        integer :: i
+        character(2) :: sym(5)
+
+        call model%init(30, 20, 60)
+        call model%get_initial_state(0.1_rp, 'all', psi)
+
+        sym(1) = 'p+'
+        sym(2) = 's'
+        sym(3) = 'p-'
+        sym(4) = 'pz'
+        sym(5) = 'p'
+
+        do i = 1, 5
+            bool = is_sym_contained_in_psi(sym(i), psi)
+            print *, sym(i), bool
+            call test%assert(.true., bool)
+        end do
+
+        print *
+        call model%get_initial_state(0.1_rp, 's', psi)
+        do i = 1, 5
+            bool = is_sym_contained_in_psi(sym(i), psi)
+            print *, sym(i), bool
+            if (sym(i) == 's') then
+                call test%assert(.true., bool)
+            else
+                call test%assert(.false., bool)
+            end if
+        end do
+
+        print *
+        call model%get_initial_state(0.1_rp, 'p-', psi)
+        do i = 1, 5
+            bool = is_sym_contained_in_psi(sym(i), psi)
+            print *, sym(i), bool
+            if (sym(i) == 'p-' .or. sym(i) == 'p') then
+                call test%assert(.true., bool)
+            else
+                call test%assert(.false., bool)
+            end if
+        end do
+
+    end subroutine test_is_sym_contained_in_psi
+
+
+    subroutine test_analyze_psi_sym(test)
+        class(unit_test_type), intent(inout) :: test
+        type(THamiltonian) :: model
+        real(rp) :: energy
+        type(TPsiSym) :: syms
+
+        energy = 0.1_rp
+
+        call model%init(30, 20, 60)
+        psi = (0.0_rp, 0.0_rp)
+        call model%get_initial_state(energy, 'p+', psi2)
+        psi = psi + psi2
+        call model%get_initial_state(energy, 'pz', psi2)
+        psi = psi + psi2
+
+        call analyze_psi_sym(psi, syms)
+        call test%assert(.true., syms%p)
+        call test%assert(.false., syms%s)
+        call test%assert(.true., syms%pz)
+
+        psi = (0.0_rp, 0.0_rp)
+        call model%get_initial_state(energy, 's', psi2)
+        psi = psi + psi2
+        call model%get_initial_state(energy, 'pz', psi2)
+        psi = psi + psi2
+
+        call analyze_psi_sym(psi, syms)
+        call test%assert(.false., syms%p)
+        call test%assert(.true., syms%s)
+        call test%assert(.true., syms%pz)
+
+    end subroutine test_analyze_psi_sym
+
+    
+    subroutine test_psi_norm_sep_sym(test)
+        class(unit_test_type), intent(inout) :: test
+        type(THamiltonian) :: model
+        real(rp) :: energy, tol, norms1(3), norms2(3)
+        type(TPsiSym) :: syms
+        integer :: i
+
+        energy = 0.1_rp
+        tol = 1e-14_rp
+
+        call model%init(30, 20, 60)
+        norms1 = 0.0_rp
+        psi = (0.0_rp, 0.0_rp)
+        call model%get_initial_state(energy, 'p+', psi2)
+        norms1(1) = psi_norm(psi2)
+        psi = psi + psi2
+        call model%get_initial_state(energy, 'pz', psi2)
+        psi = psi + psi2
+        norms1(3) = psi_norm(psi2)
+
+        call analyze_psi_sym(psi, syms)
+        norms2 = psi_norm_sep_sym(psi, syms)
+
+        print *, norms1
+        print *, norms2
+
+        do i = 1, 3
+            call test%assert(norms1(i), norms2(i), tol=tol)
+        end do
+
+    end subroutine test_psi_norm_sep_sym
+
+
+    subroutine test_psi_sym_product_sep_sym(test)
+        class(unit_test_type), intent(inout) :: test
+        type(THamiltonian) :: model
+        real(rp) :: energy, energy2, tol
+        complex(rp) :: products1(3), products2(3)
+        type(TPsiSym) :: syms
+        integer :: i
+
+        energy = 0.1_rp
+        energy2 = 0.03_rp
+        tol = 1e-14_rp
+
+        call model%init(30, 20, 60)
+        products1 = (0.0_rp, 0.0_rp)
+        psi = (0.0_rp, 0.0_rp)
+        psi3 = (0.0_rp, 0.0_rp)
+
+        call model%get_initial_state(energy, 's', psi2)
+        psi = psi + psi2
+        call model%get_initial_state(energy2, 's', psi4)
+        psi3 = psi3 + psi4
+        products1(2) = psi_sym_product(psi2, psi4)
+
+        call model%get_initial_state(energy, 'pz', psi2)
+        psi = psi + psi2
+        call model%get_initial_state(energy2, 'pz', psi4)
+        psi3 = psi3 + psi4
+        products1(3) = psi_sym_product(psi2, psi4)
+
+        call analyze_psi_sym(psi, syms)
+        products2 = psi_sym_product_sep_sym(psi, psi3, syms)
+
+        call syms%print
+
+        print *
+        do i = 1, 3
+            print *, products1(i)
+            print *, products2(i)
+            call test%assert(real(products1(i)), real(products2(i)), tol=tol)
+            call test%assert(aimag(products1(i)), aimag(products2(i)), tol=tol)
+        end do
+
+    end subroutine test_psi_sym_product_sep_sym
+
+
+
+
+end module test_wf_tools
