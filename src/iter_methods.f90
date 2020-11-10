@@ -3,7 +3,7 @@ module iter_methods
     ! =========================================================================
     ! Solve (E-H)|psi> = |psi_in> using iterative methods
     ! =========================================================================
-    ! implemented methods (no preconditioning): COCG, BiCG 
+    ! implemented methods: COCG
 
     use envir
     use lho_operators, only: lval
@@ -314,7 +314,10 @@ module iter_methods
     ! niter_max - maximum number of iterations - optional, default 200k
     ! info - if true, print information about iterations, optional,
     !  default false
-    subroutine cocg_solve_sep_sym(A, b, x, tot_energy, tol, niter_max, info)
+    ! stat - optional output argument, 
+    !   stat = 0 - iteration processed has converged
+    !   stat = 1 - maximum number of iterations has been exceeded
+    subroutine cocg_solve_sep_sym(A, b, x, tot_energy, tol, niter_max, info, stat)
         type(THamiltonian), intent(inout) :: A
         complex(rp), intent(in) :: b(0:,0:,0:,-2:,:)
         complex(rp), intent(inout) :: x(0:,0:,0:,-2:,:)
@@ -322,6 +325,7 @@ module iter_methods
         real(rp), optional, intent(in) :: tol
         integer, optional, intent(in) :: niter_max
         logical, optional, intent(in) :: info
+        integer, optional, intent(out) :: stat
         real(rp) :: tolerance, b_norm(3), r_norm(3), error(3), iter_time, time
         integer :: nmax_iter, niter
         logical :: print_info
@@ -374,6 +378,8 @@ module iter_methods
         else
             print_info = .false.
         end if
+
+        if (present(stat)) stat = 0
 
         ! get symmetries of rhs vector b
         call analyze_psi_sym(b, syms) 
@@ -441,7 +447,8 @@ module iter_methods
 
             if (niter > nmax_iter) then
                 print '(A)', 'cocg_solve_sep_sym: Maximum number of &
-                    &iterations exceeded!'
+                    &iterations has been EXCEEDED!'
+                if (present(stat)) stat = 1
                 exit
             end if
 
