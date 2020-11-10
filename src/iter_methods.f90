@@ -18,8 +18,9 @@ module iter_methods
     ! -------------------------------------------------------------------------
     ! solve (E-H)|psi> = |psi_b>  <=> Ax=b
     ! arguments:
-    ! psi_b - right-hand side vector b
-    ! psi - on input - initial guess x0, on output - the solution x
+    ! A - matrix A represented by instance of THamiltonian class
+    ! b - right-hand side vector b
+    ! x - on input - initial guess x0, on output - the solution x
     ! tol - tolerance to stop iterations - if ||r||/||b|| < tol, then stop,
     !  optional, default tol = 1.0e-6
     ! niter_max - maximum number of iterations - optional, default 100k
@@ -173,7 +174,7 @@ module iter_methods
         print '(A,G0.6,A)', '            total time = ', tock(time), ' s'
         if (print_info) print '(A)', repeat('#', 79)
 
-        deallocate(r, p, q)
+        deallocate(r, p, q, w)
 
     end subroutine cocg_solve
 
@@ -299,6 +300,20 @@ module iter_methods
     end subroutine cocg_prec
 
 
+    ! COCG method to solve (E-H)|psi> = Vde|vib_in> <=> Ax = b,
+    ! the rhs vector b can contain all symmetries (p = p+ + p-, s, pz)
+    !  but they are treated separately in the interation process
+    ! the end of iterations is given by the symmetry whose convergence is
+    !  the slowest
+    ! 
+    ! A - matrix A represented by instance of THamiltonian class
+    ! b - right-hand side vector b
+    ! x - on input - initial guess x0, on output - the solution x
+    ! tol - tolerance to stop iterations - if ||r||/||b|| < tol, then stop,
+    !  optional, default tol = 1.0e-6
+    ! niter_max - maximum number of iterations - optional, default 200k
+    ! info - if true, print information about iterations, optional,
+    !  default false
     subroutine cocg_solve_sep_sym(A, b, x, tot_energy, tol, niter_max, info)
         type(THamiltonian), intent(inout) :: A
         complex(rp), intent(in) :: b(0:,0:,0:,-2:,:)
@@ -362,7 +377,6 @@ module iter_methods
 
         ! get symmetries of rhs vector b
         call analyze_psi_sym(b, syms) 
-        call syms%print
 
         if (print_info) then
             print *
@@ -525,7 +539,7 @@ module iter_methods
             & tock(time), ' s'
         if (print_info) print '(A)', repeat('#', 79)
 
-        deallocate(r, p, q, pp)
+        deallocate(r, p, q, pp, pp2)
 
     end subroutine cocg_solve_sep_sym
 

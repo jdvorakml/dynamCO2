@@ -3,12 +3,17 @@ module wf_tools
     ! =========================================================================
     ! Wave function tools
     ! =========================================================================
+    ! 
+    ! #########################################################################
     use envir
     use model_params
     use lho_operators, only: lval
     implicit none
 
-
+    ! derived type with boolean types to store which symmetry parts wf contains
+    ! to get values 
+    !  call analyze_psi_sym(psi, symmetries)
+    ! where symmetries are type(TPsiSym)
     type :: TPsiSym
         logical :: p
         logical :: s
@@ -18,9 +23,26 @@ module wf_tools
     end type TPsiSym
 
     contains
+
+    subroutine print_TPsiSym(self)
+        class(TPsiSym), intent(in) :: self
+
+        print *,
+        print '(A)', 'Wave function - symmetry components:'
+        print '(A, L)', '    p symmetry: ', self%p
+        print '(A, L)', '    s symmetry: ', self%s
+        print '(A, L)', '    pz symmetry: ', self%pz
+        print *
+
+    end subroutine print_TPsiSym
+
     ! -------------------------------------------------------------------------
-    ! Decompose wf to parts with different symmetries
+    ! Decompose wave function to parts with different symmetries
     ! -------------------------------------------------------------------------
+    ! wave function can be decompose to symmetries given by electron wave - p+,
+    !  s, p-, pz
+    ! Psi = Psi_p+ + Psi_s + Psi_p- + Psi_pz = Psi_p + Psi_s + Psi_pz, where
+    !  Psi_p = Psi_p+ + Psi_p-
     !
     ! extract from wave function psi_in the part psi_sym that has given
     ! symmetry sym = 'p+', 's', 'p-', 'pz', 'p' 
@@ -182,20 +204,7 @@ module wf_tools
 
     end subroutine extract_pz_part_of_wf
 
-   
-
-    subroutine print_TPsiSym(self)
-        class(TPsiSym), intent(in) :: self
-
-        print '(A, L)', 'p symmetry: ', self%p
-        print '(A, L)', 's symmetry: ', self%s
-        print '(A, L)', 'pz symmetry: ', self%pz
-
-    end subroutine print_TPsiSym
-    
-
-
-    ! return whether wave function psi contains symmetry sym,
+    ! return boolean value whether wave function psi contains symmetry sym,
     !  sym = 'p+', 's', 'p-', 'pz', 'p',
     ! p sym is sum of p+ and p-
     logical function is_sym_contained_in_psi(sym, psi)
@@ -216,7 +225,7 @@ module wf_tools
 
     end function is_sym_contained_in_psi
 
-    ! return symmetries that are contained in psi in structure TPsiSym
+    ! return symmetries that are contained in psi in derived type TPsiSym
     subroutine analyze_psi_sym(psi, symmetries)
         complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
         type(TPsiSym), intent(out) :: symmetries
@@ -226,9 +235,7 @@ module wf_tools
         symmetries%pz = is_sym_contained_in_psi('pz', psi)
 
     end subroutine analyze_psi_sym
-
     ! #########################################################################
-
 
     ! -------------------------------------------------------------------------
     ! Norm and dot product
@@ -326,7 +333,13 @@ module wf_tools
 
     end function psi_sym_product
 
-
+    ! return norms for symmetry components of wave function psi
+    ! syms - symmetries that are contained in psi
+    ! psi = psi_p+ + psi_s + psi_pz
+    ! return array with three elements
+    !   1st element = ||psi_p+||
+    !   2nd element = ||psi_s||
+    !   3rd element = ||psi_pz||
     function psi_norm_sep_sym(psi, syms) result(norms)
         real(rp) :: norms(3)
         complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
@@ -353,7 +366,14 @@ module wf_tools
 
     end function psi_norm_sep_sym
 
-
+    ! return dot products for symmetry components of wfs psi1 amd psi2
+    ! syms - symmetries that are contained in psi1 or psi2
+    ! psi1 = psi1_p+ + psi1_s + psi1_pz
+    ! psi2 = psi2_p+ + psi2_s + psi2_pz
+    ! return array with three elements
+    !   1st element = <psi1_p+|psi2_p+>
+    !   2nd element = <psi1_s|psi2_s>
+    !   3rd element = <psi1_pz|psi2_pz>
     function psi_sym_product_sep_sym(psi1, psi2, syms) result(products)
         complex(rp) :: products(3)
         complex(rp), intent(in) :: psi1(0:,0:,0:,-2:,:)
@@ -386,7 +406,6 @@ module wf_tools
         deallocate(psi2_sym)
 
     end function psi_sym_product_sep_sym
-
      ! #########################################################################
 
     ! -------------------------------------------------------------------------
