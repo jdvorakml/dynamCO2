@@ -392,7 +392,7 @@ module iter_methods
             print '(2A, L)', repeat(' ', 4), '            s:  ', syms%s
             print '(2A, L)', repeat(' ', 4), '            pz: ', syms%pz
             print '(2A, G0.6, A)', repeat(' ', 4), 'E = ', &
-                & tot_energy * phys_h0, ' eV'
+                & tot_energy * phys_h0, ' eV (tot_energy)'
             print '(3A)', repeat(' ', 4), 'model type = ', A%get_model_type()
             print '(2A, I0)', repeat(' ', 4), 'max iter = ', &
                 & nmax_iter
