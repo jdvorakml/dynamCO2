@@ -10,9 +10,9 @@ module model_params
     implicit none
     ! all parameters are in atomic units
     ! vibrational frequencies of neutral potential V0 - from fit of Rmatrix V0
-    real(rp), parameter :: OMG_BEND = 0.004051_rp
-    real(rp), parameter :: OMG_SYM = 2.0_rp * OMG_BEND
-    real(rp), parameter :: OMG_ASYM = 0.01131_rp
+    real(rp), parameter :: OMG_BEND = 0.004051_rp ! 110 meV
+    real(rp), parameter :: OMG_SYM = 2.0_rp * OMG_BEND ! 220 meV
+    real(rp), parameter :: OMG_ASYM = 0.01131_rp ! 308 meV
     ! masses
     real(rp), parameter :: MASS_C = 21874.66_rp
     real(rp), parameter :: MASS_0 = 29156.95_rp
@@ -185,9 +185,11 @@ module model_params
         alpp = 0.75_rp
         alps = 0.25_rp
 
+        ! vpp2bA
         aA = [-0.0084071892_rp, 0.0019155808_rp, -7.82791e-05_rp, &
             -1.49128e-05_rp]
         bA = 5.4980455807_rp
+        ! vpp2bB
         aB = [0.0001839166_rp, -4.80367e-05_rp, 2.2031e-06_rp]
         bB = 33.4183177807_rp
 

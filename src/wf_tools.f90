@@ -464,6 +464,8 @@ module wf_tools
                         do is = 0, ns - 1
                             hlp = psi(is, it, ib, lb, d)
                             write(id, '(E24.16, E24.16)') real(hlp), aimag(hlp)
+                            !write(id, '(3(I0,X),I2,X,I0,E24.16, E24.16)') is, it, ib, lb, d, &
+                            !    & real(hlp), aimag(hlp)
                         end do
                     end do
                 end do

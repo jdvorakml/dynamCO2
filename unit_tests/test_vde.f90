@@ -7,6 +7,7 @@ module test_vde
     use lho_operators
     use vde
     use vde_x_repr
+    use wf_tools
     use zofu
     implicit none
 
@@ -16,6 +17,7 @@ module test_vde
     complex(rp), allocatable, private :: psi4(:,:,:,:,:)
     complex(rp), allocatable, private :: psi5(:,:,:,:,:)
     complex(rp), allocatable, private :: psi_in(:,:,:,:,:), vib_out(:,:,:,:)
+    complex(rp), allocatable, private :: vib(:,:,:,:)
 
     contains
 
@@ -36,8 +38,10 @@ module test_vde
 
         allocate(psi_in(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
         allocate(vib_out(0:ns-1,0:nt-1,0:nb-1,-2:2))
+        allocate(vib(0:ns-1,0:nt-1,0:nb-1,-2:2))
         psi_in = (0.0_rp, 0.0_rp)
         vib_out = (0.0_rp, 0.0_rp)
+        vib = (0.0_rp, 0.0_rp)
 
         allocate(psi2, mold=psi)
         allocate(psi3, mold=psi)
@@ -891,4 +895,34 @@ module test_vde
     end subroutine test_vde_in_one_e_sym
 
 
+    subroutine test_vde_out_one_e_sym(test)
+        class(unit_test_type), intent(inout) :: test
+        type(TVdeParams) :: params
+        complex(rp) :: f, g
+        real(rp) :: energy, tol
+
+        tol = 1.0e-14_rp
+        energy = 0.024_rp
+
+        call init_vde_params(params)
+
+        psi_in = (0.0_rp, 0.0_rp)
+        call vde_in_one_e_sym(energy, 'p+', vib_in, psi_in, params)
+
+        call vde_out_one_e_sym(energy, 'p+', psi_in, vib, params)
+        f = sum(conjg(vib_in) * vib)
+
+        call vde_in_one_e_sym(energy, 'p-', vib_in, psi_in, params)
+        call vde_out_one_e_sym(energy, 'p-', psi_in, vib, params)
+        g = sum(conjg(vib_in) * vib)
+
+        print *, f
+        print *, g
+        call test%assert(real(f), real(g), tol=tol)
+        call test%assert(aimag(f), aimag(g), tol=tol)
+
+       
+    end subroutine test_vde_out_one_e_sym
+
+ 
 end module test_vde

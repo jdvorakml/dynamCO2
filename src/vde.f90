@@ -517,6 +517,41 @@ module vde
     ! =========================================================================
     ! Vde on full wave function - exit amplitudes
     ! =========================================================================
+    ! return vibrational wave function |vib>
+    ! |vib> = <Pi+|Vde_Pi+_e^*|psi> + <Sigma|Vde_Sigma_e^*|psi> +
+    !           + <Pi-|Vde_Pi-_e^*|psi> for e = p+, s, p-, or pz
+    ! e_sym = electron state symmetry = p+, s, p-, pz
+    ! energy = energy of the outgoing electron
+    ! psi - full wave function
+    ! vib - returned vibrational function
+    subroutine vde_out_one_e_sym(energy, e_sym, psi_in, vib, params)
+        real(rp), intent(in) :: energy
+        character(*), intent(in) :: e_sym
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: vib(0:,0:,0:,-2:)
+        type(TVdeParams), intent(in) :: params
+        complex(rp), allocatable :: pp(:,:,:,:)
+        character(10) :: d_states(3)
+        character(:), allocatable :: d_char
+        integer :: i
+
+        d_states(1) = 'Pi+'
+        d_states(2) = 'Sigma'
+        d_states(3) = 'Pi-'
+
+        allocate(pp, mold=vib)
+        vib = (0.0_rp, 0.0_rp)
+
+        do i = 1, 3
+            d_char = trim(d_states(i))
+            call vde_out(energy, d_char, e_sym, psi_in, pp, params)
+            vib = vib + pp
+        end do
+
+        deallocate(pp)
+
+    end subroutine vde_out_one_e_sym
+
     ! Vde_out: |psi> --> Vde^*<d|psi> (result is a state in vibrational space)
     ! energy = electron energy
     ! outgoing electron is described by e_state ('p+', 's', 'p-' or 'pz' wave) 

@@ -236,8 +236,8 @@ module typedef
 
     end function eval_vde
 
-    ! evaluate energetic part of continuum coupling at energy and point x
-    ! part, i.e. return (b*E)^alp * exp(-b*E)
+    ! evaluate energetic part of continuum coupling at energy,
+    ! i.e. return (b*E)^alp * exp(-b*E)
     real(rp) function eval_vde_epart(self, energy)
         class(TVdeTerm), intent(in) :: self
         real(rp), intent(in) :: energy
@@ -335,8 +335,8 @@ module typedef
 
     end function eval_vde2
 
-    ! evaluate energetic part 1 of continuum coupling at energy and point x
-    ! part, i.e. return (b1*E)^alp1 * exp(-b1*E)
+    ! evaluate energetic part 1 of continuum coupling at energy,
+    ! i.e. return (b1*E)^alp1 * exp(-b1*E)
     real(rp) function eval_vde2_epart1(self, energy)
         class(TVdeTerm2), intent(in) :: self
         real(rp), intent(in) :: energy
@@ -351,8 +351,8 @@ module typedef
 
     end function eval_vde2_epart1
 
-    ! evaluate energetic part 2 of continuum coupling at energy and point x
-    ! part, i.e. return (b2*E)^alp2 * exp(-b2*E)
+    ! evaluate energetic part 2 of continuum coupling at energy,
+    ! i.e. return (b2*E)^alp2 * exp(-b2*E)
     real(rp) function eval_vde2_epart2(self, energy)
         class(TVdeTerm2), intent(in) :: self
         real(rp), intent(in) :: energy
