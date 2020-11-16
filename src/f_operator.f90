@@ -20,14 +20,14 @@ module f_operator
     !          Vpe & Vqe^* = f(E-H0)
     !
     ! how to run |psi> = F(E)|psi_in> 
-    !  1) create instance of TOperatorF class
+    !  1) initiate instance of TOperatorF class using init method
     !      type(TOperatorF) :: op_f
     !      call op_f%init(ns, nt, nb, vde_params) 
     !       ns = number of symmetric stretch states
     !       nt = number of asymmetric stretch states
     !       nb = number of bending states
     !       vde_params = parameters of continuum coupling
-    !  2) precalculated energy terms for energy E (tot_energy)
+    !  2) precalculate energy terms for energy E (tot_energy)
     !      call f_op%precalc_energy_terms(tot_energy)
     !  3) apply F(E) on vector
     !      call f_op%apply_op(psi_in, psi, herm_conjg)
@@ -208,7 +208,7 @@ module f_operator
     !           + nb * (omg_b + 1),
     !  f(e) = delta(e) - i/2 * gamma(e)
     !  Vde1_epart = (b1*e)^alp1 * exp(-b1*e)
-    !  Vde2_epart = (b1*e)^alp1 * exp(-b1*e)
+    !  Vde2_epart = (b2*e)^alp2 * exp(-b2*e)
     !  delta(e) = v.p.\int dx Vde1_epart * (e - x)^-1 * Vde2_epart = 
     !           = b1^alp1 * b2^alp2 * delta_int(e, alp1+alp2, b1+b2)
     !  gamma(e) = 2 * pi * Vde1_epart * Vde2_epart
@@ -471,8 +471,8 @@ module f_operator
         ! vss2u & vss2u
         alp1 = params%vss2u%alp
         b1 = params%vss2u%b
-        alp2 = params%vss2u%alp
-        b2 = params%vss2u%b
+        alp2 = alp1
+        b2 = b1
         call calc_f_e_term(tot_energy, self%f_e_vss2u_vss2u, alp1, alp2, &
             & b1, b2)
 
@@ -741,8 +741,9 @@ module f_operator
     end subroutine dealloc_all_f_energy_terms
 
     ! calculate energy-dependent term of F(E) for one combination of
-    ! continuum-coupling terms given by alp1, alp2, b1, b2 and return it
-    ! as f_term array for given energy tot_energy
+    ! continuum-coupling terms (diagonal elements f(E-En, alp1, alp2, b1, b2))
+    ! given by alp1, alp2, b1, b2 and return it as f_term array for
+    ! given energy tot_energy
     subroutine calc_f_e_term(tot_energy, f_term, alp1, alp2, b1, b2)
         real(rp), intent(in) :: tot_energy, alp1, alp2, b1, b2
         complex(rp), intent(out) :: f_term(0:,0:,0:,-2:)
@@ -760,8 +761,8 @@ module f_operator
         a = b1**alp1 * b2**alp2
         api = pi * a
     
-        ! precalc functions for delta integral
-        gal = gamma(alpha)
+        ! precalculate functions for delta integral
+        gal = gamma(alpha) !Euler Gamma function
         piOsin = pi / sin(pi * alpha)
         cosal = cos(pi * alpha)
 
@@ -1322,25 +1323,25 @@ module f_operator
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! FS+ = FS+_p+ + FS+_s + FS+_p- + FS+_pz
         ! FS+_p+ |psi_in>
-        ! vspQ+ x vpp0|psi_in>
+        ! vsp*Q+ x vpp0|psi_in>
         call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_vsp, hconjg)
         call Qp_on_psi(self%pp, self%pp2)
         call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
         psi2 = psi2 + self%pp
 
-        ! vspQ+ x vpp2b1*rho^2|psi_in>
+        ! vsp*Q+ x vpp2b1*rho^2|psi_in>
         call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_vsp, hconjg)
         call Qp_on_psi(self%pp, self%pp2)
         call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
         psi2 = psi2 + self%pp
 
-        ! vspQ+ x vpp2b2*rho^2|psi_in>
+        ! vsp*Q+ x vpp2b2*rho^2|psi_in>
         call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b2_vsp, hconjg)
         call Qp_on_psi(self%pp, self%pp2)
         call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
         psi2 = psi2 + self%pp
 
-        ! vspQ+ x vpp2u*t^2|psi_in>
+        ! vsp*Q+ x vpp2u*t^2|psi_in>
         call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp2u_vsp, hconjg)
         call Qp_on_psi(self%pp, self%pp2)
         call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
@@ -1631,7 +1632,7 @@ module f_operator
         psi1 = psi1 + self%pp2
 
         ! F+S_p- |psi_in>
-        ! (wpp1*Q-^2 + wpp2*Q-^2) x vsp*Qp|psi_in>
+        ! (wpp1*Q-^2 + wpp2*Q-^2) x vsp*Q+|psi_in>
         call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vsp_wpp1, hconjg)
         call Qm2_on_psi(self%pp, self%pp2)
         call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
@@ -1652,6 +1653,7 @@ module f_operator
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! FSS = FSS_p+ + FSS_s + FSS_p- + FSS_pz
         ! FSS_p+ |psi_in>
+        ! Vsp*Q+ x vsp*Q-|psi_in>
         call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vsp_vsp, hconjg)
         call Qp_on_psi(self%pp, self%pp2)
         call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)

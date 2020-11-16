@@ -4,9 +4,17 @@ module emh0_operator
     ! Neutral Hamiltonian H0 and operator E - H0
     ! =========================================================================
     ! define class for operator E-H0 - calculation of |psi> = (E-H0)|psi_in>
+    ! matrix E-H0
+    ! __E-H0___|__Pi+__|__Sigma__|__Pi-__
+    ! ___Pi+___|  E-h0      0       0
+    ! __Sigma__|   0       E-h0     0 
+    ! ___Pi-___|   0        0      E-h0 
+    !
+    !  where h0|vib> = Ev|vib>
+    !        h0|ns,nt,nb,lb> = E0(ns,nt,nb)|ns,nt,nb,lb>
     !
     ! how to run |psi> = (E-H0)|psi_in>
-    !   create instance of TOperatorEmH0 using constructor
+    !   initiate instance of TOperatorEmH0 using 
     !      type(TOperatorEmH0) :: emh0
     !      call emh0%init(ns, nt, nb) 
     !   for given total energy E = tot_energy precalculate energies

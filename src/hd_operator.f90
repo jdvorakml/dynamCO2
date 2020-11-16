@@ -3,6 +3,16 @@ module hd_operator
     ! =========================================================================
     ! Resonant energy operator Hd
     ! =========================================================================
+    ! resonant energy matrix Hd
+    ! ___Hd____|__________ Pi+_________|____Sigma_____|_______Pi-____________
+    ! ___Pi+___|           EPi             lbd*Q-        (g+kappa*rho^2)*Q-^2
+    ! __Sigma__|          lbd*Q+           E_Sigma          lbd*Q-
+    ! ___Pi-___|  (g+kappa*rho^2)*Q+^2     lbd*Q+             EPi
+    !
+    !  where EPi = Ep0 + (Ep2b + Ep4b*rho^2) * rho^2 + Ep2u * t^2,
+    !        ESigma = Es0 + (Es2b + Es4b*rho^2 + Es4bu*t^2) * rho^2 + 
+    !                   + (Es2u + Es4u*t^2) * t^2
+    !
     ! how to run |psi> = Hd|psi_in>
     !      call hd_op(psi_in, psi, params)
     !       params = parameters of resonant energy operator
@@ -20,7 +30,7 @@ module hd_operator
     ! -------------------------------------------------------------------------
     ! Resonant energy operator Hd
     ! -------------------------------------------------------------------------
-    ! resonant energy part of Hamiltonian Hd
+    ! resonant energy part Hd of full Hamiltonian
     subroutine hd_op(psi_in, psi, params)
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
         complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)

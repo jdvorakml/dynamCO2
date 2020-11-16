@@ -14,6 +14,10 @@ module dynam
 
     implicit none
 
+
+    ! TODO use only one settings for dynamics and Tmat
+
+
     ! settings with default values for dynamics
     type :: TDynamSettings
         ! symmetry of incoming electron
