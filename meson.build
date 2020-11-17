@@ -62,6 +62,8 @@ main = [join_paths(src_dir, 'main.f90')]
 # fortran modules
 fsrcs = [
         'basis.f90',
+        'calc.f90',
+        'config_def.f90',
         'dynam.f90',
         'envir.f90',
         'emh0_operator.f90',
@@ -92,6 +94,8 @@ endforeach
 # names of fortran test modules without .f90
 test_modules = [
         'test_basis',
+        'test_calc',
+        'test_config_def',
         'test_dynam',
         'test_emh0_operator',  
         'test_f_operator',

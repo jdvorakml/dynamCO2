@@ -46,4 +46,22 @@ module envir
     end function tock
     ! #########################################################################
 
+    ! join paths a and b
+    ! if path a does not end with /, then / is added
+    function join_paths(a, b) result(ab)
+        character(*), intent(in) :: a, b
+        character(len(trim(a))+len(trim(b))+5) :: ab
+        integer :: n
+
+        n = len(trim(a))
+
+        if (a(n:n) == '/') then
+            ab = trim(a) // trim(b)
+        else
+            ab = trim(a) // '/' // trim(b)
+        end if
+
+    end function join_paths
+
+
 end module envir
