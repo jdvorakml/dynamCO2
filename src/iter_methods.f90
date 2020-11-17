@@ -302,10 +302,10 @@ module iter_methods
 
     ! COCG method to solve (E-H)|psi> = Vde|vib_in> <=> Ax = b,
     ! the rhs vector b can contain all symmetries (p = p+ + p-, s, pz)
-    !  but they are treated separately in the interation process
+    !  but they are treated separately in the iteration process
     ! the end of iterations is given by the symmetry whose convergence is
     !  the slowest
-    ! 
+    !
     ! A - matrix A represented by instance of THamiltonian class
     ! b - right-hand side vector b
     ! x - on input - initial guess x0, on output - the solution x
@@ -315,9 +315,11 @@ module iter_methods
     ! info - if true, print information about iterations, optional,
     !  default false
     ! stat - optional output argument, 
-    !   stat = 0 - iteration processed has converged
-    !   stat = 1 - maximum number of iterations has been exceeded
-    subroutine cocg_solve_sep_sym(A, b, x, tot_energy, tol, niter_max, info, stat)
+    !   stat = 0 - iteration process converged
+    !   stat = 1 -  no convergence occured - maximum number of iterations was
+    !    exceeded
+    subroutine cocg_solve_sep_sym(A, b, x, tot_energy, tol, niter_max, info, &
+            & stat)
         type(THamiltonian), intent(inout) :: A
         complex(rp), intent(in) :: b(0:,0:,0:,-2:,:)
         complex(rp), intent(inout) :: x(0:,0:,0:,-2:,:)

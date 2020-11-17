@@ -48,6 +48,7 @@ module typedef
         ! evaluate coupling at given energy and coordinate x, i.e.
         ! return a(x) * (b*E)^alp * exp(-b*E)
         procedure, pass :: eval => eval_vde
+        ! evaluate only energy part (b*E)^alp * exp(-b*E)
         procedure, pass :: eval_epart  => eval_vde_epart
         ! print values of parameters
         procedure, pass :: print => print_TVdeTerm
@@ -75,7 +76,9 @@ module typedef
         ! evaluate coupling at given energy and coordinate x, i.e.
         ! return a1(x)*(b1*E)^alp1*exp(-b2*E) + a2(x)*(b2*E)^alp2 * exp(-b2*E)
         procedure, pass :: eval => eval_vde2
+        ! evaluate only energy part 1 (b1*E)^alp1 * exp(-b1*E)
         procedure, pass :: eval_epart1 => eval_vde2_epart1
+        ! evaluate only energy part 2 (b2*E)^alp2 * exp(-b2*E)
         procedure, pass :: eval_epart2 => eval_vde2_epart2
         ! print values of parameters
         procedure, pass :: print => print_TVdeTerm2

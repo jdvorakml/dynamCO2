@@ -181,21 +181,21 @@ module wf_tools
 
         psi_sym = (0.0_rp, 0.0_rp)
 
-        ! Pi+ discrete state - nt even, lb = -1
+        ! Pi+ discrete state - nt odd, lb = -1
         d = 1
         nt = 1
         lb = -1
         nb = abs(lb)
         psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
 
-        ! Sigma discrete state - nt even, lb = 0
+        ! Sigma discrete state - nt odd, lb = 0
         d = 2
         nt = 1
         lb = 0
         nb = abs(lb)
         psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
 
-        ! Pi- discrete state - nt even, lb = 1
+        ! Pi- discrete state - nt odd, lb = 1
         d = 3
         nt = 1
         lb = 1
@@ -241,7 +241,8 @@ module wf_tools
     ! Norm and dot product
     ! -------------------------------------------------------------------------
     ! Euclidean norm of full wave function vector psi 
-    ! |\sum_i conjg(psi_i) * psi_i||, where i is multiindex i = (ns,nt,nb,lb,d)
+    ! ||psi|| = \sum_i conjg(psi_i) * psi_i, where i is 
+    !  multiindex i = (ns,nt,nb,lb,d)
     real(rp) function psi_norm(psi)
         complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
         complex(rp) :: suma, hlp
@@ -337,9 +338,8 @@ module wf_tools
     ! syms - symmetries that are contained in psi
     ! psi = psi_p+ + psi_s + psi_pz
     ! return array with three elements
-    !   1st element = ||psi_p+||
-    !   2nd element = ||psi_s||
-    !   3rd element = ||psi_pz||
+    !   1st element = ||psi_p+||, 2nd element = ||psi_s||,
+    !     3rd element = ||psi_pz||
     function psi_norm_sep_sym(psi, syms) result(norms)
         real(rp) :: norms(3)
         complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)

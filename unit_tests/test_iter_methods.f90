@@ -1087,30 +1087,30 @@ module test_iter_methods
 !    end subroutine test_cocg_solve_sep_sym
 
 
-    subroutine test_cocg_solve_sep_sym2(test)
-        class(unit_test_type), intent(inout) :: test
-        type(THamiltonian) :: model
-        real(rp) :: tot_energy, ele_in, norm, tol
+ !   subroutine test_cocg_solve_sep_sym2(test)
+ !       class(unit_test_type), intent(inout) :: test
+ !       type(THamiltonian) :: model
+ !       real(rp) :: tot_energy, ele_in, norm, tol
 
-        tol = 1.0e-6_rp
+ !       tol = 1.0e-6_rp
 
-        ele_in = 1.0_rp / phys_h0
-        tot_energy = ele_in + neutral_energy(0,0,0)
+ !       ele_in = 1.0_rp / phys_h0
+ !       tot_energy = ele_in + neutral_energy(0,0,0)
 
-        call model%init(ns, nt, nb)
+ !       call model%init(ns, nt, nb)
 
-        psi = (0.0_rp, 0.0_rp)
-        call model%get_initial_state(ele_in, 'all', psi_in)
-        call cocg_solve_sep_sym(model, psi_in, psi, tot_energy, info=.true.)
+ !       psi = (0.0_rp, 0.0_rp)
+ !       call model%get_initial_state(ele_in, 'all', psi_in)
+ !       call cocg_solve_sep_sym(model, psi_in, psi, tot_energy, info=.true.)
 
-        call model%apply_op(psi, psi2, tot_energy)
-        norm = psi_norm(psi2 - psi_in)
-        print *, '||b - Ax|| = ', norm
-        call test%assert(0.0_rp, norm, tol=tol)
+ !       call model%apply_op(psi, psi2, tot_energy)
+ !       norm = psi_norm(psi2 - psi_in)
+ !       print *, '||b - Ax|| = ', norm
+ !       call test%assert(0.0_rp, norm, tol=tol)
 
-        call save_wf_to_file(psi, ele_in, 'psi1.0eV_all.dt')
+ !       call save_wf_to_file(psi, ele_in, 'psi1.0eV_all.dt')
 
-    end subroutine test_cocg_solve_sep_sym2
+ !   end subroutine test_cocg_solve_sep_sym2
 
 
 end module test_iter_methods

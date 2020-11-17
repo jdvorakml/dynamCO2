@@ -1,12 +1,12 @@
 module hamiltonian
 
     ! =========================================================================
-    ! Hamiltonian H = H0 + Hd + F(E)
+    ! Hamiltonian H = H0 + Hd + F(E) and Operator E-H
     ! =========================================================================
     ! how to run |psi> = (E-H)|psi_in>
-    !  1) initialize hamiltonian object
+    !  1) initialize instance of THamiltonian class
     !      type(THamiltonian) :: ham
-    !      call ham%init(ns, nt. nb, model)
+    !      call ham%init(ns, nt, nb, model)
     !       ns, nt, nb - numbers of basis states, see below
     !       model - optional string to select which Hd and Vde parameters
     !        should be used to calculate (E-H)|psi_in>,
@@ -174,11 +174,8 @@ module hamiltonian
 
     end function get_model_type
 
-    ! return initial states |psi_in> for (E-H)|psi> = |psi_in> 
+    ! return initial state |psi_in> for (E-H)|psi> = |psi_in> 
     !  |psi_in> = Vde|vib_in>, where |vib_in> is ground vibrational state,
-    !  model parameters used for calculating |psi_in> are the same as the
-    !   params that were used in initializing Hamiltonian calculation
-    !   (init_ham_calc(...))
     ! ele_in = initial electron energy
     ! symmetry = p+, s, p-, pz, p, all
     !   p - return sum of p+ and p- contirbutions

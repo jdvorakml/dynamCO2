@@ -11,13 +11,13 @@ module vde
     ! e^- + CO2(Sigma_g^+, vi=0) -> CO2^- -> e^- + CO2(Sigma_g^+, vf)
     ! The symmetry of the full wave function is given by the incoming electron
     ! since the molecule is in its initial vibrational state, which totally 
-    ! symmetric (ground electronic state, which is totally symmetric too).
+    ! symmetric (ground electronic state is totally symmetric too).
     ! There are four electronic partial waves included in the model.
     ! The wave function symmetry is conserved throughout the process since
     ! the Hamiltonian is totally symmetric.
     ! In addition, the z projection K of the total angular momentum and 
-    !  the parity are conserved in the reaction (both these properties
-    !  are given by the incoming electron too.)
+    !  the parity are conserved in the reaction (their values are given by 
+    !  the incoming electron too.)
     ! There are four electronic partial waves included in the model:
     !  e-wave ... irred. repr., parity, z-projection ... notation
     !  p+ ... Pi_u, ungerade, K = 1          ...  Pi_u(+)
@@ -27,16 +27,18 @@ module vde
 
     ! Back to initial states - we do not have to solve Ax = b
     ! for each initial state b separately.
-    ! 1) We can calculated contribution from one electronic state and 
+    ! 1) We can calculated contribution from one partial wave and 
     !    all three discrete states all at once since they contribute to 
-    !    the T-matrix in the same manne, i.e. we have four diiferent rhs
+    !    the T-matrix in the same manner, i.e. we have four different 
+    !    right-hand sides
     !       (Vde_Pi+_e|vi>  )
     !   b = (Vde_Sigma_e|vi>), where e = p+, s, p-, or pz.
     !       (Vde_Pi-_e|vi>  )
     ! 2) Operator (E - H) does not mix different symmetries, thus, we can
-    !    solve Ax = b for all incoming waves in the same time and we are
-    !    able to decompose the individual symmetric parts after the calculation
-    !    (p+, s, p-, pz parts manifest themselves differently in the T-matrix).
+    !    solve Ax = b for all incoming waves in the same time and 
+    !    after the calculation we are able to decompose the individual
+    !    symmetric parts (p+, s, p-, pz parts manifest themselves 
+    !    differently in the T-matrix).
     !    So, we can use 
     !       b = b_p+ + b_s + b_p+ + b_pz
     !    and solve Ax = b only once for each energy of the incoming electron.
@@ -306,7 +308,7 @@ module vde
         call Qm_on_psi(pp, pp2)
         call spoly_on_psi(pp2, pp, params%vpz%a%coefs)
 
-        psi(:,:,:,:,d) = pp * params%vpz%eval_epart(energy)
+        psi(:,:,:,:,d) = params%vpz%eval_epart(energy) * pp
 
         deallocate(pp, pp2)
 
@@ -633,7 +635,6 @@ module vde
         call spoly_on_psi(pp, pp2, params%vpp2b%a1%coefs)
         vib_out = vib_out + params%vpp2b%eval_epart1(energy) * pp2
 
-        call rho2_on_psi(psi_in(:,:,:,:,d), pp)
         call spoly_on_psi(pp, pp2, params%vpp2b%a2%coefs)
         vib_out = vib_out + params%vpp2b%eval_epart2(energy) * pp2
 
@@ -889,7 +890,6 @@ module vde
         call spoly_on_psi(pp, pp2, params%vpp2b%a1%coefs)
         vib_out = vib_out + params%vpp2b%eval_epart1(energy) * pp2
 
-        call rho2_on_psi(psi_in(:,:,:,:,d), pp)
         call spoly_on_psi(pp, pp2, params%vpp2b%a2%coefs)
         vib_out = vib_out + params%vpp2b%eval_epart2(energy) * pp2
 
