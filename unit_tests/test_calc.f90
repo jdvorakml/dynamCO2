@@ -7,5 +7,12 @@ module test_calc
 
     contains
 
+    subroutine test_run(test)
+        class(unit_test_type), intent(inout) :: test
+
+        call run()
+
+    end subroutine test_run
+
 
 end module test_calc

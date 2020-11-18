@@ -26,14 +26,12 @@ module test_config_def
         config%niter_max = 1000
         config%info = .false.
         config%save_wf = .false.
-        config%wf_dirname = '/home/wf'
-        config%wf_filename = 'psi.dt'
-        config%tmat_dirname = '/home/tmat'
-        config%tmat_filename = 'tmatrix.dt'
+        config%output_dir = 'results'
 
         call config%save_config('tmp_config_generated_by_unit_test.dt')
 
         call config2%load_config('tmp_config_generated_by_unit_test.dt')
+        !call config2%save_config('tmp_config_generated_by_unit_test_2.dt')
 
         call test%assert(config%ele_in_min, config2%ele_in_min, tol=tol)
         call test%assert(config%ele_in_max, config2%ele_in_max, tol=tol)
@@ -47,10 +45,9 @@ module test_config_def
         call test%assert(config%niter_max, config2%niter_max)
         call test%assert(config%info, config2%info)
         call test%assert(config%save_wf, config2%save_wf)
+        call test%assert(config%output_dir, config2%output_dir)
         call test%assert(config%wf_dirname, config2%wf_dirname)
-        call test%assert(config%wf_filename, config2%wf_filename)
         call test%assert(config%tmat_dirname, config2%tmat_dirname)
-        call test%assert(config%tmat_filename, config2%tmat_filename)
 
     end subroutine test_save_load_TConfig
 

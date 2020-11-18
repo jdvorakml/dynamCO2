@@ -30,19 +30,13 @@ module config_def
         logical :: info = .true.
         ! save wave function to file
         logical :: save_wf = .true.
+        character(200) :: output_dir = 'results'
         ! name of directory where wave function is saved
         ! it has to exist!
-        character(80) :: wf_dirname = '.'
-        ! name of the wave function file
-        ! if wf_filename = '-1', then create file name that contains
-        !  initial electron energy and symmetry
-        character(80) :: wf_filename = '-1'
+        character(80) :: wf_dirname = 'results/wf'
         ! name of directory where T-matrix is saved
-        character(80) :: tmat_dirname = '.'
+        character(80) :: tmat_dirname = 'results/tmatrix'
         ! name of the T-matrix file
-        ! if tmat_filename = '-1', then create file name that contains
-        !  initial electron energy
-        character(80) :: tmat_filename = '-1'
 
         contains
             procedure, pass :: save_config
@@ -81,7 +75,7 @@ module config_def
         write(id, '(A)') '# maximum initial energy (in eV):'
         write(id, '(G0.8)') self%ele_in_max
         write(id, '(A)') '# number of initial energies:'
-        write(id, '(G0.8)') self%ele_in_n
+        write(id, '(I0)') self%ele_in_n
 
         write(id, '(2A)') '#', repeat('-', 70)
         write(id, '(A)') '# Model'
@@ -114,15 +108,12 @@ module config_def
         write(id, '(2A)') '#', repeat('-', 70)
         write(id, '(A)') '# save wave function:'
         write(id, '(L)') self%save_wf
+        write(id, '(A)') '# output directory:'
+        write(id, '(A)') trim(self%output_dir)
         write(id, '(A)') '# wave function directory:'
         write(id, '(A)') trim(self%wf_dirname)
-        write(id, '(A)') '# wave function file name (if -1,&
-            & generate filename):'
-        write(id, '(A)') trim(self%wf_filename)
         write(id, '(A)') '# T-matrix directory:'
         write(id, '(A)') trim(self%tmat_dirname)
-        write(id, '(A)') '# T-matrix file name (if -1, generate filename):'
-        write(id, '(A)') trim(self%tmat_filename)
         write(id, '(2A)') '#', repeat('#', 70)
 
         close(id)
@@ -178,13 +169,14 @@ module config_def
         end do
         read(id, *) self%save_wf
         read(id, *) c
-        read(id, '(A)') self%wf_dirname
+        read(id, '(A)') c
+        self%output_dir = trim(c)
         read(id, *) c
-        read(id, '(A)') self%wf_filename
+        read(id, '(A)') c
+        self%wf_dirname = trim(c)
         read(id, *) c
-        read(id, '(A)') self%tmat_dirname
-        read(id, *) c
-        read(id, '(A)') self%tmat_filename
+        read(id, '(A)') c
+        self%tmat_dirname = trim(c)
        
         close(id)
 
