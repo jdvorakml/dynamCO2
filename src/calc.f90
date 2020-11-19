@@ -88,10 +88,15 @@ module calc
             call run_one_energy(emin, settings)
         else
 
+            !$omp parallel default(none) private(i, ele_in) &
+            !$omp& firstprivate(emin, emax, ne, settings)
+            !$omp do schedule(guided)
             do i = 1, ne
                 ele_in = emin + (i - 1) * (emax - emin) / (ne - 1)
                 call run_one_energy(ele_in, settings)
             end do
+            !$omp end do
+            !$omp end parallel
         end if
 
         print '(A)', '+-----------------------------------------------------------------------------+'

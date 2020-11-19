@@ -35,6 +35,7 @@ if meson.get_compiler('fortran').get_id() == 'gcc'
         '-march=native',
         '-funroll-loops',
         '-flto',
+        '-fopenmp',
         ]
 endif
 
