@@ -30,13 +30,12 @@ module config_def
         logical :: info = .true.
         ! save wave function to file
         logical :: save_wf = .true.
-        character(200) :: output_dir = 'results'
-        ! name of directory where wave function is saved
-        ! it has to exist!
-        character(80) :: wf_dirname = 'results/wf'
-        ! name of directory where T-matrix is saved
-        character(80) :: tmat_dirname = 'results/tmatrix'
-        ! name of the T-matrix file
+        ! directory tree - relative to meson.build file
+        ! output_dir/calc_dir/tmatrix
+        ! output_dir/calc_dir/wf
+        character(200) :: output_dir = '.'
+        ! name created by python script
+        character(200) :: calc_dir = '.'
 
         contains
             procedure, pass :: save_config
@@ -110,10 +109,8 @@ module config_def
         write(id, '(L)') self%save_wf
         write(id, '(A)') '# output directory:'
         write(id, '(A)') trim(self%output_dir)
-        write(id, '(A)') '# wave function directory:'
-        write(id, '(A)') trim(self%wf_dirname)
-        write(id, '(A)') '# T-matrix directory:'
-        write(id, '(A)') trim(self%tmat_dirname)
+        write(id, '(A)') '# directory with results:'
+        write(id, '(A)') trim(self%calc_dir)
         write(id, '(2A)') '#', repeat('#', 70)
 
         close(id)
@@ -173,34 +170,10 @@ module config_def
         self%output_dir = trim(c)
         read(id, *) c
         read(id, '(A)') c
-        self%wf_dirname = trim(c)
-        read(id, *) c
-        read(id, '(A)') c
-        self%tmat_dirname = trim(c)
+        self%calc_dir = trim(c)
        
         close(id)
 
     end subroutine load_config
-
-
-   ! subroutine get_dynam_settings(self, dynam_settings)
-   !    class(TConfig), intent(in) :: self
-   !    type(TDynamSettings), intent(out) :: dynam_settings
-
-   !    dynam_settings%model_type = trim(self%model_type)
-   !    dynam_settings%ns = self%ns
-   !    dynam_settings%nt = self%nt
-   !    dynam_settings%nb = self%nb
-   !    dynam_settings%sym = trim(self%sym)
-   !    dynam_settings%tol = self%tol
-   !    dynam_settings%niter_max = self%niter_max
-   !    dynam_settings%info = self%info
-   !    dynam_settings%save_wf = self%save_wf
-   !    dynam_settings%wf_dirname = trim(self%wf_dirname)
-   !    dynam_settings%wf_filename = trim(self%wf_filename)
-   !    dynam_settings%tmat_dirname = trim(self%tmat_dirname)
-   !    dynam_settings%tmat_filename = trim(self%tmat_filename)
-
-   ! end subroutine get_dynam_settings
 
 end module config_def

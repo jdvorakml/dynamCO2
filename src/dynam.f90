@@ -63,16 +63,16 @@ module dynam
         print '(A, I0)', 'ns = ', self%ns
         print '(A, I0)', 'nt = ', self%nt
         print '(A, I0)', 'nb = ', self%nb
-        print '(2A)', '  model type = ', self%model_type
-        print '(2A)', '  symmetry = ', self%sym
-        print '(A, G0.6)', '  tol = ', self%tol
-        print '(A, I0)', '  niter_max = ', self%niter_max
-        print '(A, L)', '  info = ', self%info
-        print '(A, L)', '  save_wf = ', self%save_wf
-        print '(2A)', '  wf_dirname = ', self%wf_dirname
-        print '(2A)', '  wf_filename = ', self%wf_filename
-        print '(2A)', '  tmat_dirname = ', self%tmat_dirname
-        print '(2A)', '  tmat_filename = ', self%tmat_filename
+        print '(2A)', 'model type = ', self%model_type
+        print '(2A)', 'symmetry = ', self%sym
+        print '(A, G0.6)', 'tol = ', self%tol
+        print '(A, I0)', 'niter_max = ', self%niter_max
+        print '(A, L)', 'info = ', self%info
+        print '(A, L)', 'save_wf = ', self%save_wf
+        print '(2A)', 'wf_dirname = ', self%wf_dirname
+       ! print '(2A)', 'wf_filename = ', self%wf_filename
+        print '(2A)', 'tmat_dirname = ', self%tmat_dirname
+       ! print '(2A)', 'tmat_filename = ', self%tmat_filename
         print *
 
     end subroutine print_TDynamSettings
@@ -335,12 +335,14 @@ module dynam
         write(id, '(A)') '# data format:'
         write(id, '(A)') '# final vibrational state (ns, nt, nb, lb)'
         write(id, '(A)') '# final electron energy (in atomic units)'
-        write(id, '(A)') '# T_p+_p+  T_p+_s  T_p+_p-  T_p+_pz'
-        write(id, '(A)') '# T_s_p+   T_s_s   T_s_p-   T_s_pz'
-        write(id, '(A)') '# T_p-_p+  T_p-_s  T_p-_p-  T_p-_pz'
-        write(id, '(A)') '# T_pz_p+  T_pz_s  T_pz_p-  T_pz_pz'
+        write(id, '(A)') '# T_p+<-p+  T_p+<-s  T_p+<-p-  T_p+<-pz'
+        write(id, '(A)') '# T_s<-p+   T_s<-s   T_s<-p-   T_s<-pz'
+        write(id, '(A)') '# T_p-<-p+  T_p-<-s  T_p-<-p-  T_p-<-pz'
+        write(id, '(A)') '# T_pz<-p+  T_pz<-s  T_pz<-p-  T_pz<-pz'
         write(id, '(A)') '# '
 
+        print '(A, I0)', 'Number of accessible final vibrational &
+            &states = ', nstates
         print '(A)', 'Calculating T-matrix for final vibrational state &
             &vf = (ns, nt, nb, lb):'
 

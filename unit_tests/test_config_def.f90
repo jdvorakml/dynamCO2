@@ -12,6 +12,8 @@ module test_config_def
         type(TConfig) :: config, config2
         real(rp) :: tol
 
+        !call config%save_config('../config.dt')
+
         tol = 1e-14_rp
 
         config%ele_in_min = 0.5_rp
@@ -26,7 +28,8 @@ module test_config_def
         config%niter_max = 1000
         config%info = .false.
         config%save_wf = .false.
-        config%output_dir = 'results'
+        config%output_dir = '.'
+        config%calc_dir = 'results'
 
         call config%save_config('tmp_config_generated_by_unit_test.dt')
 
@@ -46,8 +49,7 @@ module test_config_def
         call test%assert(config%info, config2%info)
         call test%assert(config%save_wf, config2%save_wf)
         call test%assert(config%output_dir, config2%output_dir)
-        call test%assert(config%wf_dirname, config2%wf_dirname)
-        call test%assert(config%tmat_dirname, config2%tmat_dirname)
+        call test%assert(config%calc_dir, config2%calc_dir)
 
     end subroutine test_save_load_TConfig
 

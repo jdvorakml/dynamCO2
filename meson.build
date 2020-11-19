@@ -23,6 +23,7 @@ if meson.get_compiler('fortran').get_id() == 'gcc'
         '-ffpe-trap=zero,overflow,underflow',
         '-fimplicit-none',
         '-fcheck=all',
+        '-fopenmp',
         ]
 #    release_flags = [
 #'-O3',
@@ -36,6 +37,8 @@ if meson.get_compiler('fortran').get_id() == 'gcc'
         '-flto',
         ]
 endif
+
+link_flags = ['-fopenmp']
 
 if get_option('buildtype').startswith('debug')
     extra_flags = debug_flags
@@ -112,6 +115,7 @@ test_modules = [
         'test_wf_tools',
         ]
 
+
 ## find cfgio library
 #cfgio = meson.get_compiler('fortran').find_library('cfgio', dirs: lib_thirdparty_dir)
 #
@@ -123,6 +127,7 @@ mylib = shared_library(libname,
         install: true,
         install_dir: lib_dir,
         fortran_args: extra_flags,
+        link_args: link_flags,
        )
 
 # make executable
@@ -134,6 +139,7 @@ executable(projectexe,
         install: true,
         install_dir: bin_dir,
         fortran_args: extra_flags,
+        link_args: link_flags,
         )
 
 # install fortran *.mod files to inc_dir
