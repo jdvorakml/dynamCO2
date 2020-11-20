@@ -3,11 +3,13 @@ project('dynamCO2', 'fortran')
 # -----------------------------------------------------------------------------
 # compile project
 # -----------------------------------------------------------------------------
+# name of executable
+projectexe = 'dynamCO2_exe'
+libname = 'dynamCO2'
 
 # compiler flags for debug and release builds
 debug_flags = []
 release_flags = []
-fast_flags = []
 if meson.get_compiler('fortran').get_id() == 'gcc'
     debug_flags = [
         '-Wall',
@@ -25,11 +27,7 @@ if meson.get_compiler('fortran').get_id() == 'gcc'
         '-fcheck=all',
         '-fopenmp',
         ]
-#    release_flags = [
-#'-O3',
-#        '-Wall',
-#        ]
-    fast_flags = [
+    release_flags = [
         '-Ofast',
         '-ffast-math',
         '-march=native',
@@ -39,19 +37,15 @@ if meson.get_compiler('fortran').get_id() == 'gcc'
         ]
 endif
 
+# flags for linking
 link_flags = ['-fopenmp']
 
 if get_option('buildtype').startswith('debug')
     extra_flags = debug_flags
 endif
 if get_option('buildtype').startswith('release')
-    #extra_flags = release_flags
-    extra_flags = fast_flags
+    extra_flags = release_flags
 endif
-
-# name of executable
-projectexe = 'dynamCO2_exe'
-libname = 'dynamCO2'
 
 # paths
 src_dir = join_paths(meson.current_source_dir(), 'src')
@@ -110,20 +104,14 @@ test_modules = [
         'test_lho',
         'test_lho_operators',
         'test_psi_operators',
-#        'test_symetries',
         'test_vde',
         'test_wf_tools',
         ]
 
 
-## find cfgio library
-#cfgio = meson.get_compiler('fortran').find_library('cfgio', dirs: lib_thirdparty_dir)
-#
-# compile shared library for nrm
+# compile shared library
 mylib = shared_library(libname,
         sources: modules,
-#dependencies: cfgio,
-#include_directories: incdir,
         install: true,
         install_dir: lib_dir,
         fortran_args: extra_flags,
@@ -134,8 +122,6 @@ mylib = shared_library(libname,
 executable(projectexe, 
         sources : main,
         link_with: mylib,
-#dependencies: cfgio,
-#include_directories: incdir,
         install: true,
         install_dir: bin_dir,
         fortran_args: extra_flags,
@@ -164,42 +150,41 @@ install_subdir(lib_build_dir,
 # unit test - using zofu, see https://github.com/acroucher/zofu.git
 # -----------------------------------------------------------------------------
 # add zofu dependence
-# this does not work - cannot find zofu
-#zofu = dependency('zofu', required: true)
 
 # zofu files are in ~/.local/bin/, ~/.local/lib/, ~/.local/include/
 # import filesystem module
 fs = import('fs')
-if fs.is_dir('/home/jdvor/.local/include')
-    zofu_inc = '/home/jdvor/.local/include'
-else
-    zofu_inc = '/home/jdvorak/.local/include'
-endif
+home = fs.expanduser('~')
+zofu_inc = join_paths(home, '.local/include')
 
-zofu = meson.get_compiler('fortran').find_library('zofu')
+zofu = meson.get_compiler('fortran').find_library('zofu', required: false)
 zofu_driver = find_program('zofu-driver')
 
-# for cycle over all tests
-foreach name : test_modules
-    test_src = join_paths(test_src_dir, name + '.f90')
-    driver_name = name + '_driver.f90'
-    # create so-called driver for the test using zofu-driver
-    # drive - fortran program which calls corresponding project and test modules
-    test_driver = configure_file(
-            output: driver_name,
-            command: [zofu_driver, test_src, driver_name])
-
-    # create executable for the test
-    exename = name + '_exe'
-    test_exe = executable(exename,
-            [test_driver, test_src],
-            link_with: mylib,
-            dependencies: [zofu],
-            include_directories: zofu_inc,
-            fortran_args: extra_flags,
-           )
-
-    test(exename, test_exe, timeout: 120)
-
-endforeach
+# compile test only if there is zofu installed
+if zofu.found()
+    
+    # for cycle over all tests
+    foreach name : test_modules
+        test_src = join_paths(test_src_dir, name + '.f90')
+        driver_name = name + '_driver.f90'
+        # create so-called driver for the test using zofu-driver
+        # drive - fortran program which calls corresponding project and test modules
+        test_driver = configure_file(
+                output: driver_name,
+                command: [zofu_driver, test_src, driver_name])
+    
+        # create executable for the test
+        exename = name + '_exe'
+        test_exe = executable(exename,
+                [test_driver, test_src],
+                link_with: mylib,
+                dependencies: [zofu],
+                include_directories: zofu_inc,
+                fortran_args: extra_flags,
+               )
+    
+        test(exename, test_exe, timeout: 120)
+    
+    endforeach
+endif
 # =============================================================================
