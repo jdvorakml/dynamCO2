@@ -1,6 +1,5 @@
 program main
 
-    use envir
     use calc
 
     implicit none

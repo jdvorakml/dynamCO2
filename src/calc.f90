@@ -1,5 +1,9 @@
 module calc
 
+    ! =========================================================================
+    ! Calculation
+    ! =========================================================================
+
     use envir
     use config_def
     use dynam
@@ -9,8 +13,15 @@ module calc
 
     contains
 
+    ! parse command line arguments
+    ! 1) argument = --get_config
+    !   default configuration is save to file "config.dt" and the program ends
+    ! 2) no argument
+    !  use default config path, i.e. ../config.dt (wrt the run directory)
+    ! 3) some argument (other than --get_config) 
+    !  path to configuration file
 
-    ! load configuration file
+    ! in cases 2) & 3), load configuration
     subroutine init_run(config)
         type(TConfig), intent(out) :: config
         character(200) :: config_path, c
@@ -25,7 +36,15 @@ module calc
         else
             i = 1
             call get_command_argument(i, c, status=stat)
-            config_path = trim(c)
+
+            ! just save config and terminate the program
+            if (trim(c) == '--get_config') then
+                call config%save_config('config.dt')
+                stop
+            ! assume the argument is path to the config file
+            else
+                config_path = trim(c)
+            end if
         end if
 
         call config%load_config(config_path)
@@ -33,11 +52,17 @@ module calc
     end subroutine init_run
 
 
+    ! the whole run
     subroutine run()
         type(TConfig) :: config
         type(TDynamSettings) :: settings
-        real(rp) :: ele_in, emin, emax
+        real(rp) :: ele_in, emin, emax, elapsed_time
         integer :: i, ne
+        character(8) :: date
+        character(10) :: time 
+        character(5) :: zone 
+
+        elapsed_time = tick()
 
         print *
         print *
@@ -53,6 +78,13 @@ module calc
         print *
 
         print '(A)', 'Program dynamCO2:'
+
+        call date_and_time(date, time, zone)
+        print '(2A)', '  Date = ', date
+        print '(2A)', '  Time = ', time
+        print '(2A)', '  Zone = ', zone
+
+
         call init_run(config)
 
         ! in eV
@@ -60,6 +92,7 @@ module calc
         emax = config%ele_in_max / phys_h0
         ne = config%ele_in_n
 
+        ! set settings of dynamics
         settings%model_type = trim(config%model_type)
         settings%ns = config%ns
         settings%nt = config%nt
@@ -71,8 +104,6 @@ module calc
         settings%save_wf = config%save_wf
         settings%wf_dirname = join_paths(trim(config%calc_dir), 'wf')
         settings%tmat_dirname = join_paths(trim(config%calc_dir), 'tmatrix')
-       ! print *, 'wf dir = ', settings%wf_dirname
-       ! print *, 'tmat dir = ', settings%tmat_dirname
 
         print *
         print '(A)', 'Calculating T-matrix of Vibrational Excitations'
@@ -88,6 +119,7 @@ module calc
             call run_one_energy(emin, settings)
         else
 
+            ! parallelization over initial electron energies
             !$omp parallel default(none) private(i, ele_in) &
             !$omp& firstprivate(emin, emax, ne, settings)
             !$omp do schedule(guided)
@@ -98,6 +130,8 @@ module calc
             !$omp end do
             !$omp end parallel
         end if
+
+        print '(A, G0.6, A)', 'total elapsed time = ', tock(elapsed_time), ' s'
 
         print '(A)', '+-----------------------------------------------------------------------------+'
         print '(A)', '|                                     END                                     |'

@@ -98,7 +98,6 @@ endforeach
 # names of fortran test modules without .f90
 test_modules = [
         'test_basis',
-        'test_calc',
         'test_config_def',
         'test_dynam',
         'test_emh0_operator',  
@@ -146,7 +145,7 @@ executable(projectexe,
 # install fortran *.mod files to inc_dir
 # *.mod files are in directory where shared library mylib
 # is located (in build dir)
-# copy everythng not just *.mod files
+# copy everything not just *.mod files
 lib_build_dir = meson.current_build_dir()/'lib' + libname + '.so.p'
 
 install_subdir(lib_build_dir,

@@ -70,15 +70,13 @@ module dynam
         print '(A, L)', 'info = ', self%info
         print '(A, L)', 'save_wf = ', self%save_wf
         print '(2A)', 'wf_dirname = ', self%wf_dirname
-       ! print '(2A)', 'wf_filename = ', self%wf_filename
         print '(2A)', 'tmat_dirname = ', self%tmat_dirname
-       ! print '(2A)', 'tmat_filename = ', self%tmat_filename
         print *
 
     end subroutine print_TDynamSettings
 
 
-    ! calculate T-matrix for one initial electron energy
+    ! run whole calculation for one initial electron energy
     subroutine run_one_energy(ele_in, settings)
         real(rp), intent(in) :: ele_in
         type(TDynamSettings), intent(in) :: settings
@@ -201,7 +199,14 @@ module dynam
     end subroutine dynamics
 
 
-    ! calculate T-matrix 
+    ! calculate T-matrix for all accessible final vibrational states
+    ! and save the results to file
+    ! T-matrix = <vib_f|Vde^*T|psi>
+    ! ele_in - initial electron energy
+    ! psi - solution of the Schrodinger equation, |psi> = (E-H)^-1*Vde|vib_in>
+    ! stat - output flag of iteration process
+    !  if stat = 0, then iteration process has converged
+    !  if stat > 0, then iteration process has NOT converged
     subroutine tmatrix(ele_in, psi, stat, settings)
         real(rp), intent(in) :: ele_in
         complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
@@ -261,8 +266,8 @@ module dynam
         allocate(psi_pz, mold=psi)
         allocate(vib(0:ns-1, 0:nt-1, 0:nb-1, -2:2))
 
-        ! extract Pi_u(+), Sigma_g^+, Pi_u(-), and Sigma_u^+ symmetric
-        ! parts from the full wave function
+        ! extract Pi_u(+), Sigma_g^+, Pi_u(-), and Sigma_u^+ parts from 
+        ! the full wave function
         call extract_sym_part_of_wf('p+', psi, psi_pp)
         call extract_sym_part_of_wf('s', psi, psi_s)
         call extract_sym_part_of_wf('p-', psi, psi_pm)
