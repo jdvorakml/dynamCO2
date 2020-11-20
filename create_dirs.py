@@ -43,8 +43,16 @@ if __name__ == '__main__':
     print('=' * 79)
     print('Create directories for dynamCO2')
     print('=' * 79)
-    # command line argument = path to config file
-    configfile = sys.argv[1]
+    n = len(sys.argv)
+    if n < 2:
+        print('No path to config file is given...')
+        print('Assuming default path - "config.dt"')
+        configfile = 'config.dt'
+    else:
+        # command line argument = path to config file
+        configfile = sys.argv[1]
+
+
     print('Reading configuration file "{}"'.format(configfile))
 
     with open(configfile, 'r') as f:
