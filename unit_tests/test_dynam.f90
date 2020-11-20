@@ -54,19 +54,19 @@ module test_dynam
  !   end subroutine test_tmatrix
 
 
-    subroutine test_run_one_energy(test)
-        class(unit_test_type), intent(inout) :: test
-        real(rp) :: ele_in
-        type(TDynamSettings) :: settings
+ !   subroutine test_run_one_energy(test)
+ !       class(unit_test_type), intent(inout) :: test
+ !       real(rp) :: ele_in
+ !       type(TDynamSettings) :: settings
 
-        ele_in = 0.3_rp / phys_h0
-        settings%ns = 30
-        settings%nt = 20
-        settings%nb = 60
-        settings%niter_max = 1
+ !       ele_in = 0.3_rp / phys_h0
+ !       settings%ns = 30
+ !       settings%nt = 20
+ !       settings%nb = 60
+ !       settings%niter_max = 1
 
-        call run_one_energy(ele_in, settings)
+ !       call run_one_energy(ele_in, settings)
 
-    end subroutine test_run_one_energy
+ !   end subroutine test_run_one_energy
 
 end module test_dynam

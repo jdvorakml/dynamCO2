@@ -13,7 +13,8 @@ def create_dir_if_not_exist(dirname):
     else:
         print('Directory "{}" already exists.'.format(dirname))
        
-    return os.path.abspath(dirname)
+    #return os.path.abspath(dirname)
+    return dirname
 
 
 def create_new_dir(dirname):
@@ -35,7 +36,8 @@ def create_new_dir(dirname):
                 os.mkdir(new_dirname)
                 print('Directory "{}" already exists.'.format(dirname))
                 print('Creating instead directory "{}"...'.format(new_dirname))
-                return os.path.abspath(new_dirname)
+                #return os.path.abspath(new_dirname)
+                return new_dirname
 
 
 if __name__ == '__main__':
