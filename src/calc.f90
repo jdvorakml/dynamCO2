@@ -57,10 +57,11 @@ module calc
         type(TConfig) :: config
         type(TDynamSettings) :: settings
         real(rp) :: ele_in, emin, emax, elapsed_time
-        integer :: i, ne
+        integer :: i, ne, id, thread_id, nthreads
         character(8) :: date
         character(10) :: time 
         character(5) :: zone 
+        character(200) :: logfile, cthread
 
         elapsed_time = tick()
 
@@ -83,7 +84,7 @@ module calc
         print '(2A)', '  Date = ', date
         print '(2A)', '  Time = ', time
         print '(2A)', '  Zone = ', zone
-
+        print *
 
         call init_run(config)
 
@@ -115,23 +116,63 @@ module calc
         print '(3A)', '  data saved to "', trim(config%calc_dir), '" directory'
         print *
 
-        if (ne == 1) then
-            call run_one_energy(emin, settings)
-        else
+        thread_id = 0
+        nthreads = 1
 
-            ! parallelization over initial electron energies
-            !$omp parallel default(none) private(i, ele_in) &
-            !$omp& firstprivate(emin, emax, ne, settings)
-            !$omp do schedule(guided)
-            do i = 1, ne
+        ! parallelization over initial electron energies
+        !$omp parallel default(none) private(i, ele_in, cthread, logfile, &
+        !$omp& id) firstprivate(emin, emax, ne, settings, nthreads, thread_id) &
+        !$omp& shared(config)
+
+        ! get number of threads
+        !$ nthreads = omp_get_num_threads()
+        ! get thread id
+        !$ thread_id = omp_get_thread_num()
+
+        !$omp single
+        print '(A, I0)', 'NUMBER OF THREADS = ', nthreads
+        print *
+        print '(A)', 'Creating logfiles...'
+        !$omp end single
+
+        ! create logfiles for each thread
+        write(cthread, '(I0)') thread_id
+        logfile = 'log_thread' // trim(cthread) // '.txt'
+        logfile = join_paths(trim(config%calc_dir), logfile)
+        print '(2A)', '  ', trim(logfile)
+
+        open(newunit=id, file=logfile)
+        settings%print_unit_id = id
+
+        !$omp barrier
+        !$omp single
+        print *
+        !$omp end single
+
+        !$omp do schedule(guided)
+        do i = 1, ne
+
+            if (ne == 1) then
+                ele_in = emin
+            else
                 ele_in = emin + (i - 1) * (emax - emin) / (ne - 1)
-                call run_one_energy(ele_in, settings)
-            end do
-            !$omp end do
-            !$omp end parallel
-        end if
+            end if
+          
+            print *
+            print '(A, I0, A, G0.4, A)', 'THREAD ', thread_id, &
+                & ': RUNNING ele_in = ', ele_in * phys_h0, ' eV'
+            print *
+            call run_one_energy(ele_in, settings)
 
-        print '(A, G0.6, A)', 'total elapsed time = ', tock(elapsed_time), ' s'
+        end do
+        !$omp end do
+
+        close(id)
+        !$omp end parallel
+        
+        print *
+        print '(A, G0.6, A)', 'TOTAL ELAPSED TIME = ', tock(elapsed_time), ' s'
+        print *
 
         print '(A)', '+-----------------------------------------------------------------------------+'
         print '(A)', '|                                     END                                     |'

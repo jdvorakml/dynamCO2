@@ -31,7 +31,7 @@ module lho_operators
             if (nmax > n) deallocate(sqrt_for_lho_q2_op)
         end if
 
-        if (nmax < n) then
+        if (nmax <= n) then
             print '(A)', 'precalc_sqrt_for_lho_ops: square roots already&
                 & calculated...'
             return

@@ -16,6 +16,8 @@ module dynam
 
     ! settings with default values for dynamics
     type :: TDynamSettings
+        ! output unit
+        integer :: print_unit_id = stdout_unit
         ! model type
         character(80) :: model_type = 'full'
         ! number of symmetric stretch basis functions
@@ -38,43 +40,20 @@ module dynam
         logical :: save_wf = .true.
         ! name of directory where wave function is saved
         ! it has to exist!
-        character(80) :: wf_dirname = '.'
+        character(200) :: wf_dirname = '.'
         ! name of the wave function file
         ! if wf_filename = '-1', then create file name that contains
         !  initial electron energy and symmetry
         character(80) :: wf_filename = '-1'
         ! name of directory where T-matrix is saved
-        character(80) :: tmat_dirname = '.'
+        character(200) :: tmat_dirname = '.'
         ! name of the T-matrix file
         ! if tmat_filename = '-1', then create file name that contains
         !  initial electron energy
         character(80) :: tmat_filename = '-1'
-
-        contains
-            procedure, pass :: print => print_TDynamSettings
     end type TDynamSettings
 
     contains
-
-    subroutine print_TDynamSettings(self)
-        class(TDynamSettings), intent(in) :: self
-
-        print '(A)', 'Dynamics settings:'
-        print '(A, I0)', 'ns = ', self%ns
-        print '(A, I0)', 'nt = ', self%nt
-        print '(A, I0)', 'nb = ', self%nb
-        print '(2A)', 'model type = ', self%model_type
-        print '(2A)', 'symmetry = ', self%sym
-        print '(A, G0.6)', 'tol = ', self%tol
-        print '(A, I0)', 'niter_max = ', self%niter_max
-        print '(A, L)', 'info = ', self%info
-        print '(A, L)', 'save_wf = ', self%save_wf
-        print '(2A)', 'wf_dirname = ', self%wf_dirname
-        print '(2A)', 'tmat_dirname = ', self%tmat_dirname
-        print *
-
-    end subroutine print_TDynamSettings
-
 
     ! run whole calculation for one initial electron energy
     subroutine run_one_energy(ele_in, settings)
@@ -82,19 +61,32 @@ module dynam
         type(TDynamSettings), intent(in) :: settings
         complex(rp), allocatable :: wf(:,:,:,:,:)
         real(rp) :: time
-        integer :: ns, nt, nb, stat
+        integer :: ns, nt, nb, stat, id
 
         time = tick()
-        print '(A)', repeat('|', 79)
-        print '(A)', repeat('v', 79)
-        print '(2A, G0.6, A)', repeat(' ', 14), 'DYNAMICS for initial &
+        id = settings%print_unit_id
+        write(id, '(A)') repeat('|', 79)
+        write(id, '(A)') repeat('v', 79)
+        write(id, '(2A, G0.6, A)') repeat(' ', 14), 'DYNAMICS for initial &
             &electron energy ', &
             & ele_in * phys_h0, ' eV'
-        print '(A)', repeat('^', 79)
-        print '(A)', repeat('|', 79)
-        print *
+        write(id, '(A)') repeat('^', 79)
+        write(id, '(A)') repeat('|', 79)
+        write(id, *) 
         
-        call settings%print
+        write(id, '(A)') 'Dynamics settings:'
+        write(id, '(A, I0)') 'ns = ', settings%ns
+        write(id, '(A, I0)') 'nt = ', settings%nt
+        write(id, '(A, I0)') 'nb = ', settings%nb
+        write(id, '(2A)') 'model type = ', settings%model_type
+        write(id, '(2A)') 'symmetry = ', settings%sym
+        write(id, '(A, G0.6)') 'tol = ', settings%tol
+        write(id, '(A, I0)') 'niter_max = ', settings%niter_max
+        write(id, '(A, L)') 'info = ', settings%info
+        write(id, '(A, L)') 'save_wf = ', settings%save_wf
+        write(id, '(2A)') 'wf_dirname = ', trim(settings%wf_dirname)
+        write(id, '(2A)') 'tmat_dirname = ', trim(settings%tmat_dirname)
+        write(id, *)
 
         ns = settings%ns
         nt = settings%nt
@@ -107,24 +99,26 @@ module dynam
 
         deallocate(wf)
 
-        print *
-        print *
-        print '(A)', repeat('*', 79)
-        print '(2A, G0.6, A)', repeat(' ', 14), 'End of dynamics for initial &
+        write(id, *)
+        write(id, '(A)') repeat('*', 79)
+        write(id, '(2A, G0.6, A)') repeat(' ', 14), 'End of dynamics for initial &
             &electron energy ', &
             & ele_in * phys_h0, ' eV'
        
-        print '(2A, G0.6, A)', repeat(' ', 16), 'total time = ', tock(time), &
+        write(id, '(2A, G0.6, A)') repeat(' ', 16), 'total time = ', tock(time), &
             & ' s'
         if (stat == 0) then
-            print '(2A)', repeat(' ', 16), 'result: converged'
+            write(id, '(2A)') repeat(' ', 16), 'result: converged'
         else
-            print '(2A)', repeat(' ', 16), 'result: NO CONVERGENCE'
+            write(id, '(2A)') repeat(' ', 16), 'result: NO CONVERGENCE'
         end if
 
-        print '(A)', repeat('*', 79)
-        print *
-        print *
+        write(id, '(A)') repeat('*', 79)
+        write(id, *)
+        write(id, *)
+        write(id, *)
+        write(id, *)
+        write(id, *)
 
     end subroutine run_one_energy
 
@@ -142,8 +136,11 @@ module dynam
         complex(rp), allocatable :: psi_in(:,:,:,:,:)
         real(rp) :: tot_energy
         type(THamiltonian) :: model
-        integer :: ns, nt, nb
+        type(TIterSettings) :: iter_settings
+        integer :: id, ns, nt, nb
         character(200) :: path, filename, echar
+
+        id = settings%print_unit_id
 
         ! basis size
         ns = settings%ns
@@ -155,16 +152,20 @@ module dynam
 
         psi = (0.0_rp, 0.0_rp)
         ! initiate (E-H) operator
-        call model%init(ns, nt, nb, settings%model_type)
+        call model%init(ns, nt, nb, settings%model_type, &
+            & settings%print_unit_id)
 
         ! get the right hand side Vde|vib_in>
         allocate(psi_in, mold=psi)
         call model%get_initial_state(ele_in, trim(settings%sym), psi_in)
 
         ! find |psi> = (E-H)^-1 Vde|vib_in>
-        call cocg_solve_sep_sym(model, psi_in, psi, tot_energy, &
-            & tol=settings%tol, niter_max=settings%niter_max, &
-            & info=settings%info, stat=stat)
+        iter_settings%print_unit_id = settings%print_unit_id
+        iter_settings%tol = settings%tol
+        iter_settings%niter_max = settings%niter_max
+        iter_settings%info = settings%info
+        call cocg_solve_sep_sym(model, psi_in, psi, tot_energy, stat, &
+            & iter_settings)
 
         ! save wave function coefficients to file
         if (settings%save_wf) then
@@ -191,6 +192,8 @@ module dynam
             if (stat /= 0) filename = trim(filename) // '_NO_CONVERGENCE'
 
             path = join_paths(settings%wf_dirname, filename)
+            write(id, '(3A)') 'Saving wave function to "', &
+                & trim(filename), '"'
             call save_wf_to_file(psi, ele_in, trim(path)) 
         end if
 
@@ -223,14 +226,15 @@ module dynam
         character(2) :: e_syms(4), sym_out
         character(200) :: path, filename, echar
         integer :: i, j, is, it, ib, lb, lv, ns_max, nt_max, nb_max, id, &
-            & nstates, ns, nt, nb, lb_max, nd
+            & nstates, ns, nt, nb, lb_max, nd, tid
 
         time = tick()
-        print *
-        print '(A)', repeat('=', 79)
-        print '(A, G0.6, A)', 'T-matrix for initial electron energy ', &
+        id = settings%print_unit_id
+        write(id, *)
+        write(id, '(A)') repeat('=', 79)
+        write(id, '(A, G0.6, A)') 'T-matrix for initial electron energy ', &
             & ele_in * phys_h0, ' eV'
-        print '(A)', repeat('=', 79)
+        write(id, '(A)') repeat('=', 79)
 
         ! E = ei + Ei
         tot_energy = ele_in + neutral_energy(0, 0, 0)
@@ -317,38 +321,38 @@ module dynam
             & // '_NO_CONVERGENCE'
 
         path = join_paths(settings%tmat_dirname, filename)
-        open(newunit=id, file=trim(path))
+        open(newunit=tid, file=trim(path))
 
-        print '(3A)', 'Saving Tmatrix to file "', trim(path), '"'
+        write(id, '(3A)') 'Saving Tmatrix to file "', trim(path), '"'
 
-        write(id, '(A)') '# T-matrix  of &
+        write(tid, '(A)') '# T-matrix  of &
             &vibrational excitation of CO2'
-        write(id, '(A)') '# T-matrix T(ef, lf, mf, vf <-- ei, li, mi, vi) is&
+        write(tid, '(A)') '# T-matrix T(ef, lf, mf, vf <-- ei, li, mi, vi) is&
             & 4x4 matrix'
-        write(id, '(A)') '#   - columns - partial wave of incoming electron - &
+        write(tid, '(A)') '#   - columns - partial wave of incoming electron - &
             &p+, s, p-, pz'
-        write(id, '(A)') '#   - rows - partial wave of outgoing electron - &
+        write(tid, '(A)') '#   - rows - partial wave of outgoing electron - &
             &p+, s, p-, pz'
-        write(id, '(A)') '# initial vibrational state = ground state'
-        write(id, '(A)') '# final vibrational states - harmonic states'
-        write(id, '(A)') '# initial electron energy (in atomic units):'
-        write(id, '(E24.16)') ele_in
-        write(id, '(A)') '# basis size ns, nt, nb, lb_max, nd:'
-        write(id, '(5(I0,X))') ns, nt, nb, lb_max, nd
-        write(id, '(A)') '# number of final vibrational states:'
-        write(id, '(I0)') nstates
-        write(id, '(A)') '# data format:'
-        write(id, '(A)') '# final vibrational state (ns, nt, nb, lb)'
-        write(id, '(A)') '# final electron energy (in atomic units)'
-        write(id, '(A)') '# T_p+<-p+  T_p+<-s  T_p+<-p-  T_p+<-pz'
-        write(id, '(A)') '# T_s<-p+   T_s<-s   T_s<-p-   T_s<-pz'
-        write(id, '(A)') '# T_p-<-p+  T_p-<-s  T_p-<-p-  T_p-<-pz'
-        write(id, '(A)') '# T_pz<-p+  T_pz<-s  T_pz<-p-  T_pz<-pz'
-        write(id, '(A)') '# '
+        write(tid, '(A)') '# initial vibrational state = ground state'
+        write(tid, '(A)') '# final vibrational states - harmonic states'
+        write(tid, '(A)') '# initial electron energy (in atomic units):'
+        write(tid, '(E24.16)') ele_in
+        write(tid, '(A)') '# basis size ns, nt, nb, lb_max, nd:'
+        write(tid, '(5(I0,X))') ns, nt, nb, lb_max, nd
+        write(tid, '(A)') '# number of final vibrational states:'
+        write(tid, '(I0)') nstates
+        write(tid, '(A)') '# data format:'
+        write(tid, '(A)') '# final vibrational state (ns, nt, nb, lb)'
+        write(tid, '(A)') '# final electron energy (in atomic units)'
+        write(tid, '(A)') '# T_p+<-p+  T_p+<-s  T_p+<-p-  T_p+<-pz'
+        write(tid, '(A)') '# T_s<-p+   T_s<-s   T_s<-p-   T_s<-pz'
+        write(tid, '(A)') '# T_p-<-p+  T_p-<-s  T_p-<-p-  T_p-<-pz'
+        write(tid, '(A)') '# T_pz<-p+  T_pz<-s  T_pz<-p-  T_pz<-pz'
+        write(tid, '(A)') '# '
 
-        print '(A, I0)', 'Number of accessible final vibrational &
+        write(id, '(A, I0)') 'Number of accessible final vibrational &
             &states = ', nstates
-        print '(A)', 'Calculating T-matrix for final vibrational state &
+        write(id, '(A)') 'Calculating T-matrix for final vibrational state &
             &vf = (ns, nt, nb, lb):'
 
         ! electron symmetries
@@ -366,7 +370,7 @@ module dynam
                         ele_out = tot_energy - neutral_energy(is, it, ib)
                         if (ele_out < 0.0_rp) cycle
 
-                        print '(A, 3(I0, X), I2)', '  (ns, nt, nb, lb) = ', &
+                        write(id, '(A, 3(I0, X), I2)') '  (ns, nt, nb, lb) = ', &
                             & is, it, ib, lb
 
                         ! cycle over outgoing electron symmetries
@@ -402,15 +406,15 @@ module dynam
                             tmat(i,j) = vib(is, it, ib, lb)
                         end do
 
-                        write(id, *)
-                        write(id, '(3(I0, X), I2, X)') is, it, ib, lb
-                        write(id, '(E24.16)') ele_out
+                        write(tid, *)
+                        write(tid, '(3(I0, X), I2, X)') is, it, ib, lb
+                        write(tid, '(E24.16)') ele_out
                         do i = 1, 4
                             do j = 1, 4
-                                write(id, '(2E18.10, 4X)', advance='no') &
+                                write(tid, '(2E18.10, 4X)', advance='no') &
                                     & tmat(i,j)
                             end do
-                            write(id, *)
+                            write(tid, *)
                         end do
 
                     end do
@@ -418,11 +422,11 @@ module dynam
             end do
         end do
 
-        close(id)
+        close(tid)
         deallocate(psi_pp, psi_s, psi_pm, psi_pz, vib)
 
-        print '(A, G0.6, A)', 'tmatrix: time = ', tock(time), ' s'
-        print '(A)', repeat('#', 79)
+        write(id, '(A, G0.6, A)') 'tmatrix: time = ', tock(time), ' s'
+        write(id, '(A)') repeat('#', 79)
 
     end subroutine tmatrix
 

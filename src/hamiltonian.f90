@@ -6,13 +6,17 @@ module hamiltonian
     ! how to run |psi> = (E-H)|psi_in>
     !  1) initialize instance of THamiltonian class
     !      type(THamiltonian) :: ham
-    !      call ham%init(ns, nt, nb, model)
+    !      call ham%init(ns, nt, nb, model, print_unit_id)
     !       ns, nt, nb - numbers of basis states, see below
     !       model - optional string to select which Hd and Vde parameters
     !        should be used to calculate (E-H)|psi_in>,
     !        default = full model, other options - model with frozen asymmetric
     !        stretch (model = 'freeze_asym'), model with frozen bending
     !        (model = 'freeze_bending')
+    !       print_unit_id - output unit id
+    !           if print_unit_id = stdout_unit, then write to stdout
+    !           if print_unit_id is id of some open file, then write to file
+    !         optional, default is stdout
     !  2) get initial state |psi_in>, e.g.
     !       call ham%get_initial_state(ele_in, symmetry, psi)
     !        ele_in = energy of the incoming electron
@@ -47,6 +51,8 @@ module hamiltonian
     ! F(E) operator class
     ! -------------------------------------------------------------------------
     type :: THamiltonian
+        ! output unit id
+        integer, private :: print_unit_id = stdout_unit
         ! basis 
         ! nd_size - number of discrete states
         ! ns_size - number of symmetric stretch vibrational states
@@ -87,10 +93,13 @@ module hamiltonian
     ! model - model name - load corresponding parameters,
     !   optional, default = 'full'
     !  options - 'freeze_asym', 'freeze_bending'
-    subroutine init_ham(self, ns, nt, nb, model) 
+    ! print_unit_id - output unit, optional, default is stdout 
+    subroutine init_ham(self, ns, nt, nb, model, print_unit_id) 
         class(THamiltonian), intent(inout) :: self
         integer, intent(in) :: ns, nt, nb
         character(*), optional, intent(in) :: model
+        integer, optional, intent(in) :: print_unit_id
+        integer :: id
 
         self%ns = ns
         self%nt = nt
@@ -102,38 +111,41 @@ module hamiltonian
             self%model_type = 'full'
         end if
 
-        print '(A)', repeat('=', 79)
-        print '(A)', 'Initializing E-H operator'
-        print '(A)', repeat('=', 79)
+        if (present(print_unit_id)) self%print_unit_id = print_unit_id
 
-        print '(A)', 'Setting basis size...'
-        print '(A, I0)', 'ns_size = ', self%ns
-        print '(A, I0)', 'nt_size = ', self%nt
-        print '(A, I0)', 'nb_size = ', self%nb
-        print '(A, I0)', 'nd_size = ', self%nd
-        print '(A, I0)', 'lb_max = ', self%lb_max
-        !print *
+        id = self%print_unit_id
+
+        write(id, '(A)') repeat('=', 79)
+        write(id, '(A)') 'Initializing E-H operator'
+        write(id, '(A)') repeat('=', 79)
+
+        write(id, '(A)') 'Setting basis size...'
+        write(id, '(A, I0)') 'ns_size = ', self%ns
+        write(id, '(A, I0)') 'nt_size = ', self%nt
+        write(id, '(A, I0)') 'nb_size = ', self%nb
+        write(id, '(A, I0)') 'nd_size = ', self%nd
+        write(id, '(A, I0)') 'lb_max = ', self%lb_max
 
         if (self%model_type == 'full') then
-            print '(A)', 'Initializing Hd and Vde parameters&
+            write(id, '(A)') 'Initializing Hd and Vde parameters&
                 & of full model...'
             call init_hd_params(self%hd_parameters)
             call init_vde_params(self%vde_parameters)
 
         else if (self%model_type == 'freeze_asym') then
-            print '(A)', 'Initializing Hd and Vde parameters of model with &
+            write(id, '(A)') 'Initializing Hd and Vde parameters of model with &
                 &frozen asymmetric stretch...'
             call init_hd_params_freeze_asym(self%hd_parameters)
             call init_vde_params_freeze_asym(self%vde_parameters)
 
         else if (self%model_type == 'freeze_bending') then
-            print '(A)', 'Initializing Hd and Vde parameters of model with &
+            write(id, '(A)') 'Initializing Hd and Vde parameters of model with &
                 &frozen bending...'
             call init_hd_params_freeze_bending(self%hd_parameters)
             call init_vde_params_freeze_bending(self%vde_parameters)
 
         else if (self%model_type == 'semifreeze_bending') then
-            print '(A)', 'Initializing Hd and Vde parameters of model with &
+            write(id, '(A)') 'Initializing Hd and Vde parameters of model with &
                 &semi-frozen bending...'
             call init_hd_params_semifreeze_bending(self%hd_parameters)
             call init_vde_params_semifreeze_bending(self%vde_parameters)
@@ -145,12 +157,12 @@ module hamiltonian
         ! precalculate square roots for lho operators
         call precalc_sqrt_for_lho_ops(max(self%ns, self%nt, self%nb) + 10)
 
-        print '(A)', 'Initializing E-H0 operator...'
+        write(id, '(A)') 'Initializing E-H0 operator...'
         call self%emh0%init(self%ns, self%nt, self%nb)
-        print '(A)', 'Initializing F(E) operator...'
+        write(id, '(A)') 'Initializing F(E) operator...'
         call self%f_op%init(self%ns, self%nt, self%nb, self%vde_parameters)
 
-        print '(A)', repeat('#', 79)
+        write(id, '(A)') repeat('#', 79)
 
     end subroutine init_ham
 
@@ -218,7 +230,9 @@ module hamiltonian
         complex(rp), allocatable :: pp(:,:,:,:,:)
         real(rp) :: diff, eps
         logical :: hconjg
-        integer :: ns, nt, nb
+        integer :: id, ns, nt, nb
+
+        id = self%print_unit_id
 
         if (present(herm_conjg)) then
             hconjg = herm_conjg
@@ -246,7 +260,7 @@ module hamiltonian
         eps = 1.0e-12_rp
         diff = abs(self%current_total_energy - tot_energy)
         if (diff > eps) then
-            print '(A G0.8)', 'THamiltonian%apply_op: calculating energy terms &
+            write(id, '(A G0.8)') 'THamiltonian%apply_op: calculating energy terms &
                 &for E = ', tot_energy
 
             call self%emh0%precalc_energies(tot_energy)

@@ -3,8 +3,10 @@ module envir
     ! =========================================================================
     ! Definition of basic constants and enviroment
     ! =========================================================================
+    use iso_fortran_env, only: output_unit
     implicit none
-    
+   
+    integer, parameter :: stdout_unit = output_unit
     integer, parameter :: rp = selected_real_kind(15,300) ! real precision
     complex(rp), parameter :: imag_i = (0.0_rp, 1.0_rp) ! imaginary unit
     real(rp), parameter :: pi = 3.1415926535897932_rp

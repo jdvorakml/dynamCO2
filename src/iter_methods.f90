@@ -11,11 +11,257 @@ module iter_methods
     use hamiltonian
     implicit none
 
+    ! setting for iterative methods
+    type :: TIterSettings
+        ! output unit 
+        integer :: print_unit_id = stdout_unit 
+        ! tolerance - if (||r|| / ||b|| < tol), then stop iterations
+        real(rp) :: tol = 1.0e-6_rp
+        ! maximum number of iterations, if exceeded, then stop
+        integer :: niter_max = 100 * 1000
+        ! print info about iterations
+        logical :: info = .true.
+   end type TIterSettings
+
     contains
 
     ! -------------------------------------------------------------------------
     ! Iterative methods based on Krylov subspaces
     ! -------------------------------------------------------------------------
+    ! COCG method to solve (E-H)|psi> = Vde|vib_in> <=> Ax = b,
+    ! the rhs vector b can contain all symmetries (p = p+ + p-, s, pz)
+    !  but they are treated separately in the iteration process
+    ! the end of iterations is given by the symmetry whose convergence is
+    !  the slowest
+    !
+    ! A - matrix A represented by instance of THamiltonian class
+    ! b - right-hand side vector b
+    ! x - on input - initial guess x0, on output - the solution x
+    ! stat - optional output argument, 
+    !   stat = 0 - iteration process converged
+    !   stat = 1 -  no convergence occured - maximum number of iterations was
+    !    exceeded
+    ! settings - settings of iteration method
+    subroutine cocg_solve_sep_sym(A, b, x, tot_energy, stat, settings)
+        type(THamiltonian), intent(inout) :: A
+        complex(rp), intent(in) :: b(0:,0:,0:,-2:,:)
+        complex(rp), intent(inout) :: x(0:,0:,0:,-2:,:)
+        real(rp), intent(in) :: tot_energy
+        integer, optional, intent(out) :: stat
+        type(TIterSettings), intent(in) :: settings
+        real(rp) :: tol, b_norm(3), r_norm(3), error(3), iter_time, time
+        integer :: id, niter, niter_max
+        logical :: info
+        complex(rp), allocatable :: r(:,:,:,:,:)
+        complex(rp), allocatable :: p(:,:,:,:,:)
+        complex(rp), allocatable :: q(:,:,:,:,:)
+        complex(rp), allocatable :: pp(:,:,:,:,:)
+        complex(rp), allocatable :: pp2(:,:,:,:,:)
+        complex(rp) :: alpha(3), beta(3), kappa(3), lambda(3)
+        character(80) :: c, c2
+        type(TPsiSym) :: syms
+
+        time = tick()
+        iter_time = 0.0_rp
+
+        id = settings%print_unit_id
+        tol = settings%tol
+        id = settings%print_unit_id
+        niter_max = settings%niter_max
+        info = settings%info
+
+        allocate(r, mold=x)
+        allocate(p, mold=x)
+        allocate(q, mold=x)
+        allocate(pp, mold=x)
+        allocate(pp2, mold=x)
+
+        r = (0.0_rp, 0.0_rp)
+        p = (0.0_rp, 0.0_rp)
+        q = (0.0_rp, 0.0_rp)
+        pp = (0.0_rp, 0.0_rp)
+        pp2 = (0.0_rp, 0.0_rp)
+
+        alpha = (0.0_rp, 0.0_rp)
+        beta = (0.0_rp, 0.0_rp)
+        kappa = (0.0_rp, 0.0_rp)
+        lambda = (0.0_rp, 0.0_rp)
+        b_norm = 0.0_rp
+        r_norm = 0.0_rp
+        error = 0.0_rp
+
+        if (present(stat)) stat = 0
+
+        ! get symmetries of rhs vector b
+        call analyze_psi_sym(b, syms) 
+
+        if (info) then
+            write(id, *)
+            write(id, '(A)') repeat('=', 79)
+            write(id, '(AA)') 'COCG method with separated symmetries'
+            write(id, '(2A, L)') repeat(' ', 4), 'symmetries: p:  ', syms%p
+            write(id, '(2A, L)') repeat(' ', 4), '            s:  ', syms%s
+            write(id, '(2A, L)') repeat(' ', 4), '            pz: ', syms%pz
+            write(id, '(2A, G0.6, A)') repeat(' ', 4), 'E = ', &
+                & tot_energy * phys_h0, ' eV (tot_energy)'
+            write(id, '(3A)') repeat(' ', 4), 'model type = ', A%get_model_type()
+            write(id, '(2A, I0)') repeat(' ', 4), 'max iter = ', &
+                & niter_max
+
+            write(id, '(A)') repeat('=', 79)
+        end if
+
+        niter = 0
+
+        b_norm = psi_norm_sep_sym(b, syms)
+        ! A|x0>
+        call A%apply_op(x, r, tot_energy)
+        r = b - r
+        p = r
+        kappa = psi_sym_product_sep_sym(r, r, syms)
+        r_norm = psi_norm_sep_sym(r, syms)
+        
+        if (syms%p) error(1) = r_norm(1) / b_norm(1)
+        if (syms%s) error(2) = r_norm(2) / b_norm(2)
+        if (syms%pz) error(3) = r_norm(3) / b_norm(3)
+
+        if (info) then
+            write(c, '(I0)') niter
+            c = 'niter = ' // trim(c) // ','
+            c2 = '---'
+
+            write(id, '(A,I0)', advance='no') 'niter = ', niter
+            if (syms%p) then
+                write(id, '(A, G0.8)') ', error estimate: p sym  = ', error(1)
+            else
+                write(id, '(2A)') ', error estimate: p sym  = ', trim(c2)
+            end if
+            if (syms%s) then
+                write(id, '(3A, G0.8)') repeat(' ', len(trim(c))), &
+                    & repeat(' ', 17), 's sym  = ', error(2)
+            else
+                write(id, '(4A)') repeat(' ', len(trim(c))), &
+                    & repeat(' ', 17), 's sym  = ', trim(c2)
+            end if
+            if (syms%pz) then
+                write(id, '(3A, G0.8)') repeat(' ', len(trim(c))), &
+                    & repeat(' ', 17), 'pz sym = ', error(3)
+            else
+                write(id, '(4A)') repeat(' ', len(trim(c))), &
+                    & repeat(' ', 17), 'pz sym = ', trim(c2)
+            end if
+        end if
+
+
+        do while (max(error(1), error(2), error(3)) > tol)
+            niter = niter + 1
+
+            if (niter > niter_max) then
+                write(id, '(A)') 'cocg_solve_sep_sym: Maximum number of &
+                    &iterations has been EXCEEDED!'
+                if (present(stat)) stat = 1
+                exit
+            end if
+
+            if (info) iter_time = tick()
+
+            call A%apply_op(p, q, tot_energy)
+            lambda = psi_sym_product_sep_sym(q, p, syms)
+            if (syms%p) alpha(1) = kappa(1) / lambda(1)
+            if (syms%s) alpha(2) = kappa(2) / lambda(2)
+            if (syms%pz) alpha(3) = kappa(3) / lambda(3)
+            
+            if (syms%p) then
+                call extract_sym_part_of_wf('p', p, pp)
+                x = x + alpha(1) * pp
+                call extract_sym_part_of_wf('p', q, pp)
+                r = r - alpha(1) * pp
+            end if
+            if (syms%s) then
+                call extract_sym_part_of_wf('s', p, pp)
+                x = x + alpha(2) * pp
+                call extract_sym_part_of_wf('s', q, pp)
+                r = r - alpha(2) * pp
+            end if
+            if (syms%pz) then
+                call extract_sym_part_of_wf('pz', p, pp)
+                x = x + alpha(3) * pp
+                call extract_sym_part_of_wf('pz', q, pp)
+                r = r - alpha(3) * pp
+            end if
+
+            beta = kappa
+            kappa = psi_sym_product_sep_sym(r, r, syms)
+
+            if (syms%p) beta(1) = kappa(1) / beta(1)
+            if (syms%s) beta(2) = kappa(2) / beta(2)
+            if (syms%pz) beta(3) = kappa(3) / beta(3)
+
+            pp2 = (0.0_rp, 0.0_rp)
+            if (syms%p) then
+                call extract_sym_part_of_wf('p', p, pp)
+                pp2 = pp2 + beta(1) * pp
+            end if
+            if (syms%s) then
+                call extract_sym_part_of_wf('s', p, pp)
+                pp2 = pp2 + beta(2) * pp
+            end if
+            if (syms%pz) then
+                call extract_sym_part_of_wf('pz', p, pp)
+                pp2 = pp2 + beta(3) * pp
+            end if
+            p = r + pp2
+
+            r_norm = psi_norm_sep_sym(r, syms)
+
+            if (syms%p) error(1) = r_norm(1) / b_norm(1)
+            if (syms%s) error(2) = r_norm(2) / b_norm(2)
+            if (syms%pz) error(3) = r_norm(3) / b_norm(3)
+
+            if (info) then
+                write(c, '(I0)') niter
+                c = 'niter = ' // trim(c) // ','
+                c2 = '---'
+
+                write(id, '(A,I0)', advance='no') 'niter = ', niter
+                if (syms%p) then
+                    write(id, '(A, G0.8)') ', error estimate: p sym  = ', error(1)
+                else
+                    write(id, '(2A)') ', error estimate: p sym  = ', trim(c2)
+                end if
+                if (syms%s) then
+                    write(id, '(3A, G0.8)') repeat(' ', len(trim(c))), &
+                        & repeat(' ', 17), 's sym  = ', error(2)
+                else
+                    write(id, '(4A)') repeat(' ', len(trim(c))), &
+                        & repeat(' ', 17), 's sym  = ', trim(c2)
+                end if
+                if (syms%pz) then
+                    write(id, '(3A, G0.8)') repeat(' ', len(trim(c))), &
+                        & repeat(' ', 17), 'pz sym = ', error(3)
+                else
+                    write(id, '(4A)') repeat(' ', len(trim(c))), &
+                        & repeat(' ', 17), 'pz sym = ', trim(c2)
+                end if
+                write(id, '(A,A,G0.5,A)') repeat(' ', len(trim(c))), &
+                    & ' iteration time = ', tock(iter_time), ' s'
+
+            end if
+
+        end do
+
+        write(id, '(A,G0.6,A)') 'cocg_solve_sep_sym: tot_energy = ', &
+            & tot_energy * phys_h0, ' eV'
+        write(id, '(A,I0)') '                    number of iterations = ', niter
+        write(id, '(A,G0.6,A)') '                    total time = ', & 
+            & tock(time), ' s'
+        if (info) write(id, '(A)') repeat('#', 79)
+
+        deallocate(r, p, q, pp, pp2)
+
+    end subroutine cocg_solve_sep_sym
+
+
     ! solve (E-H)|psi> = |psi_b>  <=> Ax=b
     ! arguments:
     ! A - matrix A represented by instance of THamiltonian class
@@ -298,259 +544,6 @@ module iter_methods
         deallocate(r, p, q)
 
     end subroutine cocg_prec
-
-
-    ! COCG method to solve (E-H)|psi> = Vde|vib_in> <=> Ax = b,
-    ! the rhs vector b can contain all symmetries (p = p+ + p-, s, pz)
-    !  but they are treated separately in the iteration process
-    ! the end of iterations is given by the symmetry whose convergence is
-    !  the slowest
-    !
-    ! A - matrix A represented by instance of THamiltonian class
-    ! b - right-hand side vector b
-    ! x - on input - initial guess x0, on output - the solution x
-    ! tol - tolerance to stop iterations - if ||r||/||b|| < tol, then stop,
-    !  optional, default tol = 1.0e-6
-    ! niter_max - maximum number of iterations - optional, default 200k
-    ! info - if true, print information about iterations, optional,
-    !  default false
-    ! stat - optional output argument, 
-    !   stat = 0 - iteration process converged
-    !   stat = 1 -  no convergence occured - maximum number of iterations was
-    !    exceeded
-    subroutine cocg_solve_sep_sym(A, b, x, tot_energy, tol, niter_max, info, &
-            & stat)
-        type(THamiltonian), intent(inout) :: A
-        complex(rp), intent(in) :: b(0:,0:,0:,-2:,:)
-        complex(rp), intent(inout) :: x(0:,0:,0:,-2:,:)
-        real(rp), intent(in) :: tot_energy
-        real(rp), optional, intent(in) :: tol
-        integer, optional, intent(in) :: niter_max
-        logical, optional, intent(in) :: info
-        integer, optional, intent(out) :: stat
-        real(rp) :: tolerance, b_norm(3), r_norm(3), error(3), iter_time, time
-        integer :: nmax_iter, niter
-        logical :: print_info
-        complex(rp), allocatable :: r(:,:,:,:,:)
-        complex(rp), allocatable :: p(:,:,:,:,:)
-        complex(rp), allocatable :: q(:,:,:,:,:)
-        complex(rp), allocatable :: pp(:,:,:,:,:)
-        complex(rp), allocatable :: pp2(:,:,:,:,:)
-        complex(rp) :: alpha(3), beta(3), kappa(3), lambda(3)
-        character(80) :: c, c2
-        type(TPsiSym) :: syms
-
-        iter_time = 0.0_rp
-        time = tick()
-
-        allocate(r, mold=x)
-        allocate(p, mold=x)
-        allocate(q, mold=x)
-        allocate(pp, mold=x)
-        allocate(pp2, mold=x)
-
-        r = (0.0_rp, 0.0_rp)
-        p = (0.0_rp, 0.0_rp)
-        q = (0.0_rp, 0.0_rp)
-        pp = (0.0_rp, 0.0_rp)
-        pp2 = (0.0_rp, 0.0_rp)
-
-        alpha = (0.0_rp, 0.0_rp)
-        beta = (0.0_rp, 0.0_rp)
-        kappa = (0.0_rp, 0.0_rp)
-        lambda = (0.0_rp, 0.0_rp)
-        b_norm = 0.0_rp
-        r_norm = 0.0_rp
-        error = 0.0_rp
-
-        if (present(tol)) then
-            tolerance = tol
-        else
-            tolerance = 1.0e-6_rp
-        end if
-
-        if (present(niter_max)) then
-            nmax_iter = niter_max
-        else
-            nmax_iter = 1000 * 100
-        end if
-
-        if (present(info)) then
-            print_info = info
-        else
-            print_info = .false.
-        end if
-
-        if (present(stat)) stat = 0
-
-        ! get symmetries of rhs vector b
-        call analyze_psi_sym(b, syms) 
-
-        if (print_info) then
-            print *
-            print '(A)', repeat('=', 79)
-            print '(AA)', 'COCG method with separated symmetries'
-            print '(2A, L)', repeat(' ', 4), 'symmetries: p:  ', syms%p
-            print '(2A, L)', repeat(' ', 4), '            s:  ', syms%s
-            print '(2A, L)', repeat(' ', 4), '            pz: ', syms%pz
-            print '(2A, G0.6, A)', repeat(' ', 4), 'E = ', &
-                & tot_energy * phys_h0, ' eV (tot_energy)'
-            print '(3A)', repeat(' ', 4), 'model type = ', A%get_model_type()
-            print '(2A, I0)', repeat(' ', 4), 'max iter = ', &
-                & nmax_iter
-
-            print '(A)', repeat('=', 79)
-        end if
-
-        niter = 0
-
-        b_norm = psi_norm_sep_sym(b, syms)
-        ! A|x0>
-        call A%apply_op(x, r, tot_energy)
-        r = b - r
-        p = r
-        kappa = psi_sym_product_sep_sym(r, r, syms)
-        r_norm = psi_norm_sep_sym(r, syms)
-        
-        if (syms%p) error(1) = r_norm(1) / b_norm(1)
-        if (syms%s) error(2) = r_norm(2) / b_norm(2)
-        if (syms%pz) error(3) = r_norm(3) / b_norm(3)
-
-        if (print_info) then
-            write(c, '(I0)') niter
-            c = 'niter = ' // trim(c) // ','
-            c2 = '---'
-
-            write(*, '(A,I0)', advance='no') 'niter = ', niter
-            if (syms%p) then
-                print '(A, G0.8)', ', error estimate: p sym  = ', error(1)
-            else
-                print '(2A)', ', error estimate: p sym  = ', trim(c2)
-            end if
-            if (syms%s) then
-                print '(3A, G0.8)', repeat(' ', len(trim(c))), &
-                    & repeat(' ', 17), 's sym  = ', error(2)
-            else
-                print '(4A)', repeat(' ', len(trim(c))), &
-                    & repeat(' ', 17), 's sym  = ', trim(c2)
-            end if
-            if (syms%pz) then
-                print '(3A, G0.8)', repeat(' ', len(trim(c))), &
-                    & repeat(' ', 17), 'pz sym = ', error(3)
-            else
-                print '(4A)', repeat(' ', len(trim(c))), &
-                    & repeat(' ', 17), 'pz sym = ', trim(c2)
-            end if
-        end if
-
-
-        do while (max(error(1), error(2), error(3)) > tolerance)
-            niter = niter + 1
-
-            if (niter > nmax_iter) then
-                print '(A)', 'cocg_solve_sep_sym: Maximum number of &
-                    &iterations has been EXCEEDED!'
-                if (present(stat)) stat = 1
-                exit
-            end if
-
-            if (print_info) iter_time = tick()
-
-            call A%apply_op(p, q, tot_energy)
-            lambda = psi_sym_product_sep_sym(q, p, syms)
-            if (syms%p) alpha(1) = kappa(1) / lambda(1)
-            if (syms%s) alpha(2) = kappa(2) / lambda(2)
-            if (syms%pz) alpha(3) = kappa(3) / lambda(3)
-            
-            if (syms%p) then
-                call extract_sym_part_of_wf('p', p, pp)
-                x = x + alpha(1) * pp
-                call extract_sym_part_of_wf('p', q, pp)
-                r = r - alpha(1) * pp
-            end if
-            if (syms%s) then
-                call extract_sym_part_of_wf('s', p, pp)
-                x = x + alpha(2) * pp
-                call extract_sym_part_of_wf('s', q, pp)
-                r = r - alpha(2) * pp
-            end if
-            if (syms%pz) then
-                call extract_sym_part_of_wf('pz', p, pp)
-                x = x + alpha(3) * pp
-                call extract_sym_part_of_wf('pz', q, pp)
-                r = r - alpha(3) * pp
-            end if
-
-            beta = kappa
-            kappa = psi_sym_product_sep_sym(r, r, syms)
-
-            if (syms%p) beta(1) = kappa(1) / beta(1)
-            if (syms%s) beta(2) = kappa(2) / beta(2)
-            if (syms%pz) beta(3) = kappa(3) / beta(3)
-
-            pp2 = (0.0_rp, 0.0_rp)
-            if (syms%p) then
-                call extract_sym_part_of_wf('p', p, pp)
-                pp2 = pp2 + beta(1) * pp
-            end if
-            if (syms%s) then
-                call extract_sym_part_of_wf('s', p, pp)
-                pp2 = pp2 + beta(2) * pp
-            end if
-            if (syms%pz) then
-                call extract_sym_part_of_wf('pz', p, pp)
-                pp2 = pp2 + beta(3) * pp
-            end if
-            p = r + pp2
-
-            r_norm = psi_norm_sep_sym(r, syms)
-
-            if (syms%p) error(1) = r_norm(1) / b_norm(1)
-            if (syms%s) error(2) = r_norm(2) / b_norm(2)
-            if (syms%pz) error(3) = r_norm(3) / b_norm(3)
-
-            if (print_info) then
-                write(c, '(I0)') niter
-                c = 'niter = ' // trim(c) // ','
-                c2 = '---'
-
-                write(*, '(A,I0)', advance='no') 'niter = ', niter
-                if (syms%p) then
-                    print '(A, G0.8)', ', error estimate: p sym  = ', error(1)
-                else
-                    print '(2A)', ', error estimate: p sym  = ', trim(c2)
-                end if
-                if (syms%s) then
-                    print '(3A, G0.8)', repeat(' ', len(trim(c))), &
-                        & repeat(' ', 17), 's sym  = ', error(2)
-                else
-                    print '(4A)', repeat(' ', len(trim(c))), &
-                        & repeat(' ', 17), 's sym  = ', trim(c2)
-                end if
-                if (syms%pz) then
-                    print '(3A, G0.8)', repeat(' ', len(trim(c))), &
-                        & repeat(' ', 17), 'pz sym = ', error(3)
-                else
-                    print '(4A)', repeat(' ', len(trim(c))), &
-                        & repeat(' ', 17), 'pz sym = ', trim(c2)
-                end if
-                print '(A,A,G0.5,A)', repeat(' ', len(trim(c))), &
-                    & ' iteration time = ', tock(iter_time), ' s'
-
-            end if
-
-        end do
-
-        print '(A,G0.6,A)', 'cocg_solve_sep_sym: tot_energy = ', &
-            & tot_energy * phys_h0, ' eV'
-        print '(A,I0)', '                    number of iterations = ', niter
-        print '(A,G0.6,A)', '                    total time = ', & 
-            & tock(time), ' s'
-        if (print_info) print '(A)', repeat('#', 79)
-
-        deallocate(r, p, q, pp, pp2)
-
-    end subroutine cocg_solve_sep_sym
 
 
 !    ! Biconjugated gradient (BiCG) method
