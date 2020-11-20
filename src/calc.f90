@@ -26,6 +26,7 @@ module calc
         type(TConfig), intent(out) :: config
         character(200) :: config_path, c
         integer :: n, i, stat
+        logical :: config_exist
 
         ! parse command line argument
         n = command_argument_count()
@@ -47,7 +48,15 @@ module calc
             end if
         end if
 
-        call config%load_config(config_path)
+        inquire(file=config_path, exist=config_exist)
+        if (config_exist) then
+            call config%load_config(config_path)
+        else
+            print '(A)', 'Configuration file does not exist!'
+            print '(A)', 'Provide path to the file as cmd line argument.'
+            print '(A)', 'STOP'
+            STOP
+        end if
 
     end subroutine init_run
 
