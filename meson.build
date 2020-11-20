@@ -158,10 +158,10 @@ home = fs.expanduser('~')
 zofu_inc = join_paths(home, '.local/include')
 
 zofu = meson.get_compiler('fortran').find_library('zofu', required: false)
-zofu_driver = find_program('zofu-driver')
+zofu_driver = find_program('zofu-driver', required: false)
 
 # compile test only if there is zofu installed
-if zofu.found()
+if zofu.found() and zofu_driver.found()
     
     # for cycle over all tests
     foreach name : test_modules
