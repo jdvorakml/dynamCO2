@@ -179,7 +179,7 @@ module dynam
             if (settings%wf_filename == '-1') then
 
                 ! convert ele_in to string
-                write(echar, '(F0.6)') ele_in * phys_h0
+                write(echar, '(F0.4)') ele_in * phys_h0
                 ! if ele_in < 1.0, leading zero is omitted with format F0.6, 
                 ! e.g. ele_in = 0.536, then echar = '.536'
                 ! add missing 0 
@@ -306,7 +306,7 @@ module dynam
         if (settings%tmat_filename == '-1') then
 
             ! convert ele_in to string
-            write(echar, '(F0.6)') ele_in * phys_h0
+            write(echar, '(F0.4)') ele_in * phys_h0
             ! if ele_in < 1.0, leading zero is omitted with format F0.6, 
             ! e.g. ele_in = 0.536, then echar = '.536'
             ! add missing 0 
