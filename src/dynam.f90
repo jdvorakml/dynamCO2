@@ -3,6 +3,9 @@ module dynam
     ! =========================================================================
     ! Dynamics
     ! =========================================================================
+    ! solve (E-H)|psi> = Vde|vib_in> for one initial electron energy and
+    ! calculate T-matrix for every accessible final vibrational state
+    ! #########################################################################
 
     use envir
     use lho_operators, only: lval
@@ -78,7 +81,7 @@ module dynam
         write(id, '(A, I0)') 'ns = ', settings%ns
         write(id, '(A, I0)') 'nt = ', settings%nt
         write(id, '(A, I0)') 'nb = ', settings%nb
-        write(id, '(2A)') 'model type = ', settings%model_type
+        write(id, '(2A)') 'model type = ', trim(settings%model_type)
         write(id, '(2A)') 'symmetry = ', settings%sym
         write(id, '(A, G0.6)') 'tol = ', settings%tol
         write(id, '(A, I0)') 'niter_max = ', settings%niter_max
@@ -87,6 +90,8 @@ module dynam
         write(id, '(2A)') 'wf_dirname = ', trim(settings%wf_dirname)
         write(id, '(2A)') 'tmat_dirname = ', trim(settings%tmat_dirname)
         write(id, *)
+
+        call flush(id)
 
         ns = settings%ns
         nt = settings%nt

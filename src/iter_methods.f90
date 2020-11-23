@@ -104,7 +104,8 @@ module iter_methods
             write(id, '(2A, L)') repeat(' ', 4), '            pz: ', syms%pz
             write(id, '(2A, G0.6, A)') repeat(' ', 4), 'E = ', &
                 & tot_energy * phys_h0, ' eV (tot_energy)'
-            write(id, '(3A)') repeat(' ', 4), 'model type = ', A%get_model_type()
+            write(id, '(3A)') repeat(' ', 4), 'model type = ', &
+                & trim(A%get_model_type())
             write(id, '(2A, I0)') repeat(' ', 4), 'max iter = ', &
                 & niter_max
 
@@ -246,6 +247,8 @@ module iter_methods
                 write(id, '(A,A,G0.5,A)') repeat(' ', len(trim(c))), &
                     & ' iteration time = ', tock(iter_time), ' s'
 
+                if (mod(niter, 10) == 0) call flush(id)
+
             end if
 
         end do
@@ -255,6 +258,7 @@ module iter_methods
         write(id, '(A,I0)') '                    number of iterations = ', niter
         write(id, '(A,G0.6,A)') '                    total time = ', & 
             & tock(time), ' s'
+        call flush(id)
         if (info) write(id, '(A)') repeat('#', 79)
 
         deallocate(r, p, q, pp, pp2)

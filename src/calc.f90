@@ -3,6 +3,10 @@ module calc
     ! =========================================================================
     ! Calculation
     ! =========================================================================
+    ! assemble the program
+    ! 1) initiate run by reading configuration file
+    ! 2) loop over initial electron energies - parallel
+    ! #########################################################################
 
     use envir
     use config_def
@@ -17,30 +21,34 @@ module calc
     ! 1) argument = --get_config
     !   default configuration is save to file "config.dt" and the program ends
     ! 2) no argument
-    !  use default config path, i.e. ../config.dt (wrt the run directory)
+    !  use default config path, i.e. config.dt (wrt the run directory)
     ! 3) some argument (other than --get_config) 
     !  path to configuration file
 
     ! in cases 2) & 3), load configuration
+    ! output dirs:
+    ! try to find python script create_dirs.py in the run dir
+    ! if exists, then run it to create dirs, else expect that
+    !  dirs exist
     subroutine init_run(config)
         type(TConfig), intent(out) :: config
         character(200) :: config_path, c
         integer :: n, i, stat
-        logical :: config_exist
+        logical :: config_exist, py_exist
 
         ! parse command line argument
         n = command_argument_count()
 
         if (n < 1) then
             ! default path
-            config_path = '../config.dt'
+            config_path = 'config.dt'
         else
             i = 1
             call get_command_argument(i, c, status=stat)
 
             ! just save config and terminate the program
             if (trim(c) == '--get_config') then
-                call config%save_config('config.dt')
+                call config%save_config('default_config.dt')
                 stop
             ! assume the argument is path to the config file
             else
@@ -50,7 +58,35 @@ module calc
 
         inquire(file=config_path, exist=config_exist)
         if (config_exist) then
+
+            ! find out whether create_dirs.py exists in the run dir
+            ! if so, run the script to create dirs
+            ! if not, expect that dirs output_dir/tmatrix and output_dir/wf
+            !  exist
+            inquire(file='create_dirs.py', exist=py_exist)
+            if (py_exist) then
+                print '(A)', 'Python script "create_dirs.py" has been&
+                    & found in the run directory.'
+
+                c = 'python3 create_dirs.py -r -f ' // trim(config_path)
+                call execute_command_line(trim(c))
+            else
+                print '(A)', 'Python script "create_dirs.py" has NOT been&
+                    & found in the run directory.'
+            end if
+
             call config%load_config(config_path)
+
+            if (.not. py_exist) then
+                config%calc_dir = config%output_dir
+
+                print '(A)', 'Expecting that directories below exist&
+                    & (output_dir is given in the configuration file)'
+                print '(A)', '  "$RUN_DIR/output_dir/tmatrix"'
+                print '(A)', '  "$RUN_DIR/output_dir/wf" &
+                    & (if save_wf is T)'
+            end if
+
         else
             print '(A)', 'Configuration file does not exist!'
             print '(A)', 'Provide path to the file as cmd line argument.'
@@ -61,7 +97,8 @@ module calc
     end subroutine init_run
 
 
-    ! the whole run
+    ! solve dynamics for electron energies given in config
+    ! parallel run for electron energies using OpenMP
     subroutine run()
         type(TConfig) :: config
         type(TDynamSettings) :: settings
@@ -129,9 +166,10 @@ module calc
         nthreads = 1
 
         ! parallelization over initial electron energies
-        !$omp parallel default(none) private(i, ele_in, cthread, logfile, &
-        !$omp& id) firstprivate(emin, emax, ne, settings, nthreads, thread_id) &
-        !$omp& shared(config)
+        !$omp parallel default(none) &
+        !$omp & private(i, ele_in, cthread, logfile, id) &
+        !$omp & firstprivate(emin, emax, ne, settings, nthreads, thread_id) &
+        !$omp & shared(config)
 
         ! get number of threads
         !$ nthreads = omp_get_num_threads()
@@ -141,7 +179,7 @@ module calc
         !$omp single
         print '(A, I0)', 'NUMBER OF THREADS = ', nthreads
         print *
-        print '(A)', 'Creating logfiles...'
+        print '(A)', 'Creating logfiles:'
         !$omp end single
 
         ! create logfiles for each thread
