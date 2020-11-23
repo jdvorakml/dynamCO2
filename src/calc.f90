@@ -198,7 +198,7 @@ module calc
         print *
         !$omp end single
 
-        !$omp do schedule(guided)
+        !$omp do schedule(dynamic, 1)
         do i = 1, ne
 
             if (ne == 1) then
