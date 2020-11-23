@@ -161,6 +161,8 @@ module calc
         print '(A, I0)', '  number of electron energies = ', ne
         print '(3A)', '  data saved to "', trim(config%calc_dir), '" directory'
         print *
+        
+        flush(stdout_unit)
 
         thread_id = 0
         nthreads = 1
@@ -209,6 +211,7 @@ module calc
             print '(A, I0, A, G0.4, A)', 'THREAD ', thread_id, &
                 & ': RUNNING ele_in = ', ele_in * phys_h0, ' eV'
             print *
+            flush(stdout_unit)
             call run_one_energy(ele_in, settings)
 
         end do

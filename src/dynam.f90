@@ -91,7 +91,7 @@ module dynam
         write(id, '(2A)') 'tmat_dirname = ', trim(settings%tmat_dirname)
         write(id, *)
 
-        call flush(id)
+        flush(id)
 
         ns = settings%ns
         nt = settings%nt

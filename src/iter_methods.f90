@@ -247,7 +247,7 @@ module iter_methods
                 write(id, '(A,A,G0.5,A)') repeat(' ', len(trim(c))), &
                     & ' iteration time = ', tock(iter_time), ' s'
 
-                if (mod(niter, 10) == 0) call flush(id)
+                if (mod(niter, 10) == 0) flush(id)
 
             end if
 
@@ -258,7 +258,7 @@ module iter_methods
         write(id, '(A,I0)') '                    number of iterations = ', niter
         write(id, '(A,G0.6,A)') '                    total time = ', & 
             & tock(time), ' s'
-        call flush(id)
+        flush(id)
         if (info) write(id, '(A)') repeat('#', 79)
 
         deallocate(r, p, q, pp, pp2)
