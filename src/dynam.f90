@@ -226,7 +226,7 @@ module dynam
         complex(rp), allocatable :: psi_pz(:,:,:,:,:)
         complex(rp), allocatable :: vib(:,:,:,:)
         complex(rp) :: tmat(4, 4)
-        real(rp) :: tot_energy, ele_out, time
+        real(rp) :: tot_energy, ele_out, eloss, time
         type(TVdeParams) :: vde_params
         character(2) :: e_syms(4), sym_out
         character(200) :: path, filename, echar
@@ -348,7 +348,8 @@ module dynam
         write(tid, '(I0)') nstates
         write(tid, '(A)') '# data format:'
         write(tid, '(A)') '# final vibrational state (ns, nt, nb, lb)'
-        write(tid, '(A)') '# final electron energy (in atomic units)'
+        write(tid, '(A)') '# electron energy loss = ei - ef = Ef - Ei&
+            & (in atomic units)'
         write(tid, '(A)') '# T_p+<-p+  T_p+<-s  T_p+<-p-  T_p+<-pz'
         write(tid, '(A)') '# T_s<-p+   T_s<-s   T_s<-p-   T_s<-pz'
         write(tid, '(A)') '# T_p-<-p+  T_p-<-s  T_p-<-p-  T_p-<-pz'
@@ -374,6 +375,8 @@ module dynam
                     do is = 0, ns_max
                         ele_out = tot_energy - neutral_energy(is, it, ib)
                         if (ele_out < 0.0_rp) cycle
+
+                        eloss = ele_in - ele_out
 
                         write(id, '(A, 3(I0, X), I2)') '  (ns, nt, nb, lb) = ', &
                             & is, it, ib, lb
@@ -413,7 +416,7 @@ module dynam
 
                         write(tid, *)
                         write(tid, '(3(I0, X), I2, X)') is, it, ib, lb
-                        write(tid, '(E24.16)') ele_out
+                        write(tid, '(E24.16)') eloss
                         do i = 1, 4
                             do j = 1, 4
                                 write(tid, '(2E18.10, 4X)', advance='no') &
