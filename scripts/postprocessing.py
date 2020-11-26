@@ -1,7 +1,22 @@
+import sys
 import os
+
+if os.path.exists('/home/jdvorak'):
+    sys.path.append('/home/jdvorak/projects/python_scripts')
+if os.path.exists('/home/jdvor'):
+    sys.path.append('/home/jdvor/projects/python_scripts')
+
 import numpy as np
+import scipy.interpolate
+import fdtools
+
+import matplotlib.pyplot as plt
+from matplotlib.ticker import AutoMinorLocator
+
 
 phys_h0 = 27.2113961
+phys_a0 = 0.52917706
+
 
 def get_vib_state_string(ns, nt, nb, lb):
     '''
@@ -103,6 +118,14 @@ def calc_integral_cross_sections(settings):
     emax = settings['emax'] # in eV
     ne = settings['ne']
     tmat_dir = settings['tmat_dir']
+    output_dir = settings['output_dir']
+    save_cs = settings['save_cs']
+
+    print('Calculating integral cross sections...')
+    print('  emin = ', emin, ' eV')
+    print('  emax = ', emax, ' eV')
+    print('  ne = ', ne)
+    print('  directory with T-matrices = ', tmat_dir)
 
     # vector of initial electron energies
     energies = np.zeros(ne, dtype=float)
@@ -115,10 +138,17 @@ def calc_integral_cross_sections(settings):
     tmat_file = 'tmat.ei' + str('%0.4f' % emax) + 'eV.dt'
     tmat_file = os.path.join(tmat_dir, tmat_file)
     e, data = read_tmatrix_file(tmat_file)
-    print('nf = ', len(data))
+    print('number of final vib states = ', len(data))
     for key in data.keys():
         cs[key] = np.zeros_like(energies)
-        elosses[key] = data[key][0]
+        elosses[key] = data[key][0] * phys_h0 # in eV
+
+    # manually add Fermi dyad
+    cs['fermi_1'] = np.zeros_like(energies)
+    cs['fermi_2'] = np.zeros_like(energies)
+    elosses['fermi_1'] = elosses['(1,0,0,0)']
+    elosses['fermi_2'] = elosses['(1,0,0,0)']
+
 
     # cycle over initial energies
     for ie in range(1, ne+1):
@@ -127,47 +157,273 @@ def calc_integral_cross_sections(settings):
         energies[ie-1] = ele_in
         # 2*pi**3/ele_in
         prefactor = 2 * np.pi**3 / ele_in * phys_h0
+        # conversion to angstroem^2
+        prefactor = prefactor * phys_a0**2
 
         # name of T-matrix file
         tmat_file = 'tmat.ei' + str('%0.4f' % ele_in) + 'eV.dt'
         tmat_file = os.path.join(tmat_dir, tmat_file)
 
         e_in, data = read_tmatrix_file(tmat_file)
+
+        tmat_1000 = np.zeros((4,4), dtype=complex)
+        tmat_0020 = np.zeros((4,4), dtype=complex)
+
         # cycle over final vib states
         for key in data.keys():
             if key not in cs.keys():
-                print('calc_integral_cross_sections: ERROR - all keys should
-                        already be in cs dict!!!')
+                print('calc_integral_cross_sections: ERROR - all keys should',
+                        ' already be in cs dict!!!')
 
             tmat = data[key][1]
-            # calculate \sum_{i,j=1}^4 |T_ij|^2 = trace(T^*T * T), where
+
+            if key == get_vib_state_string(1,0,0,0):
+                tmat_1000 = tmat
+
+            if key == get_vib_state_string(0,0,2,0):
+                tmat_0020 = tmat
+
+             # calculate \sum_{i,j=1}^4 |T_ij|^2 = trace(T^*T * T), where
             #  T^*T is hermitian conjugate of T
             hlp = np.trace(np.dot(np.conjugate(np.transpose(tmat)), tmat))
             # cross section for energy ele_in
             cs[key][ie-1] = prefactor * hlp.real
 
+        # Fermi dyad
+        a = 0.763
+        b = 0.647
+        tmat_1 = a * tmat_1000 - b * tmat_0020
+        tmat_2 = b * tmat_1000 + a * tmat_0020
+
+        hlp = np.trace(np.dot(np.conjugate(np.transpose(tmat_1)), tmat_1))
+        cs['fermi_1'][ie-1] = prefactor * hlp.real
+
+        hlp = np.trace(np.dot(np.conjugate(np.transpose(tmat_2)), tmat_2))
+        cs['fermi_2'][ie-1] = prefactor * hlp.real
+
+
+    if save_cs:
+
+        fdtools.create_dir_if_not_exist(output_dir)
+        dirname = 'cs_' + str(round(emin, 4)) + 'eV-'
+        dirname += str(ne) + '-' + str(round(emax, 4)) + 'eV'
+        cs_dir = os.path.join(output_dir, dirname)
+        cs_dir = fdtools.create_new_dir(cs_dir)
+        print('Saving integral cross sections to directory "{}"'.format(cs_dir))
+
+        for key in cs:
+            if key == 'fermi_1' or key == 'fermi_2':
+                filename = 'integral_cs.vf_' + key + '.dt'
+            else:
+                vib = get_vib_state_number(key)
+                filename = 'integral_cs.vf_' + str(vib[0]) + '.' + str(vib[1])
+                filename += '.' + str(vib[2]) + '.' + str(vib[3]) + '.dt'
+
+            filename = os.path.join(cs_dir, filename)
+
+            header = 'Integral cross section of vibrational excitations of CO2\n'
+            header += 'VE (0,0,0,0) --> (ns,nt,nb,lb) = ' + key + '\n'
+            header += 'electron energy loss (in eV) = '
+            header += str(round(elosses[key], 8)) + '\n'
+            header += 'T-matrix data: ' + os.path.abspath(tmat_dir) + '\n'
+            header += 'electron energy (eV), integral cross section (ang^2)'
+
+            print('Saving cs to vf = ' + key + 'to "{}"'.format(filename))
+            np.savetxt(filename, np.column_stack((energies, cs[key])),
+                    header=header) 
+
+    print()
+
+    return energies, elosses, cs # in eV, eV, angstrom^2
 
 
 
-def main_integral_cs():
+def calc_eloss_spectrum(data, settings):
+    '''
+    Calculate electron energy loss spectrum for fixed final electron
+    energy ef.
+    Spectrum at point eloss is given by 
+        \sum_v cs_v(ei=eloss + ef) * delta(eloss - eloss_v), where
+        cs_v is VE cross section 0 --> v,
+        eloss_v = E_v - E0.
+    Convolve spectrum with gaussian function - finite eloss resolution.
+    '''
+
+    # electron energies, eloss energies for all vib states, cross sections
+    energies, elosses, cs_data = data
+
+    emax = settings['emax']
+    ef = settings['ef']
+    neloss = settings['neloss']
+    fwhm = settings['fwhm']
+    save = settings['save_eloss_spect']
+    output_dir = settings['spect_dir']
+    plot = settings['plot_spectrum']
+
+
+    print('Calculating electron energy loss spectrum for ef = ', ef,' eV...')
+
+    # first make list of different eloss energies(strings) and list 
+    #  of vibrational states taht belong to these energies
+    eloss_energies = []
+    states = []
+
+    ndigits = 10
+    for key in elosses:
+        if key[0] != '(':
+            continue
+
+        eloss_char = str(round(elosses[key], ndigits))
+        if eloss_char in eloss_energies:
+            ind = eloss_energies.index(eloss_char)
+            states[ind].append(key)
+        else:
+            eloss_energies.append(eloss_char)
+            states.append([key])
+
+    print('number of different eloss energies = ', len(eloss_energies))
+ 
+    # sort list of eloss energies (together with vib states) in 
+    # ascending order 
+    sorted_pairs = sorted(zip(eloss_energies, states))
+    tuples = zip(*sorted_pairs)
+    eloss_sorted, states_sorted = [list(x) for x in tuples]
+
+    discrete_eloss = np.array(eloss_sorted, dtype=float)
+    print('electron energy loss, vibrational states:')
+    for i in range(len(states_sorted)):
+        print(discrete_eloss[i] , states_sorted[i])
+
+    # make eloss grid
+    eloss_min = -0.05 # in eV
+    # maximum eloss energy is based on maximum initial electron energy (emax)
+    # and fixed ef
+    eloss_max = emax - ef 
+    eloss_vector = np.linspace(eloss_min, eloss_max, neloss)
+    deloss = eloss_vector[1] - eloss_vector[0]
+
+    # find indices of energies from vector of eloss energies that are closest
+    # to the discrete eloss energies (= E_v - E0)
+    max_error = 0.0
+    eloss_indices = []
+    for e in discrete_eloss:
+        if e > eloss_max:
+            continue
+        ind = np.abs(eloss_vector - e).argmin()
+        eloss_indices.append(ind)
+
+        error = np.abs(eloss_vector[ind] - e)
+        if error > max_error:
+            max_error = error
+
+    #print('deloss = ', deloss) 
+    #print('max_error = ', max_error)
+
+    # make discrete spectrum, i.e. spectrum is non-zero only at discrete
+    # eloss energies ant its value is given by sum of cross sections 
+    # evaluated at energy = eloss + ef, sum is over all vib states for that
+    # particular eloss energy
+    spectrum = np.zeros_like(eloss_vector)
+    for i in range(len(eloss_indices)):
+        ind = eloss_indices[i]
+
+        # evaluate cross section at energy
+        energy = eloss_vector[ind] + ef
+        # all vib states for this eloss energy
+        vib_states = states_sorted[i]
+        cs_sum = 0.0
+        for state in vib_states:
+            cs = cs_data[state]
+            f = scipy.interpolate.interp1d(energies, cs, kind='linear')
+            cs_sum += f(energy)
+
+        spectrum[ind] = cs_sum
+
+    # Gaussian function for smearing of electron energy loss
+    gsigm = fwhm * 0.5 / np.sqrt(2 * np.log(2.0))
+    dx = (eloss_max - eloss_min) / neloss
+    gx = np.arange(-4*gsigm, 4*gsigm, dx)
+    gauss_loss = np.exp(-0.5*(gx/gsigm)**2) / gsigm / np.sqrt(2*np.pi)
+    ngauss = len(gauss_loss)
+
+    # smearing of electron loss energies - convolution of discrete spectrum
+    # with gaussian
+    m = ngauss // 2 - 1
+    spectrum = np.convolve(spectrum, gauss_loss, mode='full')[m:m+neloss]
+
+    if save:
+        fdtools.create_dir_if_not_exist(output_dir)
+        filename = 'eloss_spectrum_ef' + str(round(ef, 4)) + 'eV.emax'
+        filename += str(eloss_max) + 'eV.dt'
+        filename = os.path.join(output_dir, filename)
+        print('Saving electron energy loss spectrum to "{}"'.format(
+            os.path.abspath(filename)))
+
+        header = 'Electron energy loss spectrum of CO2 for final electron '
+        header += 'energy ef = ' + str(round(ef, ndigits)) + ' eV\n'
+        header += 'convolution with Gaussian with FWHM = '
+        header += str(round(fwhm, ndigits)) + ' eV\n'
+        header += 'Overview of final vibrational states and their '
+        header += 'eloss energies:\n'
+        for i in range(len(states_sorted)):
+            header += str(round(discrete_eloss[i], 4)) + ' eV, vib states: '
+            header += str(states_sorted[i]) + '\n'
+
+        header += '\n'
+        header += 'electron energy loss (eV), spectrum (angstroem^2)'
+
+        np.savetxt(filename, np.column_stack((eloss_vector, spectrum)),
+                header=header)
+
+    print()
+       
+    if plot:
+        fig = plt.figure()
+        ax = fig.add_subplot(111)
+        ax.set_xlabel('Electron energy loss (eV)')
+        ax.set_ylabel('Spectrum')
+        title = 'Electron energy loss spectrum of CO2 for final electron '
+        title += 'energy ' + str(round(ef, 4)) + ' eV'
+        ax.set_title(title)
+        ax.xaxis.set_minor_locator(AutoMinorLocator(4))
+        ax.yaxis.set_minor_locator(AutoMinorLocator(4))
+        ax.xaxis.set_ticks_position('both')
+        ax.yaxis.set_ticks_position('both')
+ 
+        ax.plot(eloss_vector, spectrum)
+        plt.show()
+
+    return eloss_vector, spectrum
+
+
+def main():
 
     settings = {}
     settings['emin'] = 0.01 # in eV
     settings['emax'] = 1.0  # in eV
     settings['ne'] = 500
     settings['tmat_dir'] = '../results/energies_0.01eV-500-1.0eV.30-20-60/tmatrix'
-    
+    settings['save_cs'] = False
+    settings['output_dir'] = '../cross_sections'
+    settings['save_cs'] = False
+   
+    # calculate VE cross sections
+    data = calc_integral_cross_sections(settings)
 
-    calc_integral_cross_sections(settings)
+    settings['ef'] = 0.05 # in eV
+    settings['neloss'] = 5000
+    settings['fwhm'] = 0.007 # in eV
+    settings['save_eloss_spect'] = False
+    settings['spect_dir'] = '../eloss_spectrum'
+    settings['plot_spectrum'] = True
 
-
+    # calculate electron energy loss spectrum
+    calc_eloss_spectrum(data, settings)
 
 
 if __name__ == '__main__':
 
     np.set_printoptions(precision=4, linewidth=120)
 
-    #s = get_vib_state_string(2,4,3,-1)
-    #ele_in, data = read_tmatrix_file('./tmat.ei1.0000eV.dt')
-    main_integral_cs()
+    main()
 
