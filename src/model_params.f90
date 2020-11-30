@@ -62,6 +62,25 @@ module model_params
         type(TVdeTerm) :: vsz
     end type
 
+    ! parameters of background eigenphases for symmetry A
+    type TEigphBgA
+        type(TPoly) :: a_bg
+        type(TPoly) :: a_bg1b
+        type(TPoly) :: a_bg2u
+        type(TPoly) :: b_bg
+        type(TPoly) :: b_bg1b
+        type(TPoly) :: b_bg2u
+        type(TPoly) :: b_bg3bu
+    end type TEigphBgA
+
+    ! parameters of background eigenphases for symmetry B
+    type TEigphBgB
+        type(TPoly) :: a_bg
+        type(TPoly) :: b_bg
+        type(TPoly) :: b_bg2b
+        type(TPoly) :: b_bg2u
+    end type TEigphBgB
+ 
     contains
 
     ! neutral potential    
@@ -135,6 +154,43 @@ module model_params
         print '(A)', repeat('#', 80)
 
     end subroutine print_vde_params
+    ! -------------------------------------------------------------------------
+    ! Parameters of background eigenphases for A and B symmetries
+    ! -------------------------------------------------------------------------
+    subroutine init_bg_params_A(pars)
+        type(TEigphBgA), intent(out) :: pars
+
+        pars%a_bg = TPoly([-6.744578331_rp, -0.3910564257_rp, & 
+            & 0.0525962893_rp], 'a_bg_A')
+        pars%a_bg1b = TPoly([-0.0668158298_rp, 0.0049215327_rp, &
+            & 0.0094110555_rp], 'a_bg1b_A')
+        pars%a_bg2u = TPoly([0.0599367163_rp, -0.0057120872_rp, &
+            & 0.0006029176_rp], 'a_bg2u_A')
+        pars%b_bg = TPoly([0.0032259925_rp, -0.0114569129_rp, &
+            & -0.0009872994_rp], 'b_bg_A')
+        pars%b_bg1b = TPoly([0.0184312562_rp, 0.0005723633_rp, &
+            -0.0001021741_rp], 'b_bg1b_A')
+        pars%b_bg2u = TPoly([0.0009510617_rp, -0.0012889004_rp, &
+            & 0.0001261459_rp], 'b_bg2u_A')
+        pars%b_bg3bu = TPoly([0.0006043072_rp, -0.0001660164_rp, &
+            & -6.4569e-06_rp, 9.4085e-06_rp], 'b_bg3bu_A')
+
+    end subroutine init_bg_params_A
+
+
+    subroutine init_bg_params_B(pars)
+        type(TEigphBgB), intent(out) :: pars
+
+        pars%a_bg = TPoly([-1.1584506089_rp, -0.0209939895_rp, &
+            & 0.0003645316_rp], 'a_bg_B')
+        pars%b_bg = TPoly([0.1044279949_rp, 0.0010080575_rp, &
+            & -0.0001109849_rp], 'b_bg_B')
+        pars%b_bg2b = TPoly([-0.0009084093_rp, -1.29243e-05_rp, &
+            & 1.9154e-06_rp], 'b_bg2b_B')
+        pars%b_bg2u = TPoly([0.001526973_rp, 0.0001639839_rp], 'b_bg2u_B')
+
+    end subroutine init_bg_params_B
+    ! #########################################################################
 
     ! -------------------------------------------------------------------------
     ! Parameters of Hd and Vde for full model

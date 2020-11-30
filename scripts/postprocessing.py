@@ -399,13 +399,12 @@ def calc_eloss_spectrum(data, settings):
 def main():
 
     settings = {}
-    settings['emin'] = 0.01 # in eV
+    settings['emin'] = 0.001 # in eV
     settings['emax'] = 1.0  # in eV
-    settings['ne'] = 500
-    settings['tmat_dir'] = '../results/energies_0.01eV-500-1.0eV.30-20-60/tmatrix'
-    settings['save_cs'] = False
+    settings['ne'] = 1000
+    settings['tmat_dir'] = '../results/energies_0.001eV-1000-1.0eV.30-1-60.freeze_asym/tmatrix'
+    settings['save_cs'] = True
     settings['output_dir'] = '../cross_sections'
-    settings['save_cs'] = False
    
     # calculate VE cross sections
     data = calc_integral_cross_sections(settings)
@@ -413,7 +412,7 @@ def main():
     settings['ef'] = 0.05 # in eV
     settings['neloss'] = 5000
     settings['fwhm'] = 0.007 # in eV
-    settings['save_eloss_spect'] = False
+    settings['save_eloss_spect'] = True
     settings['spect_dir'] = '../eloss_spectrum'
     settings['plot_spectrum'] = True
 
