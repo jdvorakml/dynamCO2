@@ -97,6 +97,7 @@ if __name__ == '__main__':
         # read info about loop over initial electron energies
         emin = float(lines[7].strip())
         emax = float(lines[9].strip())
+        model = lines[16].strip()
         ne = int(lines[11].strip())
         ns = int(lines[19].strip())
         nt = int(lines[21].strip())
@@ -107,11 +108,15 @@ if __name__ == '__main__':
 
         # create directory name 
         #  "energies_$EMINeV-$NE-$EMAXeV.$NS-$NT-$NB"
+        # if model != 'full', then add ".$MODEL"
         # if tol != 1.00e-6, then add ".$TOL"
         # if sym != all, then add ".$SYM"
         dirname = 'energies_' + str(round(emin, 4)) + 'eV-'
         dirname += str(ne) + '-' + str(round(emax, 4)) + 'eV.'
         dirname += str(ns) + '-' + str(nt) + '-' + str(nb)
+
+        if model != 'full':
+            dirname += '.' + model
 
         if ctol != '1.00e-06':
             dirname += '.' + ctol
