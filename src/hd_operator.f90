@@ -143,6 +143,11 @@ module hd_operator
         call rho2_on_psi(pp, pp2)
         call spoly_on_psi(pp2, pp3, params%Es4b%coefs)
         psi = psi + pp3
+
+        call rho2_on_psi(pp2, pp3)
+        call spoly_on_psi(pp3, pp2, params%Es6b%coefs)
+        psi = psi + pp2
+
         call t2_on_psi(pp, pp2)
         call spoly_on_psi(pp2, pp3, params%Es4bu%coefs)
         psi = psi + pp3

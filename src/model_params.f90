@@ -41,6 +41,7 @@ module model_params
         type(TPoly) :: Es4b
         type(TPoly) :: Es4u
         type(TPoly) :: Es4bu
+        type(TPoly) :: Es6b
         type(TPoly) :: lbd
         type(TPoly) :: g
         type(TPoly) :: kappa
@@ -122,6 +123,7 @@ module model_params
         call params%Es4b%print
         call params%Es4u%print
         call params%Es4bu%print
+        call params%Es6b%print
         call params%lbd%print
         call params%g%print
         call params%kappa%print
@@ -224,6 +226,7 @@ module model_params
             & 'Es4u')
         pars%Es4bu = TPoly([0.0054552226_rp, -0.0003221258_rp, & 
             & -0.0001885369_rp, 1.65019e-05_rp, 3.2927e-06_rp], 'Es4bu')
+        pars%Es6b = TPoly([1.975e-07_rp, -2.492e-07_rp, 1.261e-07_rp], 'Es6b')
         pars%lbd = TPoly([0.0026097758_rp, 0.0011917583_rp, 9.94117e-05_rp, &
             & 1.29946e-05_rp], 'lbd')
         ! g = 0.5 * (Ep2bA - Ep2bB)
@@ -311,6 +314,7 @@ module model_params
         pars%Es4b = TPoly([1.975e-07_rp, -2.492e-07_rp, 1.261e-07_rp], 'Es4b')
         pars%Es4u = TPoly([0.0_rp], 'Es4u')
         pars%Es4bu = TPoly([0.0_rp], 'Es4bu')
+        pars%Es6b = TPoly([1.975e-07_rp, -2.492e-07_rp, 1.261e-07_rp], 'Es6b')
         pars%lbd = TPoly([0.0026097758_rp, 0.0011917583_rp, 9.94117e-05_rp, &
             & 1.29946e-05_rp], 'lbd')
         ! g = 0.5 * (Ep2bA - Ep2bB)
@@ -390,6 +394,7 @@ module model_params
         pars%Es4u = TPoly([0.0020877585_rp, 0.0005067774_rp, 3.20745e-05_rp], &
             & 'Es4u')
         pars%Es4bu = TPoly([0.0_rp], 'Es4bu')
+        pars%Es6b = TPoly([0.0_rp], 'Es6b')
         pars%lbd = TPoly([0.0_rp], 'lbd')
         ! g = 0.5 * (Ep2bA - Ep2bB)
         pars%g = TPoly([0.0_rp], 'g')
@@ -471,6 +476,7 @@ module model_params
             & 'Es4u')
         pars%Es4bu = TPoly([0.0054552226_rp, -0.0003221258_rp, & 
             & -0.0001885369_rp, 1.65019e-05_rp, 3.2927e-06_rp], 'Es4bu')
+        pars%Es6b = TPoly([1.975e-07_rp, -2.492e-07_rp, 1.261e-07_rp], 'Es6b')
         pars%lbd = TPoly([0.0026097758_rp, 0.0011917583_rp, 9.94117e-05_rp, &
             & 1.29946e-05_rp], 'lbd')
         !pars%lbd = TPoly([0.0_rp], 'lbd')

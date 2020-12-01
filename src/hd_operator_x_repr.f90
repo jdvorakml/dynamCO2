@@ -44,6 +44,7 @@ module hd_operator_x_repr
         h = h + params%Es4b%eval(s) * rho**4
         h = h + params%Es4u%eval(s) * t**4
         h = h + params%Es4bu%eval(s) * rho**2 * t**2
+        h = h + params%Es6b%eval(s) * rho**6
 
         hd_esigma_x_repr = h * f
 
