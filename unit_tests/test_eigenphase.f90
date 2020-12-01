@@ -21,11 +21,11 @@ module test_eigenphase
         type(TEigphBgA) :: bg_params_A
         type(TEigphBgB) :: bg_params_B
 
-        s = -0.6_rp / X0_SYM
-        rho = 0.0_rp / X0_BEND
-        t = 0.3_rp / X0_ASYM
-        emin = 0.0_rp
-        emax = 5.0_rp / phys_h0
+        s = 0.2_rp / X0_SYM
+        rho = 0.2_rp / X0_BEND
+        t = 0.2_rp / X0_ASYM
+        emin = 0.001_rp / phys_h0
+        emax = 6.0_rp / phys_h0
         ne = 1000
 
         allocate(eigphA(ne), eigphB(ne))
@@ -53,7 +53,7 @@ module test_eigenphase
         print *, -2.0_rp * aimag(f)
         print *
         hlp = eigenphase_A(e, s, rho, t, hd_params, vde_params, bg_params_A)
-        stop
+        !stop
 
         do i = 1, ne
             e = emin + (i - 1) * (emax - emin) / (ne - 1)
@@ -66,12 +66,12 @@ module test_eigenphase
 
         call smooth(eigphA)
 
-        open(newunit=id, file='eigph.dt')
-        do i = 1, ne
-            e = emin + (i - 1) * (emax - emin) / (ne - 1)
-            write(id, *) e, eigphA(i), eigphB(i)
-        end do
-        close(id)
+      !  open(newunit=id, file='eigph.dt')
+      !  do i = 1, ne
+      !      e = emin + (i - 1) * (emax - emin) / (ne - 1)
+      !      write(id, *) e * phys_h0, eigphA(i), eigphB(i)
+      !  end do
+      !  close(id)
 
     end subroutine test_eigph
 

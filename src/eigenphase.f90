@@ -564,7 +564,7 @@ module eigenphase
         b2 = params%vps%b
         fe = f_epart(e, alp1, alp2, b1, b2)
         hlp = hlp + params%vss0%eval_a(s) * fe &
-            & * sqrt2 * params%vsp%eval_a(s) * rho
+            & * sqrt2 * params%vps%eval_a(s) * rho
 
         ! vss0 x sqrt2*wps*rho*t^2
         alp1 = params%vss0%alp
@@ -582,7 +582,7 @@ module eigenphase
         b2 = params%vps%b
         fe = f_epart(e, alp1, alp2, b1, b2)
         hlp = hlp + params%vss2b%eval_a(s) * rho2 * fe &
-            & * sqrt2 * params%vsp%eval_a(s) * rho
+            & * sqrt2 * params%vps%eval_a(s) * rho
 
         ! vss2b*rho^2 x sqrt2*wps*rho*t^2
         alp1 = params%vss2b%alp
@@ -600,7 +600,7 @@ module eigenphase
         b2 = params%vps%b
         fe = f_epart(e, alp1, alp2, b1, b2)
         hlp = hlp + params%vss2u%eval_a(s) * t2 * fe &
-            & * sqrt2 * params%vsp%eval_a(s) * rho
+            & * sqrt2 * params%vps%eval_a(s) * rho
 
         ! vss2u*t^2 x sqrt2*wps*rho*t^2
         alp1 = params%vss2u%alp
@@ -1094,13 +1094,13 @@ module eigenphase
         f = fpot_A(e, s, rho, t, vde_params)
         h = hd + f
 
-        numer = (e - conjg(h(1,1))) * (e - conjg(h(2,2))) - h(1,2)**2
+        numer = (e - conjg(h(1,1))) * (e - conjg(h(2,2))) - conjg(h(1,2))**2
         denom = (e - h(1,1)) * (e - h(2,2)) - h(1,2)**2
 
 
         hlp = numer / denom
         carg = imag_i * (1.0_rp - hlp) / (1.0_rp + hlp)
-        print *, 'arg = ', carg
+        !print *, 'arg = ', carg
         arg = real(carg)
 
         arctg = atan(arg)
