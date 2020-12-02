@@ -71,7 +71,11 @@ def read_tmatrix_file(filename):
         key = get_vib_state_string(*vib_state)
         data[key] = (eloss, tmat)
 
-    f = open(filename, 'r')
+    try:
+        f = open(filename, 'r')
+    except IOError:
+        f = open(filename + '_NO_CONVERGENCE', 'r')
+
 
     # read comments
     for i in range(7):
@@ -354,7 +358,7 @@ def calc_eloss_spectrum(data, settings):
     if save:
         fdtools.create_dir_if_not_exist(output_dir)
         filename = 'eloss_spectrum_ef' + str(round(ef, 4)) + 'eV.emax'
-        filename += str(eloss_max) + 'eV.dt'
+        filename += str(round(eloss_max, 4)) + 'eV.dt'
         filename = os.path.join(output_dir, filename)
         print('Saving electron energy loss spectrum to "{}"'.format(
             os.path.abspath(filename)))
@@ -399,20 +403,21 @@ def calc_eloss_spectrum(data, settings):
 def main():
 
     settings = {}
-    settings['emin'] = 0.001 # in eV
+    settings['emin'] = 0.01 # in eV
     settings['emax'] = 1.0  # in eV
-    settings['ne'] = 1000
-    settings['tmat_dir'] = '../results/energies_0.001eV-1000-1.0eV.30-1-60.freeze_asym/tmatrix'
-    settings['save_cs'] = True
+    settings['ne'] = 500
+    #settings['tmat_dir'] = '../results/energies_0.001eV-1000-4.0eV.30-1-120.freeze_asym.1.00e-04.p/tmatrix'
+    settings['tmat_dir'] = '../results/energies_0.01eV-500-1.0eV.30-20-60/tmatrix'
+    settings['save_cs'] = False
     settings['output_dir'] = '../cross_sections'
    
     # calculate VE cross sections
     data = calc_integral_cross_sections(settings)
 
-    settings['ef'] = 0.05 # in eV
+    settings['ef'] = 0.7 # in eV
     settings['neloss'] = 5000
     settings['fwhm'] = 0.007 # in eV
-    settings['save_eloss_spect'] = True
+    settings['save_eloss_spect'] = False
     settings['spect_dir'] = '../eloss_spectrum'
     settings['plot_spectrum'] = True
 
