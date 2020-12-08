@@ -418,7 +418,6 @@ module wf_tools
         real(rp), intent(in) :: ele_in
         character(*), intent(in) :: filename
         complex(rp) :: hlp
-        real(rp) :: tot_energy
         integer :: ns, nt, nb, lb_max, nd, id, is, it, ib, lb, d, j
 
         ns = size(psi, 1)
@@ -426,8 +425,6 @@ module wf_tools
         nb = size(psi, 3)
         lb_max = ubound(psi, 4)
         nd = size(psi, 5)
-
-        tot_energy = ele_in + neutral_energy(0, 0, 0)
 
         print '(A, G0.6, A)', 'save_wf_to_file: Saving wave function for &
             &ele_in = ', ele_in * phys_h0, ' eV'
@@ -439,9 +436,6 @@ module wf_tools
         write(id,'(A)') '# |psi> = \sum psi(ns, nt, nb, lb, d)|ns>|nt>|nb,lb>|d>'
         write(id,'(A)') '# initial electron energy (in atomic units):'
         write(id, '(E24.16)') ele_in
-        write(id,'(A)') '# total energy = initial electron energy + E0(vi=0)&
-            & (in atomic units):'
-        write(id, '(E24.16)') tot_energy
 
         write(id, '(A)') '# basis size ns, nt, nb, lb_max, nd:'
         write(id, '(5(I0, X))') ns, nt, nb, lb_max, nd
@@ -490,8 +484,6 @@ module wf_tools
         read(id, *) c
         read(id, *) c
         read(id, *) ele_in
-        read(id, *) c
-        read(id, *) hlp1
         read(id, *) c
         read(id, *) ns, nt, nb, lb_max, nd
         do j = 1, 11

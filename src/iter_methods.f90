@@ -105,7 +105,7 @@ module iter_methods
             write(id, '(2A, G0.6, A)') repeat(' ', 4), 'E = ', &
                 & tot_energy * phys_h0, ' eV (tot_energy)'
             write(id, '(3A)') repeat(' ', 4), 'model type = ', &
-                & trim(A%get_model_type())
+                & trim(A%get_model_name())
             write(id, '(2A, I0)') repeat(' ', 4), 'max iter = ', &
                 & niter_max
 
@@ -334,13 +334,13 @@ module iter_methods
             print '(A)', repeat('=', 79)
             print '(A, G0.6, A)', 'COCG method: E = ', &
                 & tot_energy * phys_h0, ' eV'
-            print '(3A)', repeat(' ', 13), 'model type = ', A%get_model_type()
+            print '(3A)', repeat(' ', 13), 'model type = ', A%get_model_name()
             print '(2A, I0)', repeat(' ', 13), 'max iter = ', &
                 & nmax_iter
 
             if (present(preconditioner)) then
                 print '(3A)', repeat(' ', 13), 'preconditioning used - ', &
-                    preconditioner%get_model_type()
+                    preconditioner%get_model_name()
             else
                 print '(2A)', repeat(' ', 13), 'no preconditioning'
             end if
@@ -480,7 +480,7 @@ module iter_methods
             print '(A, G0.6, A)', 'COCG Preconditioning: E = ', &
                 & tot_energy * phys_h0, ' eV'
             print '(3A)', repeat(' ', 22), 'model type = ', &
-                & A%get_model_type()
+                & A%get_model_name()
             print '(2A, I0)', repeat(' ', 22), 'max iter = ', &
                 & nmax_iter
             print '(A)', repeat('-', 79)

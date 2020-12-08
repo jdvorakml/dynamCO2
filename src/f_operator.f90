@@ -53,6 +53,10 @@ module f_operator
         integer, private :: ns
         integer, private :: nt
         integer, private :: nb
+        ! vibrational frequencies
+        real(rp), private :: omg_sym
+        real(rp), private :: omg_bend
+        real(rp), private :: omg_asym
         ! parameters of continuum coupling Vde
         type(TVdeParams), private :: vde_parameters
         ! auxiliary arrays for f_column1_op, f_column2_op, f_column3_op
@@ -166,16 +170,20 @@ module f_operator
     ! ns = number of symmetric stretch basis states
     ! nt = number of asymmetric stretch basis states
     ! nb = number of bending basis states
+    ! omegas = [omg_sym, omg_bend, omg_asym] - vib freqs
     ! vde_params = parameters of continuum coupling
-    subroutine init_f(self, ns, nt, nb, vde_params) 
+    subroutine init_f(self, ns, nt, nb, omegas, vde_params) 
         class(TOperatorF), intent(inout) :: self
         integer, intent(in) :: ns, nt, nb
+        real(rp), intent(in) :: omegas(3)
         type(TVdeParams), intent(in) :: vde_params
 
         self%ns = ns
         self%nt = nt
         self%nb = nb
-
+        self%omg_sym = omegas(1)
+        self%omg_bend = omegas(2)
+        self%omg_asym = omegas(3)
         self%vde_parameters = vde_params
 
         print '(A)', 'TOperatorF: allocating auxiliary arrays...'
@@ -218,9 +226,12 @@ module f_operator
         class(TOperatorF), intent(inout) :: self
         real(rp), intent(in) :: tot_energy
         type(TVdeParams) :: params
-        real(rp) :: alp1, alp2, b1, b2
+        real(rp) :: alp1, alp2, b1, b2, omg_sym, omg_bend, omg_asym
 
         params = self%vde_parameters
+        omg_sym = self%omg_sym
+        omg_bend = self%omg_bend
+        omg_asym = self%omg_asym
 
         if (allocated(self%f_e_vpp0_vpp0)) deallocate(self%f_e_vpp0_vpp0)
         if (allocated(self%f_e_vpp0_vpp2b1)) deallocate(self%f_e_vpp0_vpp2b1)
@@ -322,7 +333,7 @@ module f_operator
         alp2 = alp1
         b2 = b1
         call calc_f_e_term(tot_energy, self%f_e_vpp0_vpp0, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpp0 & vpp2b1
         alp1 = params%vpp0%alp
@@ -330,7 +341,7 @@ module f_operator
         alp2 = params%vpp2b%alp1
         b2 = params%vpp2b%b1
         call calc_f_e_term(tot_energy, self%f_e_vpp0_vpp2b1, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpp0 & vpp2b2
         alp1 = params%vpp0%alp
@@ -338,7 +349,7 @@ module f_operator
         alp2 = params%vpp2b%alp2
         b2 = params%vpp2b%b2
         call calc_f_e_term(tot_energy, self%f_e_vpp0_vpp2b2, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpp0 & vpp2u
         alp1 = params%vpp0%alp
@@ -346,7 +357,7 @@ module f_operator
         alp2 = params%vpp2u%alp
         b2 = params%vpp2u%b
         call calc_f_e_term(tot_energy, self%f_e_vpp0_vpp2u, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpp2b1 & vpp2b1
         alp1 = params%vpp2b%alp1
@@ -354,7 +365,7 @@ module f_operator
         alp2 = alp1
         b2 = b1
         call calc_f_e_term(tot_energy, self%f_e_vpp2b1_vpp2b1, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpp2b1 & vpp2b2
         alp1 = params%vpp2b%alp1
@@ -362,7 +373,7 @@ module f_operator
         alp2 = params%vpp2b%alp2
         b2 = params%vpp2b%b2
         call calc_f_e_term(tot_energy, self%f_e_vpp2b1_vpp2b2, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpp2b1 & vpp2u
         alp1 = params%vpp2b%alp1
@@ -370,7 +381,7 @@ module f_operator
         alp2 = params%vpp2u%alp
         b2 = params%vpp2u%b
         call calc_f_e_term(tot_energy, self%f_e_vpp2b1_vpp2u, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpp2b2 & vpp2b2
         alp1 = params%vpp2b%alp2
@@ -378,7 +389,7 @@ module f_operator
         alp2 = alp1
         b2 = b1
         call calc_f_e_term(tot_energy, self%f_e_vpp2b2_vpp2b2, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpp2b2 & vpp2u
         alp1 = params%vpp2b%alp2
@@ -386,7 +397,7 @@ module f_operator
         alp2 = params%vpp2u%alp
         b2 = params%vpp2u%b
         call calc_f_e_term(tot_energy, self%f_e_vpp2b2_vpp2u, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpp2u & vpp2u
         alp1 = params%vpp2u%alp
@@ -394,7 +405,7 @@ module f_operator
         alp2 = alp1
         b2 = b1
         call calc_f_e_term(tot_energy, self%f_e_vpp2u_vpp2u, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! wpp1 & wpp1
         alp1 = params%wpp%alp1
@@ -402,7 +413,7 @@ module f_operator
         alp2 = alp1
         b2 = b1
         call calc_f_e_term(tot_energy, self%f_e_wpp1_wpp1, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! wpp1 & wpp2
         alp1 = params%wpp%alp1
@@ -410,7 +421,7 @@ module f_operator
         alp2 = params%wpp%alp2
         b2 = params%wpp%b2
         call calc_f_e_term(tot_energy, self%f_e_wpp1_wpp2, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! wpp2 & wpp2
         alp1 = params%wpp%alp2
@@ -418,7 +429,7 @@ module f_operator
         alp2 = alp1
         b2 = b1
         call calc_f_e_term(tot_energy, self%f_e_wpp2_wpp2, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vsp & vsp
         alp1 = params%vsp%alp
@@ -426,7 +437,7 @@ module f_operator
         alp2 = alp1
         b2 = b1
         call calc_f_e_term(tot_energy, self%f_e_vsp_vsp, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vss0 & vss0
         alp1 = params%vss0%alp
@@ -434,7 +445,7 @@ module f_operator
         alp2 = alp1
         b2 = b1
         call calc_f_e_term(tot_energy, self%f_e_vss0_vss0, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vss0 & vss2b
         alp1 = params%vss0%alp
@@ -442,7 +453,7 @@ module f_operator
         alp2 = params%vss2b%alp
         b2 = params%vss2b%b
         call calc_f_e_term(tot_energy, self%f_e_vss0_vss2b, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vss0 & vss2u
         alp1 = params%vss0%alp
@@ -450,7 +461,7 @@ module f_operator
         alp2 = params%vss2u%alp
         b2 = params%vss2u%b
         call calc_f_e_term(tot_energy, self%f_e_vss0_vss2u, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vss2b & vss2b
         alp1 = params%vss2b%alp
@@ -458,7 +469,7 @@ module f_operator
         alp2 = alp1
         b2 = b1
         call calc_f_e_term(tot_energy, self%f_e_vss2b_vss2b, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vss2b & vss2u
         alp1 = params%vss2b%alp
@@ -466,7 +477,7 @@ module f_operator
         alp2 = params%vss2u%alp
         b2 = params%vss2u%b
         call calc_f_e_term(tot_energy, self%f_e_vss2b_vss2u, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vss2u & vss2u
         alp1 = params%vss2u%alp
@@ -474,7 +485,7 @@ module f_operator
         alp2 = alp1
         b2 = b1
         call calc_f_e_term(tot_energy, self%f_e_vss2u_vss2u, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vsz & vsz
         alp1 = params%vsz%alp
@@ -482,7 +493,7 @@ module f_operator
         alp2 = alp1
         b2 = b1
         call calc_f_e_term(tot_energy, self%f_e_vsz_vsz, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpp0 & vsp
         alp1 = params%vpp0%alp
@@ -490,7 +501,7 @@ module f_operator
         alp2 = params%vsp%alp
         b2 = params%vsp%b
         call calc_f_e_term(tot_energy, self%f_e_vpp0_vsp, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpp2b1 & vsp
         alp1 = params%vpp2b%alp1
@@ -498,7 +509,7 @@ module f_operator
         alp2 = params%vsp%alp
         b2 = params%vsp%b
         call calc_f_e_term(tot_energy, self%f_e_vpp2b1_vsp, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpp2b2 & vsp
         alp1 = params%vpp2b%alp2
@@ -506,7 +517,7 @@ module f_operator
         alp2 = params%vsp%alp
         b2 = params%vsp%b
         call calc_f_e_term(tot_energy, self%f_e_vpp2b2_vsp, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpp2u & vsp
         alp1 = params%vpp2u%alp
@@ -514,7 +525,7 @@ module f_operator
         alp2 = params%vsp%alp
         b2 = params%vsp%b
         call calc_f_e_term(tot_energy, self%f_e_vpp2u_vsp, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpp0 & wpp1
         alp1 = params%vpp0%alp
@@ -522,7 +533,7 @@ module f_operator
         alp2 = params%wpp%alp1
         b2 = params%wpp%b1
         call calc_f_e_term(tot_energy, self%f_e_vpp0_wpp1, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpp2b1 & wpp1
         alp1 = params%vpp2b%alp1
@@ -530,7 +541,7 @@ module f_operator
         alp2 = params%wpp%alp1
         b2 = params%wpp%b1
         call calc_f_e_term(tot_energy, self%f_e_vpp2b1_wpp1, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpp2b2 & wpp1
         alp1 = params%vpp2b%alp2
@@ -538,7 +549,7 @@ module f_operator
         alp2 = params%wpp%alp1
         b2 = params%wpp%b1
         call calc_f_e_term(tot_energy, self%f_e_vpp2b2_wpp1, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpp2u & wpp1
         alp1 = params%vpp2u%alp
@@ -546,7 +557,7 @@ module f_operator
         alp2 = params%wpp%alp1
         b2 = params%wpp%b1
         call calc_f_e_term(tot_energy, self%f_e_vpp2u_wpp1, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpp0 & wpp2
         alp1 = params%vpp0%alp
@@ -554,7 +565,7 @@ module f_operator
         alp2 = params%wpp%alp2
         b2 = params%wpp%b2
         call calc_f_e_term(tot_energy, self%f_e_vpp0_wpp2, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpp2b1 & wpp2
         alp1 = params%vpp2b%alp1
@@ -562,7 +573,7 @@ module f_operator
         alp2 = params%wpp%alp2
         b2 = params%wpp%b2
         call calc_f_e_term(tot_energy, self%f_e_vpp2b1_wpp2, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpp2b2 & wpp2
         alp1 = params%vpp2b%alp2
@@ -570,7 +581,7 @@ module f_operator
         alp2 = params%wpp%alp2
         b2 = params%wpp%b2
         call calc_f_e_term(tot_energy, self%f_e_vpp2b2_wpp2, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpp2u & wpp2
         alp1 = params%vpp2u%alp
@@ -578,7 +589,7 @@ module f_operator
         alp2 = params%wpp%alp2
         b2 = params%wpp%b2
         call calc_f_e_term(tot_energy, self%f_e_vpp2u_wpp2, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vps & vss0
         alp1 = params%vps%alp
@@ -586,7 +597,7 @@ module f_operator
         alp2 = params%vss0%alp
         b2 = params%vss0%b
         call calc_f_e_term(tot_energy, self%f_e_vps_vss0, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vps & vss2b
         alp1 = params%vps%alp
@@ -594,7 +605,7 @@ module f_operator
         alp2 = params%vss2b%alp
         b2 = params%vss2b%b
         call calc_f_e_term(tot_energy, self%f_e_vps_vss2b, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vps & vss2u
         alp1 = params%vps%alp
@@ -602,7 +613,7 @@ module f_operator
         alp2 = params%vss2u%alp
         b2 = params%vss2u%b
         call calc_f_e_term(tot_energy, self%f_e_vps_vss2u, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! wps & vss0
         alp1 = params%wps%alp
@@ -610,7 +621,7 @@ module f_operator
         alp2 = params%vss0%alp
         b2 = params%vss0%b
         call calc_f_e_term(tot_energy, self%f_e_wps_vss0, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! wps & vss2b
         alp1 = params%wps%alp
@@ -618,7 +629,7 @@ module f_operator
         alp2 = params%vss2b%alp
         b2 = params%vss2b%b
         call calc_f_e_term(tot_energy, self%f_e_wps_vss2b, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! wps & vss2u
         alp1 = params%wps%alp
@@ -626,7 +637,7 @@ module f_operator
         alp2 = params%vss2u%alp
         b2 = params%vss2u%b
         call calc_f_e_term(tot_energy, self%f_e_wps_vss2u, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vps & vps
         alp1 = params%vps%alp
@@ -634,7 +645,7 @@ module f_operator
         alp2 = alp1
         b2 = b1
         call calc_f_e_term(tot_energy, self%f_e_vps_vps, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vps & wps
         alp1 = params%vps%alp
@@ -642,7 +653,7 @@ module f_operator
         alp2 = params%wps%alp
         b2 = params%wps%b
         call calc_f_e_term(tot_energy, self%f_e_vps_wps, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! wps & wps
         alp1 = params%wps%alp
@@ -650,7 +661,7 @@ module f_operator
         alp2 = params%wps%alp
         b2 = params%wps%b
         call calc_f_e_term(tot_energy, self%f_e_wps_wps, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpz & vsz
         alp1 = params%vpz%alp
@@ -658,7 +669,7 @@ module f_operator
         alp2 = params%vsz%alp
         b2 = params%vsz%b
         call calc_f_e_term(tot_energy, self%f_e_vpz_vsz, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vpz & vpz
         alp1 = params%vpz%alp
@@ -666,7 +677,7 @@ module f_operator
         alp2 = alp1
         b2 = b1
         call calc_f_e_term(tot_energy, self%f_e_vpz_vpz, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vsp & wpp1
         alp1 = params%vsp%alp
@@ -674,7 +685,7 @@ module f_operator
         alp2 = params%wpp%alp1
         b2 = params%wpp%b1
         call calc_f_e_term(tot_energy, self%f_e_vsp_wpp1, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
         ! vsp & wpp2
         alp1 = params%vsp%alp
@@ -682,7 +693,7 @@ module f_operator
         alp2 = params%wpp%alp2
         b2 = params%wpp%b2
         call calc_f_e_term(tot_energy, self%f_e_vsp_wpp2, alp1, alp2, &
-            & b1, b2)
+            & b1, b2, omg_sym, omg_bend, omg_asym)
 
     end subroutine precalc_energy_terms
 
@@ -744,10 +755,13 @@ module f_operator
     ! continuum-coupling terms (diagonal elements f(E-En, alp1, alp2, b1, b2))
     ! given by alp1, alp2, b1, b2 and return it as f_term array for
     ! given energy tot_energy
-    subroutine calc_f_e_term(tot_energy, f_term, alp1, alp2, b1, b2)
-        real(rp), intent(in) :: tot_energy, alp1, alp2, b1, b2
+    ! omg_sym, omg_bend, omg_asym - vibrational frequencies
+    subroutine calc_f_e_term(tot_energy, f_term, alp1, alp2, b1, b2, &
+            & omg_sym, omg_bend, omg_asym)
+        real(rp), intent(in) :: tot_energy, alp1, alp2, b1, b2, &
+            & omg_sym, omg_bend, omg_asym
         complex(rp), intent(out) :: f_term(0:,0:,0:)
-        real(rp) :: alpha, beta, a, api, gal, piOsin, cosal, ele, del, gm
+        real(rp) :: alpha, beta, a, api, gal, piOsin, cosal, ele, del, gm, en
         integer :: ns, nt, nb, ib, it, is
 
         ns = size(f_term, 1)
@@ -769,7 +783,8 @@ module f_operator
         do ib = 0, nb - 1
             do it = 0, nt - 1
                 do is = 0, ns - 1
-                    ele = tot_energy - neutral_energy(is, it, ib)
+                    en = neutral_energy(is, it, ib, omg_sym, omg_bend, omg_asym)
+                    ele = tot_energy - en
                     del = a * delta_int_opt(ele, alpha, beta, gal, &
                         & piOsin, cosal)
                     if (ele < 0.0_rp) then

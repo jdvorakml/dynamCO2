@@ -140,7 +140,7 @@ module calc
         ne = config%ele_in_n
 
         ! set settings of dynamics
-        settings%model_type = trim(config%model_type)
+        settings%model_name = trim(config%model_type)
         settings%ns = config%ns
         settings%nt = config%nt
         settings%nb = config%nb

@@ -64,8 +64,8 @@ module hamiltonian
         integer, private :: nb
         integer, private :: lb_max = 2
         integer, private :: nd = 3
-        ! model type
-        character(:), allocatable, private :: model_type
+        character(:), allocatable, private :: model_name
+        character(:), allocatable, private :: model_variant
         type(THdParams), private :: hd_parameters
         type(TVdeParams), private :: vde_parameters
         ! operator E-H0
@@ -77,7 +77,7 @@ module hamiltonian
         contains
             procedure, pass :: init => init_ham
             procedure, pass :: get_basis_size
-            procedure, pass :: get_model_type
+            procedure, pass :: get_model_name
             procedure, pass :: get_initial_state
             procedure, pass :: apply_op
 
@@ -90,26 +90,24 @@ module hamiltonian
     ! ns = number of symmetric stretch basis states
     ! nt = number of asymmetric stretch basis states
     ! nb = number of bending basis states
-    ! model - model name - load corresponding parameters,
-    !   optional, default = 'full'
-    !  options - 'freeze_asym', 'freeze_bending'
+    ! model_params - all necessary model parameters for dynamics
     ! print_unit_id - output unit, optional, default is stdout 
     subroutine init_ham(self, ns, nt, nb, model, print_unit_id) 
         class(THamiltonian), intent(inout) :: self
         integer, intent(in) :: ns, nt, nb
-        character(*), optional, intent(in) :: model
+        type(TModel), intent(in) :: model
         integer, optional, intent(in) :: print_unit_id
+        real(rp) :: omegas(3)
         integer :: id
 
         self%ns = ns
         self%nt = nt
         self%nb = nb
 
-        if (present(model)) then
-            self%model_type = model
-        else
-            self%model_type = 'full'
-        end if
+        self%model_name = model%model_name
+        self%model_variant = model%model_variant
+        self%hd_parameters = model%hd_params
+        self%vde_parameters = model%vde_params
 
         if (present(print_unit_id)) self%print_unit_id = print_unit_id
 
@@ -126,41 +124,15 @@ module hamiltonian
         write(id, '(A, I0)') 'nd_size = ', self%nd
         write(id, '(A, I0)') 'lb_max = ', self%lb_max
 
-        if (self%model_type == 'full') then
-            write(id, '(A)') 'Initializing Hd and Vde parameters&
-                & of full model...'
-            call init_hd_params(self%hd_parameters)
-            call init_vde_params(self%vde_parameters)
-
-        else if (self%model_type == 'freeze_asym') then
-            write(id, '(A)') 'Initializing Hd and Vde parameters of model with &
-                &frozen asymmetric stretch...'
-            call init_hd_params_freeze_asym(self%hd_parameters)
-            call init_vde_params_freeze_asym(self%vde_parameters)
-
-        else if (self%model_type == 'freeze_bending') then
-            write(id, '(A)') 'Initializing Hd and Vde parameters of model with &
-                &frozen bending...'
-            call init_hd_params_freeze_bending(self%hd_parameters)
-            call init_vde_params_freeze_bending(self%vde_parameters)
-
-        else if (self%model_type == 'semifreeze_bending') then
-            write(id, '(A)') 'Initializing Hd and Vde parameters of model with &
-                &semi-frozen bending...'
-            call init_hd_params_semifreeze_bending(self%hd_parameters)
-            call init_vde_params_semifreeze_bending(self%vde_parameters)
-
-        else
-            STOP 'Uknown model type! STOP'
-        end if
-
         ! precalculate square roots for lho operators
         call precalc_sqrt_for_lho_ops(max(self%ns, self%nt, self%nb) + 10)
 
+        omegas = [model%omg_sym, model%omg_bend, model%omg_asym]
         write(id, '(A)') 'Initializing E-H0 operator...'
-        call self%emh0%init(self%ns, self%nt, self%nb)
+        call self%emh0%init(self%ns, self%nt, self%nb, omegas)
         write(id, '(A)') 'Initializing F(E) operator...'
-        call self%f_op%init(self%ns, self%nt, self%nb, self%vde_parameters)
+        call self%f_op%init(self%ns, self%nt, self%nb, omegas, &
+            & self%vde_parameters)
 
         write(id, '(A)') repeat('#', 79)
 
@@ -178,13 +150,13 @@ module hamiltonian
     end subroutine get_basis_size
 
     
-    function get_model_type(self) result (model_type)
+    function get_model_name(self) result (model_name)
         class(THamiltonian), intent(in) :: self
-        character(len=len(self%model_type)) :: model_type
+        character(len=len(self%model_name)) :: model_name
 
-        model_type = self%model_type
+        model_name = self%model_name
 
-    end function get_model_type
+    end function get_model_name
 
     ! return initial state |psi_in> for (E-H)|psi> = |psi_in> 
     !  |psi_in> = Vde|vib_in>, where |vib_in> is ground vibrational state,

@@ -23,7 +23,18 @@ module fpotential
     use model_params
     implicit none
 
+    real(rp), private :: omg_sym, omg_bend, omg_asym
+
     contains
+
+    subroutine init_fpotential(omg_s, omg_b, omg_t)
+        real(rp), intent(in) :: omg_s, omg_b, omg_t
+
+        omg_sym = omg_s
+        omg_bend = omg_b
+        omg_asym = omg_t
+
+    end subroutine init_fpotential
 
     ! -------------------------------------------------------------------------
     ! Energy part of F(E) - f(E-H0)
@@ -62,7 +73,7 @@ module fpotential
         complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         real(rp), intent(in) :: tot_energy, alp1, alp2, b1, b2
         complex(rp) :: f
-        real(rp) :: ele
+        real(rp) :: ele, en
         integer :: ns, nt, nb, is, it, ib, lb, j
 
         ns = size(psi, 1)
@@ -75,7 +86,9 @@ module fpotential
             do lb = -j, j, 2
                 do it = 0, nt - 1
                     do is = 0, ns - 1
-                        ele = tot_energy - neutral_energy(is, it, ib)
+                        en = neutral_energy(is, it, ib, omg_sym, &
+                                & omg_bend, omg_asym)
+                        ele = tot_energy - en
                         f = f_epart(ele, alp1, alp2, b1, b2)
                         psi(is,it,ib,lb) = f * psi_in(is,it,ib,lb)
                     end do

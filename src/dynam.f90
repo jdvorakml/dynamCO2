@@ -21,9 +21,11 @@ module dynam
     type :: TDynamSettings
         ! output unit
         integer :: print_unit_id = stdout_unit
-        ! model type
-        character(80) :: model_type = 'full'
-        ! number of symmetric stretch basis functions
+        ! model name
+        character(80) :: model_name = 'model1'
+        ! model variant
+        character(80) :: model_variant = 'full'
+         ! number of symmetric stretch basis functions
         integer :: ns = 30
         ! number of asymmetric stretch basis functions
         integer :: nt = 20
@@ -62,6 +64,7 @@ module dynam
     subroutine run_one_energy(ele_in, settings)
         real(rp), intent(in) :: ele_in
         type(TDynamSettings), intent(in) :: settings
+        type(TModel) :: model_params
         complex(rp), allocatable :: wf(:,:,:,:,:)
         real(rp) :: time
         integer :: ns, nt, nb, stat, id
@@ -81,7 +84,8 @@ module dynam
         write(id, '(A, I0)') 'ns = ', settings%ns
         write(id, '(A, I0)') 'nt = ', settings%nt
         write(id, '(A, I0)') 'nb = ', settings%nb
-        write(id, '(2A)') 'model type = ', trim(settings%model_type)
+        write(id, '(2A)') 'model name = ', trim(settings%model_name)
+        write(id, '(2A)') 'model variant = ', trim(settings%model_variant)
         write(id, '(2A)') 'symmetry = ', settings%sym
         write(id, '(A, G0.6)') 'tol = ', settings%tol
         write(id, '(A, I0)') 'niter_max = ', settings%niter_max
@@ -97,10 +101,13 @@ module dynam
         nt = settings%nt
         nb = settings%nb
 
+        call get_model_parameters(settings%model_name, settings%model_variant, &
+            & model_params)
+
         allocate(wf(0:ns-1, 0:nt-1, 0:nb-1, -2:2, 1:3))
         wf = (0.0_rp, 0.0_rp)
-        call dynamics(ele_in, wf, stat, settings)
-        call tmatrix(ele_in, wf, stat, settings)
+        call dynamics(ele_in, wf, model_params, stat, settings)
+        call tmatrix(ele_in, wf, model_params, stat, settings)
 
         deallocate(wf)
 
@@ -133,9 +140,10 @@ module dynam
     ! stat - output flag
     !  if stat = 0, then iteration process has converged
     !  if stat > 0, then iteration process has NOT converged
-    subroutine dynamics(ele_in, psi, stat, settings)
+    subroutine dynamics(ele_in, psi, model_params, stat, settings)
         real(rp), intent(in) :: ele_in
         complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
+        type(TModel), intent(in) :: model_params
         integer, intent(out) :: stat
         type(TDynamSettings), intent(in) :: settings
         complex(rp), allocatable :: psi_in(:,:,:,:,:)
@@ -152,13 +160,13 @@ module dynam
         nt = settings%nt
         nb = settings%nb
 
-       ! E = ei + Ei
-        tot_energy = ele_in + neutral_energy(0, 0, 0)
+        ! E = ei + Ei
+        tot_energy = ele_in + neutral_energy(0, 0, 0, model_params%omg_sym, &
+            & model_params%omg_bend, model_params%omg_asym)
 
         psi = (0.0_rp, 0.0_rp)
         ! initiate (E-H) operator
-        call model%init(ns, nt, nb, settings%model_type, &
-            & settings%print_unit_id)
+        call model%init(ns, nt, nb, model_params, settings%print_unit_id)
 
         ! get the right hand side Vde|vib_in>
         allocate(psi_in, mold=psi)
@@ -215,19 +223,21 @@ module dynam
     ! stat - output flag of iteration process
     !  if stat = 0, then iteration process has converged
     !  if stat > 0, then iteration process has NOT converged
-    subroutine tmatrix(ele_in, psi, stat, settings)
+    subroutine tmatrix(ele_in, psi, model_params, stat, settings)
         real(rp), intent(in) :: ele_in
         complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
+        type(TModel), intent(in) :: model_params
         integer, intent(in) :: stat
         type(TDynamSettings), intent(in) :: settings
+        type(TVdeParams) :: vde_params
         complex(rp), allocatable :: psi_pp(:,:,:,:,:)
         complex(rp), allocatable :: psi_s(:,:,:,:,:)
         complex(rp), allocatable :: psi_pm(:,:,:,:,:)
         complex(rp), allocatable :: psi_pz(:,:,:,:,:)
         complex(rp), allocatable :: vib(:,:,:,:)
         complex(rp) :: tmat(4, 4)
-        real(rp) :: tot_energy, ele_out, eloss, time
-        type(TVdeParams) :: vde_params
+        real(rp) :: tot_energy, ele_out, eloss, time, omg_sym, omg_bend, &
+            & omg_asym, en
         character(2) :: e_syms(4), sym_out
         character(200) :: path, filename, echar
         integer :: i, j, is, it, ib, lb, lv, ns_max, nt_max, nb_max, id, &
@@ -242,25 +252,12 @@ module dynam
         write(id, '(A)') repeat('=', 79)
 
         ! E = ei + Ei
-        tot_energy = ele_in + neutral_energy(0, 0, 0)
+        tot_energy = ele_in + neutral_energy(0, 0, 0, model_params%omg_sym, &
+            & model_params%omg_bend, model_params%omg_asym)
 
         tmat = (0.0_rp, 0.0_rp)
 
-        ! initiate vde parameters
-        if (settings%model_type == 'full') then
-            call init_vde_params(vde_params)
-
-        else if (settings%model_type == 'freeze_asym') then
-            call init_vde_params_freeze_asym(vde_params)
-
-        else if (settings%model_type == 'freeze_bending') then
-            call init_vde_params_freeze_bending(vde_params)
-
-        else if (settings%model_type == 'semifreeze_bending') then
-            call init_vde_params_semifreeze_bending(vde_params)
-        else
-            STOP 'tmatrix: Uknown model type! STOP'
-        end if
+        vde_params = model_params%vde_params
 
         ! basis size
         ns = size(psi, 1) 
@@ -299,7 +296,9 @@ module dynam
             do lb = -lv, lv, 2
                 do it = 0, nt_max
                     do is = 0, ns_max
-                        ele_out = tot_energy - neutral_energy(is, it, ib)
+                        en = neutral_energy(is, it, ib, omg_sym, omg_bend, &
+                            & omg_asym)
+                        ele_out = tot_energy - en
                         if (ele_out < 0.0_rp) cycle
                         nstates = nstates + 1
                     end do
@@ -378,7 +377,9 @@ module dynam
             do lb = -lv, lv, 2
                 do it = 0, nt_max
                     do is = 0, ns_max
-                        ele_out = tot_energy - neutral_energy(is, it, ib)
+                        en = neutral_energy(is, it, ib, omg_sym, omg_bend, &
+                            & omg_asym)
+                        ele_out = tot_energy - en
                         if (ele_out < 0.0_rp) cycle
 
                         eloss = ele_in - ele_out

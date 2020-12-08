@@ -10,10 +10,6 @@ module model_params
 
     implicit none
     ! all parameters are in atomic units
-    ! vibrational frequencies of neutral potential V0 - from fit of Rmatrix V0
-    real(rp), parameter :: OMG_BEND = 0.004051_rp ! 110 meV
-    real(rp), parameter :: OMG_SYM = 2.0_rp * OMG_BEND ! 220 meV
-    real(rp), parameter :: OMG_ASYM = 0.01131_rp ! 308 meV
     ! masses
     real(rp), parameter :: MASS_C = 21874.66_rp
     real(rp), parameter :: MASS_0 = 29156.95_rp
@@ -26,33 +22,37 @@ module model_params
     ! symmetric stretch s = S1 / X0_SYM
     ! bending rho = S2 / X0_BEND
     ! asymmetric stretch t = S3 / X0_ASYM
-    real(rp), parameter :: X0_SYM = 1.0_rp / sqrt(REDUCED_MASS_1 * OMG_SYM)
-    real(rp), parameter :: X0_BEND = 1.0_rp / sqrt(REDUCED_MASS_2 * OMG_BEND)
-    real(rp), parameter :: X0_ASYM = 1.0_rp / sqrt(REDUCED_MASS_2 * OMG_ASYM)
+    ! X0_SYM = 1.0_rp / sqrt(REDUCED_MASS_1 * OMG_SYM)
+    ! X0_BEND = 1.0_rp / sqrt(REDUCED_MASS_2 * OMG_BEND)
+    ! X0_ASYM = 1.0_rp / sqrt(REDUCED_MASS_2 * OMG_ASYM)
+    ! OMG_SYM, OMG_BEND, and OMG_ASYM are vibrational frequencies
   
     contains
 
     ! energy of vibrational states of neutral potential
     ! E0(ns, nt, nb) = omg_s * (ns + 1/2) + omg_t * (nt + 1/2) +
     !                   + omg_b * (nb + 1)
-    real(rp) function neutral_energy(ns, nt, nb)
+    real(rp) function neutral_energy(ns, nt, nb, omg_sym, omg_bend, omg_asym)
         integer, intent(in) :: ns, nt, nb
+        real(rp), intent(in) :: omg_sym, omg_bend, omg_asym
         real(rp) :: energy
 
-        energy = OMG_SYM * (ns + 0.5_rp)
-        energy = energy + OMG_ASYM * (nt + 0.5_rp)
-        energy = energy + OMG_BEND * (nb + 1.0_rp)
+        energy = omg_sym * (ns + 0.5_rp)
+        energy = energy + omg_asym * (nt + 0.5_rp)
+        energy = energy + omg_bend * (nb + 1.0_rp)
         neutral_energy = energy
 
     end function neutral_energy
 
 
-    subroutine get_model_parameters(model_name, model)
-        character(*), intent(in) :: model_name
+    subroutine get_model_parameters(model_name, model_variant, model)
+        character(*), intent(in) :: model_name, model_variant
         type(TModel), intent(out) :: model
+        type(TAllParams) :: all_params
 
         if (trim(model_name) == 'model1') then
-            call init_parameters_of_model1(model)
+            call init_parameters_of_model1(all_params)
+            call all_params%get_params(trim(model_variant), model) 
         else
             STOP 'get_model_parameters: Uknown model name!!! STOP'
         end if
@@ -63,10 +63,11 @@ module model_params
     ! initiate all parameters of model1
     ! model1 - first constructed model
     subroutine init_parameters_of_model1(model)
-        type(TModel), intent(out) :: model
+        type(TAllParams), intent(out) :: model
         real(rp) :: Ep2bA(3), Ep2bB(3), Ep4bA(2), Ep4bB(2)
         real(rp) :: alpp, alps, aA(4), aB(3), bA, bB
 
+        model%model_name = 'model1'
         model%omg_bend = 0.004051_rp
         model%omg_sym = 2.0_rp * model%omg_bend
         model%omg_asym = 0.01131

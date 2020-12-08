@@ -41,6 +41,10 @@ module emh0_operator
         integer, private :: ns
         integer, private :: nt
         integer, private :: nb
+        ! vibrational frequencies
+        real(rp), private :: omg_sym
+        real(rp), private :: omg_bend
+        real(rp), private :: omg_asym
         ! store precalculated energies E - E0(ns,nt,nb)
         real(rp), allocatable, private :: aux_energies(:,:,:)
 
@@ -59,13 +63,18 @@ module emh0_operator
     ! ns = number of symmetric stretch basis states
     ! nt = number of asymmetric stretch basis states
     ! nb = number of bending basis states
-    subroutine init_emh0(self, ns, nt, nb)
+    ! omegas = [omg_sym, omg_bend, omg_asym] - vib freqs
+    subroutine init_emh0(self, ns, nt, nb, omegas)
         class(TOperatorEmH0), intent(inout) :: self
         integer, intent(in) :: ns, nt, nb
+        real(rp), intent(in) :: omegas(3)
 
         self%ns = ns
         self%nt = nt
         self%nb = nb
+        self%omg_sym = omegas(1)
+        self%omg_bend = omegas(2)
+        self%omg_asym = omegas(3)
 
     end subroutine init_emh0
 
@@ -82,6 +91,7 @@ module emh0_operator
     subroutine precalc_energies(self, tot_energy)
         class(TOperatorEmH0), intent(inout) :: self
         real(rp), intent(in) :: tot_energy
+        real(rp) :: en
         integer :: is, it, ib
 
         if (allocated(self%aux_energies)) deallocate(self%aux_energies)
@@ -90,8 +100,9 @@ module emh0_operator
         do ib = 0, self%nb - 1
             do it = 0, self%nt - 1
                 do is = 0, self%ns - 1
-                    self%aux_energies(is,it,ib) = tot_energy &
-                        & - neutral_energy(is, it, ib)
+                    en = neutral_energy(is, it, ib, self%omg_sym, &
+                        & self%omg_bend, self%omg_asym) 
+                    self%aux_energies(is,it,ib) = tot_energy - en
                 end do
             end do
         end do

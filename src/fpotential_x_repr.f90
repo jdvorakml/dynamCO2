@@ -22,7 +22,19 @@ module fpotential_x_repr
     use fpotential
     implicit none
 
+    real(rp), private :: omg_sym, omg_bend, omg_asym
+
     contains
+
+    subroutine init_fpotential_x_repr(omg_s, omg_b, omg_t)
+        real(rp), intent(in) :: omg_s, omg_b, omg_t
+
+        omg_sym = omg_s
+        omg_bend = omg_b
+        omg_asym = omg_t
+
+    end subroutine init_fpotential_x_repr
+
 
     ! auxiliary function for x reprezentation
     ! return \sum_n chi_n(x) * f(E-En) * integral(n)
@@ -32,7 +44,7 @@ module fpotential_x_repr
         real(rp), intent(in) :: tot_energy, s, t, rho, phi, alp1, alp2, &
             & b1, b2
         complex(rp) :: g, chi, f
-        real(rp) :: ele
+        real(rp) :: ele, en
         integer :: ns, nt, nb, ib, j, lb, it, is
 
         ns = size(integral, 1)
@@ -47,7 +59,9 @@ module fpotential_x_repr
                     do is = 0, ns - 1
                         chi = vib_basis_fn_x_repr(is, it, ib, lb, s, t, &
                             & rho, phi)
-                        ele = tot_energy - neutral_energy(is, it, ib)
+                        en = neutral_energy(is, it, ib, omg_sym, &
+                                & omg_bend, omg_asym)
+                        ele = tot_energy - en
                         f = f_epart(ele, alp1, alp2, b1, b2)
 
                         g = g + chi * f * integral(is,it,ib,lb)
