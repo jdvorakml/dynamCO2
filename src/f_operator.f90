@@ -101,52 +101,52 @@ module f_operator
         complex(rp), allocatable, private :: vpz_t_vpz_tQmin3(:,:,:,:)
 
         ! auxiliary arrays to store energy-dependent terms of F(E) operator
-        complex(rp), allocatable, private :: f_e_vpp0_vpp0(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpp0_vpp2b1(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpp0_vpp2b2(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpp0_vpp2u(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpp2b1_vpp2b1(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpp2b1_vpp2b2(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpp2b1_vpp2u(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpp2b2_vpp2b2(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpp2b2_vpp2u(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpp2u_vpp2u(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_wpp1_wpp1(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_wpp1_wpp2(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_wpp2_wpp2(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vsp_vsp(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vss0_vss0(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vss0_vss2b(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vss0_vss2u(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vss2b_vss2b(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vss2b_vss2u(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vss2u_vss2u(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vsz_vsz(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpp0_vsp(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpp2b1_vsp(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpp2b2_vsp(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpp2u_vsp(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpp0_wpp1(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpp2b1_wpp1(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpp2b2_wpp1(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpp2u_wpp1(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpp0_wpp2(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpp2b1_wpp2(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpp2b2_wpp2(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpp2u_wpp2(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vps_vss0(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vps_vss2b(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vps_vss2u(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_wps_vss0(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_wps_vss2b(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_wps_vss2u(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vps_vps(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vps_wps(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_wps_wps(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpz_vsz(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vpz_vpz(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vsp_wpp1(:,:,:,:)
-        complex(rp), allocatable, private :: f_e_vsp_wpp2(:,:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp0_vpp0(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp0_vpp2b1(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp0_vpp2b2(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp0_vpp2u(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp2b1_vpp2b1(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp2b1_vpp2b2(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp2b1_vpp2u(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp2b2_vpp2b2(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp2b2_vpp2u(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp2u_vpp2u(:,:,:)
+        complex(rp), allocatable, private :: f_e_wpp1_wpp1(:,:,:)
+        complex(rp), allocatable, private :: f_e_wpp1_wpp2(:,:,:)
+        complex(rp), allocatable, private :: f_e_wpp2_wpp2(:,:,:)
+        complex(rp), allocatable, private :: f_e_vsp_vsp(:,:,:)
+        complex(rp), allocatable, private :: f_e_vss0_vss0(:,:,:)
+        complex(rp), allocatable, private :: f_e_vss0_vss2b(:,:,:)
+        complex(rp), allocatable, private :: f_e_vss0_vss2u(:,:,:)
+        complex(rp), allocatable, private :: f_e_vss2b_vss2b(:,:,:)
+        complex(rp), allocatable, private :: f_e_vss2b_vss2u(:,:,:)
+        complex(rp), allocatable, private :: f_e_vss2u_vss2u(:,:,:)
+        complex(rp), allocatable, private :: f_e_vsz_vsz(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp0_vsp(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp2b1_vsp(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp2b2_vsp(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp2u_vsp(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp0_wpp1(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp2b1_wpp1(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp2b2_wpp1(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp2u_wpp1(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp0_wpp2(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp2b1_wpp2(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp2b2_wpp2(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpp2u_wpp2(:,:,:)
+        complex(rp), allocatable, private :: f_e_vps_vss0(:,:,:)
+        complex(rp), allocatable, private :: f_e_vps_vss2b(:,:,:)
+        complex(rp), allocatable, private :: f_e_vps_vss2u(:,:,:)
+        complex(rp), allocatable, private :: f_e_wps_vss0(:,:,:)
+        complex(rp), allocatable, private :: f_e_wps_vss2b(:,:,:)
+        complex(rp), allocatable, private :: f_e_wps_vss2u(:,:,:)
+        complex(rp), allocatable, private :: f_e_vps_vps(:,:,:)
+        complex(rp), allocatable, private :: f_e_vps_wps(:,:,:)
+        complex(rp), allocatable, private :: f_e_wps_wps(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpz_vsz(:,:,:)
+        complex(rp), allocatable, private :: f_e_vpz_vpz(:,:,:)
+        complex(rp), allocatable, private :: f_e_vsp_wpp1(:,:,:)
+        complex(rp), allocatable, private :: f_e_vsp_wpp2(:,:,:)
 
         contains
             ! initialize object
@@ -269,7 +269,7 @@ module f_operator
         if (allocated(self%f_e_vsp_wpp1)) deallocate(self%f_e_vsp_wpp1)
         if (allocated(self%f_e_vsp_wpp2)) deallocate(self%f_e_vsp_wpp2)
 
-        allocate(self%f_e_vpp0_vsp(0:self%ns-1,0:self%nt-1,0:self%nb-1,-2:2))
+        allocate(self%f_e_vpp0_vsp(0:self%ns-1,0:self%nt-1,0:self%nb-1))
         allocate(self%f_e_vpp0_vpp0, mold=self%f_e_vpp0_vsp)
         allocate(self%f_e_vpp0_vpp2b1, mold=self%f_e_vpp0_vsp)
         allocate(self%f_e_vpp0_vpp2b2, mold=self%f_e_vpp0_vsp)
@@ -746,9 +746,9 @@ module f_operator
     ! given energy tot_energy
     subroutine calc_f_e_term(tot_energy, f_term, alp1, alp2, b1, b2)
         real(rp), intent(in) :: tot_energy, alp1, alp2, b1, b2
-        complex(rp), intent(out) :: f_term(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: f_term(0:,0:,0:)
         real(rp) :: alpha, beta, a, api, gal, piOsin, cosal, ele, del, gm
-        integer :: ns, nt, nb, ib, j, lb, it, is
+        integer :: ns, nt, nb, ib, it, is
 
         ns = size(f_term, 1)
         nt = size(f_term, 2)
@@ -767,20 +767,17 @@ module f_operator
         cosal = cos(pi * alpha)
 
         do ib = 0, nb - 1
-            j = lval(ib)
-            do lb = -j, j, 2
-                do it = 0, nt - 1
-                    do is = 0, ns - 1
-                        ele = tot_energy - neutral_energy(is, it, ib)
-                        del = a * delta_int_opt(ele, alpha, beta, gal, &
-                            & piOsin, cosal)
-                        if (ele < 0.0_rp) then
-                            gm = 0.0_rp
-                        else
-                            gm = api * ele**alpha * exp(-beta * ele)
-                        end if
-                        f_term(is,it,ib,lb) = del - imag_i * gm
-                    end do
+            do it = 0, nt - 1
+                do is = 0, ns - 1
+                    ele = tot_energy - neutral_energy(is, it, ib)
+                    del = a * delta_int_opt(ele, alpha, beta, gal, &
+                        & piOsin, cosal)
+                    if (ele < 0.0_rp) then
+                        gm = 0.0_rp
+                    else
+                        gm = api * ele**alpha * exp(-beta * ele)
+                    end if
+                    f_term(is,it,ib) = del - imag_i * gm
                 end do
             end do
         end do
@@ -796,12 +793,12 @@ module f_operator
     subroutine f_energy_op(psi_in, psi, f_term, herm_conjg)
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
-        complex(rp), target, intent(in) :: f_term(0:,0:,0:,-2:)
+        complex(rp), target, intent(in) :: f_term(0:,0:,0:)
         logical, optional, intent(in) :: herm_conjg
         logical :: return_herm_conjg
         integer :: ns, nt, nb, is, it, ib, lb, j
-        complex(rp), pointer :: f(:,:,:,:)
-        complex(rp), target, allocatable :: f_pp(:,:,:,:)
+        complex(rp), pointer :: f(:,:,:)
+        complex(rp), target, allocatable :: f_pp(:,:,:)
 
         if (present(herm_conjg)) then
             return_herm_conjg = herm_conjg
@@ -831,7 +828,7 @@ module f_operator
             do lb = -j, j, 2
                 do it = 0, nt - 1
                     do is = 0, ns - 1
-                        psi(is,it,ib,lb) = f(is,it,ib,lb) * &
+                        psi(is,it,ib,lb) = f(is,it,ib) * &
                             & psi_in(is,it,ib,lb)
                     end do
                 end do
