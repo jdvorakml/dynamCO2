@@ -1,7 +1,7 @@
 module typedef
 
     ! =========================================================================
-    ! Definitions of derived types for model parameters
+    ! Definitions of basic derived types for model parameters
     ! =========================================================================
 
     use envir
