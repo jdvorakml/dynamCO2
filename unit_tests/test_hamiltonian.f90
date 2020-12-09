@@ -73,7 +73,8 @@ module test_hamiltonian
 
     subroutine test_THamiltonian(test)
         class(unit_test_type), intent(inout) :: test
-        real(rp) :: tot_energy
+        real(rp) :: tot_energy, omegas(3)
+        type(TModel) :: params
         type(THdParams) :: hd_params
         type(TVdeParams) :: vde_params
         type(THamiltonian) :: ham
@@ -88,8 +89,13 @@ module test_hamiltonian
         rho = 0.91_rp
         phi = 3.16_rp
 
-        call init_hd_params(hd_params)
-        call init_vde_params(vde_params)
+        call get_model_parameters('model1', 'full', params)
+        hd_params = params%hd_params
+        vde_params = params%vde_params
+        omegas = [params%omg_sym, params%omg_bend, params%omg_asym]
+
+        call init_emh0_x_repr(omegas(1), omegas(2), omegas(3))
+        call init_fpotential_x_repr(omegas(1), omegas(2), omegas(3))
 
         ! x repr
         g = (0.0_rp, 0.0_rp)
@@ -104,7 +110,7 @@ module test_hamiltonian
         g = g - g2
 
         ! oscil repr
-        call ham%init(ns, nt, nb)
+        call ham%init(ns, nt, nb, params)
         call ham%apply_op(psi_in, psi, tot_energy)
 
         do d = 1, 3
@@ -140,18 +146,20 @@ module test_hamiltonian
     subroutine test_get_initial_state(test)
         class(unit_test_type), intent(inout) :: test
         real(rp) :: ele_in, tol
-        type(TVdeParams) :: params
+        type(TModel) :: params
+        type(TVdeParams) :: vde_params
         type(THamiltonian) :: ham
         complex(rp) :: g
 
         tol = 1.0e-14_rp
         ele_in = 1.0_rp / phys_h0
 
+        call get_model_parameters('model1', 'full', params)
+        vde_params = params%vde_params
 
-        call init_vde_params(params)
-        call vde_in_all_states(ele_in, vib_in, psi2, params)
+        call vde_in_all_states(ele_in, vib_in, psi2, vde_params)
 
-        call ham%init(ns, nt, nb)
+        call ham%init(ns, nt, nb, params)
         call ham%get_initial_state(ele_in, 'all', psi)
 
         g = sum(conjg(psi2 - psi) * (psi2 - psi))
@@ -160,7 +168,7 @@ module test_hamiltonian
         call test%assert(0.0_rp, aimag(g), tol=tol)
 
 
-        call vde_in_one_e_sym(ele_in, 'p', vib_in, psi2, params)
+        call vde_in_one_e_sym(ele_in, 'p', vib_in, psi2, vde_params)
 
         call ham%get_initial_state(ele_in, 'p', psi)
 

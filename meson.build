@@ -186,7 +186,7 @@ if zofu.found() and zofu_driver.found()
                 fortran_args: extra_flags,
                )
     
-        test(exename, test_exe, timeout: 120)
+        test(exename, test_exe, timeout: 200)
     
     endforeach
 endif

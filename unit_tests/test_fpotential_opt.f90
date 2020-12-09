@@ -13,11 +13,16 @@ module test_fpotential_opt
     complex(rp), allocatable, private :: full_psi_in(:,:,:,:,:), &
         & full_psi(:,:,:,:,:), full_psi_in2(:,:,:,:,:)
     integer, parameter, private :: ns = 30, nt = 20, nb = 60
+    type(TVdeParams) :: vde_params
 
     contains
 
     subroutine setup()
         integer :: is, it, ib, lb, pp, d
+        type(TModel) :: params
+
+        call get_model_parameters('model1', 'full', params)
+        vde_params = params%vde_params
 
         call precalc_sqrt_for_lho_ops(max(ns,nt,nb)+10)
         call alloc_aux_arrays_for_f(ns, nt, nb)
@@ -104,19 +109,17 @@ module test_fpotential_opt
     subroutine test_f_energy_op(test)
         class(unit_test_type), intent(inout) :: test
         real(rp) :: tot_energy, tol, alp1, alp2, b1, b2, g, f
-        type(TVdeParams) :: params
 
         tol = 1e-14_rp
         tot_energy = 0.087_rp
 
-        call init_vde_params(params)
-        call precalc_all_f_energy_terms(tot_energy, ns, nt, nb, params)
+        call precalc_all_f_energy_terms(tot_energy, ns, nt, nb, vde_params)
 
         ! vpp0 & vpp0 
-        alp1 = params%vpp0%alp
-        b1 = params%vpp0%b
-        alp2 = params%vpp0%alp
-        b2 = params%vpp0%b
+        alp1 = vde_params%vpp0%alp
+        b1 = vde_params%vpp0%b
+        alp2 = vde_params%vpp0%alp
+        b2 = vde_params%vpp0%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp0_vpp0)
@@ -128,10 +131,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vpp0 & vpp2b1 
-        alp1 = params%vpp0%alp
-        b1 = params%vpp0%b
-        alp2 = params%vpp2b%alp1
-        b2 = params%vpp2b%b1
+        alp1 = vde_params%vpp0%alp
+        b1 = vde_params%vpp0%b
+        alp2 = vde_params%vpp2b%alp1
+        b2 = vde_params%vpp2b%b1
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp0_vpp2b1)
@@ -143,10 +146,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vpp0 & vpp2b2 
-        alp1 = params%vpp0%alp
-        b1 = params%vpp0%b
-        alp2 = params%vpp2b%alp2
-        b2 = params%vpp2b%b2
+        alp1 = vde_params%vpp0%alp
+        b1 = vde_params%vpp0%b
+        alp2 = vde_params%vpp2b%alp2
+        b2 = vde_params%vpp2b%b2
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp0_vpp2b2)
@@ -158,10 +161,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vpp0 & vpp2u
-        alp1 = params%vpp0%alp
-        b1 = params%vpp0%b
-        alp2 = params%vpp2u%alp
-        b2 = params%vpp2u%b
+        alp1 = vde_params%vpp0%alp
+        b1 = vde_params%vpp0%b
+        alp2 = vde_params%vpp2u%alp
+        b2 = vde_params%vpp2u%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp0_vpp2u)
@@ -173,10 +176,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vpp2b1 & vpp2b1
-        alp1 = params%vpp2b%alp1
-        b1 = params%vpp2b%b1
-        alp2 = params%vpp2b%alp1
-        b2 = params%vpp2b%b1
+        alp1 = vde_params%vpp2b%alp1
+        b1 = vde_params%vpp2b%b1
+        alp2 = vde_params%vpp2b%alp1
+        b2 = vde_params%vpp2b%b1
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp2b1_vpp2b1)
@@ -188,10 +191,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vpp2b1 & vpp2b2
-        alp1 = params%vpp2b%alp1
-        b1 = params%vpp2b%b1
-        alp2 = params%vpp2b%alp2
-        b2 = params%vpp2b%b2
+        alp1 = vde_params%vpp2b%alp1
+        b1 = vde_params%vpp2b%b1
+        alp2 = vde_params%vpp2b%alp2
+        b2 = vde_params%vpp2b%b2
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp2b1_vpp2b2)
@@ -203,10 +206,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vpp2b1 & vpp2u
-        alp1 = params%vpp2b%alp1
-        b1 = params%vpp2b%b1
-        alp2 = params%vpp2u%alp
-        b2 = params%vpp2u%b
+        alp1 = vde_params%vpp2b%alp1
+        b1 = vde_params%vpp2b%b1
+        alp2 = vde_params%vpp2u%alp
+        b2 = vde_params%vpp2u%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp2b1_vpp2u)
@@ -218,10 +221,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vpp2b2 & vpp2b2
-        alp1 = params%vpp2b%alp2
-        b1 = params%vpp2b%b2
-        alp2 = params%vpp2b%alp2
-        b2 = params%vpp2b%b2
+        alp1 = vde_params%vpp2b%alp2
+        b1 = vde_params%vpp2b%b2
+        alp2 = vde_params%vpp2b%alp2
+        b2 = vde_params%vpp2b%b2
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp2b2_vpp2b2)
@@ -233,10 +236,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vpp2b2 & vpp2u
-        alp1 = params%vpp2b%alp2
-        b1 = params%vpp2b%b2
-        alp2 = params%vpp2u%alp
-        b2 = params%vpp2u%b
+        alp1 = vde_params%vpp2b%alp2
+        b1 = vde_params%vpp2b%b2
+        alp2 = vde_params%vpp2u%alp
+        b2 = vde_params%vpp2u%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp2b2_vpp2u)
@@ -248,10 +251,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
       
         ! vpp2u & vpp2u
-        alp1 = params%vpp2u%alp
-        b1 = params%vpp2u%b
-        alp2 = params%vpp2u%alp
-        b2 = params%vpp2u%b
+        alp1 = vde_params%vpp2u%alp
+        b1 = vde_params%vpp2u%b
+        alp2 = vde_params%vpp2u%alp
+        b2 = vde_params%vpp2u%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp2u_vpp2u)
@@ -263,10 +266,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
       
         ! wpp1 & wpp1
-        alp1 = params%wpp%alp1
-        b1 = params%wpp%b1
-        alp2 = params%wpp%alp1
-        b2 = params%wpp%b1
+        alp1 = vde_params%wpp%alp1
+        b1 = vde_params%wpp%b1
+        alp2 = vde_params%wpp%alp1
+        b2 = vde_params%wpp%b1
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_wpp1_wpp1)
@@ -278,10 +281,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
        
         ! wpp1 & wpp2
-        alp1 = params%wpp%alp1
-        b1 = params%wpp%b1
-        alp2 = params%wpp%alp2
-        b2 = params%wpp%b2
+        alp1 = vde_params%wpp%alp1
+        b1 = vde_params%wpp%b1
+        alp2 = vde_params%wpp%alp2
+        b2 = vde_params%wpp%b2
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_wpp1_wpp2)
@@ -293,10 +296,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! wpp2 & wpp2
-        alp1 = params%wpp%alp2
-        b1 = params%wpp%b2
-        alp2 = params%wpp%alp2
-        b2 = params%wpp%b2
+        alp1 = vde_params%wpp%alp2
+        b1 = vde_params%wpp%b2
+        alp2 = vde_params%wpp%alp2
+        b2 = vde_params%wpp%b2
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_wpp2_wpp2)
@@ -308,10 +311,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vsp & vsp
-        alp1 = params%vsp%alp
-        b1 = params%vsp%b
-        alp2 = params%vsp%alp
-        b2 = params%vsp%b
+        alp1 = vde_params%vsp%alp
+        b1 = vde_params%vsp%b
+        alp2 = vde_params%vsp%alp
+        b2 = vde_params%vsp%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vsp_vsp)
@@ -323,10 +326,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vss0 & vss0
-        alp1 = params%vss0%alp
-        b1 = params%vss0%b
-        alp2 = params%vss0%alp
-        b2 = params%vss0%b
+        alp1 = vde_params%vss0%alp
+        b1 = vde_params%vss0%b
+        alp2 = vde_params%vss0%alp
+        b2 = vde_params%vss0%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vss0_vss0)
@@ -338,10 +341,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vss0 & vss2b
-        alp1 = params%vss0%alp
-        b1 = params%vss0%b
-        alp2 = params%vss2b%alp
-        b2 = params%vss2b%b
+        alp1 = vde_params%vss0%alp
+        b1 = vde_params%vss0%b
+        alp2 = vde_params%vss2b%alp
+        b2 = vde_params%vss2b%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vss0_vss2b)
@@ -353,10 +356,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vss0 & vss2u
-        alp1 = params%vss0%alp
-        b1 = params%vss0%b
-        alp2 = params%vss2u%alp
-        b2 = params%vss2u%b
+        alp1 = vde_params%vss0%alp
+        b1 = vde_params%vss0%b
+        alp2 = vde_params%vss2u%alp
+        b2 = vde_params%vss2u%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vss0_vss2u)
@@ -368,10 +371,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vss2b & vss2b
-        alp1 = params%vss2b%alp
-        b1 = params%vss2b%b
-        alp2 = params%vss2b%alp
-        b2 = params%vss2b%b
+        alp1 = vde_params%vss2b%alp
+        b1 = vde_params%vss2b%b
+        alp2 = vde_params%vss2b%alp
+        b2 = vde_params%vss2b%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vss2b_vss2b)
@@ -383,10 +386,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vss2b & vss2u
-        alp1 = params%vss2b%alp
-        b1 = params%vss2b%b
-        alp2 = params%vss2u%alp
-        b2 = params%vss2u%b
+        alp1 = vde_params%vss2b%alp
+        b1 = vde_params%vss2b%b
+        alp2 = vde_params%vss2u%alp
+        b2 = vde_params%vss2u%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vss2b_vss2u)
@@ -398,10 +401,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
        
         ! vss2u & vss2u
-        alp1 = params%vss2u%alp
-        b1 = params%vss2u%b
-        alp2 = params%vss2u%alp
-        b2 = params%vss2u%b
+        alp1 = vde_params%vss2u%alp
+        b1 = vde_params%vss2u%b
+        alp2 = vde_params%vss2u%alp
+        b2 = vde_params%vss2u%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vss2u_vss2u)
@@ -413,10 +416,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
        
         ! vsz & vsz
-        alp1 = params%vsz%alp
-        b1 = params%vsz%b
-        alp2 = params%vsz%alp
-        b2 = params%vsz%b
+        alp1 = vde_params%vsz%alp
+        b1 = vde_params%vsz%b
+        alp2 = vde_params%vsz%alp
+        b2 = vde_params%vsz%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vsz_vsz)
@@ -427,10 +430,10 @@ module test_fpotential_opt
 
         call test%assert(g, f, tol=tol)
         ! vpp0 & vsp 
-        alp1 = params%vpp0%alp
-        b1 = params%vpp0%b
-        alp2 = params%vsp%alp
-        b2 = params%vsp%b
+        alp1 = vde_params%vpp0%alp
+        b1 = vde_params%vpp0%b
+        alp2 = vde_params%vsp%alp
+        b2 = vde_params%vsp%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp0_vsp)
@@ -446,10 +449,10 @@ module test_fpotential_opt
 
 
         ! vpp2b1 & vsp 
-        alp1 = params%vpp2b%alp1
-        b1 = params%vpp2b%b1
-        alp2 = params%vsp%alp
-        b2 = params%vsp%b
+        alp1 = vde_params%vpp2b%alp1
+        b1 = vde_params%vpp2b%b1
+        alp2 = vde_params%vsp%alp
+        b2 = vde_params%vsp%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp2b1_vsp)
@@ -461,10 +464,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vpp2b2 & vsp 
-        alp1 = params%vpp2b%alp2
-        b1 = params%vpp2b%b2
-        alp2 = params%vsp%alp
-        b2 = params%vsp%b
+        alp1 = vde_params%vpp2b%alp2
+        b1 = vde_params%vpp2b%b2
+        alp2 = vde_params%vsp%alp
+        b2 = vde_params%vsp%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp2b2_vsp)
@@ -476,10 +479,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vpp2u & vsp 
-        alp1 = params%vpp2u%alp
-        b1 = params%vpp2u%b
-        alp2 = params%vsp%alp
-        b2 = params%vsp%b
+        alp1 = vde_params%vpp2u%alp
+        b1 = vde_params%vpp2u%b
+        alp2 = vde_params%vsp%alp
+        b2 = vde_params%vsp%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp2u_vsp)
@@ -491,10 +494,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vpp0 & wpp1
-        alp1 = params%vpp0%alp
-        b1 = params%vpp0%b
-        alp2 = params%wpp%alp1
-        b2 = params%wpp%b1
+        alp1 = vde_params%vpp0%alp
+        b1 = vde_params%vpp0%b
+        alp2 = vde_params%wpp%alp1
+        b2 = vde_params%wpp%b1
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp0_wpp1)
@@ -506,10 +509,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vpp2b1 & wpp1
-        alp1 = params%vpp2b%alp1
-        b1 = params%vpp2b%b1
-        alp2 = params%wpp%alp1
-        b2 = params%wpp%b1
+        alp1 = vde_params%vpp2b%alp1
+        b1 = vde_params%vpp2b%b1
+        alp2 = vde_params%wpp%alp1
+        b2 = vde_params%wpp%b1
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp2b1_wpp1)
@@ -521,10 +524,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vpp2b2 & wpp1
-        alp1 = params%vpp2b%alp2
-        b1 = params%vpp2b%b2
-        alp2 = params%wpp%alp1
-        b2 = params%wpp%b1
+        alp1 = vde_params%vpp2b%alp2
+        b1 = vde_params%vpp2b%b2
+        alp2 = vde_params%wpp%alp1
+        b2 = vde_params%wpp%b1
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp2b2_wpp1)
@@ -536,10 +539,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vpp2u & wpp1
-        alp1 = params%vpp2u%alp
-        b1 = params%vpp2u%b
-        alp2 = params%wpp%alp1
-        b2 = params%wpp%b1
+        alp1 = vde_params%vpp2u%alp
+        b1 = vde_params%vpp2u%b
+        alp2 = vde_params%wpp%alp1
+        b2 = vde_params%wpp%b1
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp2u_wpp1)
@@ -551,10 +554,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vpp0 & wpp2
-        alp1 = params%vpp0%alp
-        b1 = params%vpp0%b
-        alp2 = params%wpp%alp2
-        b2 = params%wpp%b2
+        alp1 = vde_params%vpp0%alp
+        b1 = vde_params%vpp0%b
+        alp2 = vde_params%wpp%alp2
+        b2 = vde_params%wpp%b2
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp0_wpp2)
@@ -566,10 +569,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vpp2b1 & wpp2
-        alp1 = params%vpp2b%alp1
-        b1 = params%vpp2b%b1
-        alp2 = params%wpp%alp2
-        b2 = params%wpp%b2
+        alp1 = vde_params%vpp2b%alp1
+        b1 = vde_params%vpp2b%b1
+        alp2 = vde_params%wpp%alp2
+        b2 = vde_params%wpp%b2
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp2b1_wpp2)
@@ -581,10 +584,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vpp2b2 & wpp2
-        alp1 = params%vpp2b%alp2
-        b1 = params%vpp2b%b2
-        alp2 = params%wpp%alp2
-        b2 = params%wpp%b2
+        alp1 = vde_params%vpp2b%alp2
+        b1 = vde_params%vpp2b%b2
+        alp2 = vde_params%wpp%alp2
+        b2 = vde_params%wpp%b2
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp2b2_wpp2)
@@ -596,10 +599,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vpp2u & wpp2
-        alp1 = params%vpp2u%alp
-        b1 = params%vpp2u%b
-        alp2 = params%wpp%alp2
-        b2 = params%wpp%b2
+        alp1 = vde_params%vpp2u%alp
+        b1 = vde_params%vpp2u%b
+        alp2 = vde_params%wpp%alp2
+        b2 = vde_params%wpp%b2
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpp2u_wpp2)
@@ -611,10 +614,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vps & vss0
-        alp1 = params%vps%alp
-        b1 = params%vps%b
-        alp2 = params%vss0%alp
-        b2 = params%vss0%b
+        alp1 = vde_params%vps%alp
+        b1 = vde_params%vps%b
+        alp2 = vde_params%vss0%alp
+        b2 = vde_params%vss0%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vps_vss0)
@@ -626,10 +629,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vps & vss2b
-        alp1 = params%vps%alp
-        b1 = params%vps%b
-        alp2 = params%vss2b%alp
-        b2 = params%vss2b%b
+        alp1 = vde_params%vps%alp
+        b1 = vde_params%vps%b
+        alp2 = vde_params%vss2b%alp
+        b2 = vde_params%vss2b%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vps_vss2b)
@@ -641,10 +644,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vps & vss2u
-        alp1 = params%vps%alp
-        b1 = params%vps%b
-        alp2 = params%vss2u%alp
-        b2 = params%vss2u%b
+        alp1 = vde_params%vps%alp
+        b1 = vde_params%vps%b
+        alp2 = vde_params%vss2u%alp
+        b2 = vde_params%vss2u%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vps_vss2u)
@@ -656,10 +659,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! wps & vss0
-        alp1 = params%wps%alp
-        b1 = params%wps%b
-        alp2 = params%vss0%alp
-        b2 = params%vss0%b
+        alp1 = vde_params%wps%alp
+        b1 = vde_params%wps%b
+        alp2 = vde_params%vss0%alp
+        b2 = vde_params%vss0%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_wps_vss0)
@@ -671,10 +674,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! wps & vss2b
-        alp1 = params%wps%alp
-        b1 = params%wps%b
-        alp2 = params%vss2b%alp
-        b2 = params%vss2b%b
+        alp1 = vde_params%wps%alp
+        b1 = vde_params%wps%b
+        alp2 = vde_params%vss2b%alp
+        b2 = vde_params%vss2b%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_wps_vss2b)
@@ -686,10 +689,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! wps & vss2u
-        alp1 = params%wps%alp
-        b1 = params%wps%b
-        alp2 = params%vss2u%alp
-        b2 = params%vss2u%b
+        alp1 = vde_params%wps%alp
+        b1 = vde_params%wps%b
+        alp2 = vde_params%vss2u%alp
+        b2 = vde_params%vss2u%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_wps_vss2u)
@@ -701,8 +704,8 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vps & vps
-        alp1 = params%vps%alp
-        b1 = params%vps%b
+        alp1 = vde_params%vps%alp
+        b1 = vde_params%vps%b
         alp2 = alp1
         b2 = b1
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
@@ -716,10 +719,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vps & wps
-        alp1 = params%vps%alp
-        b1 = params%vps%b
-        alp2 = params%wps%alp
-        b2 = params%wps%b
+        alp1 = vde_params%vps%alp
+        b1 = vde_params%vps%b
+        alp2 = vde_params%wps%alp
+        b2 = vde_params%wps%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vps_wps)
@@ -731,10 +734,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! wps & wps
-        alp1 = params%wps%alp
-        b1 = params%wps%b
-        alp2 = params%wps%alp
-        b2 = params%wps%b
+        alp1 = vde_params%wps%alp
+        b1 = vde_params%wps%b
+        alp2 = vde_params%wps%alp
+        b2 = vde_params%wps%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_wps_wps)
@@ -746,10 +749,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vpz & vsz
-        alp1 = params%vpz%alp
-        b1 = params%vpz%b
-        alp2 = params%vsz%alp
-        b2 = params%vsz%b
+        alp1 = vde_params%vpz%alp
+        b1 = vde_params%vpz%b
+        alp2 = vde_params%vsz%alp
+        b2 = vde_params%vsz%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpz_vsz)
@@ -761,10 +764,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vpz & vpz
-        alp1 = params%vpz%alp
-        b1 = params%vpz%b
-        alp2 = params%vpz%alp
-        b2 = params%vpz%b
+        alp1 = vde_params%vpz%alp
+        b1 = vde_params%vpz%b
+        alp2 = vde_params%vpz%alp
+        b2 = vde_params%vpz%b
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vpz_vpz)
@@ -776,10 +779,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vsp & wpp1
-        alp1 = params%vsp%alp
-        b1 = params%vsp%b
-        alp2 = params%wpp%alp1
-        b2 = params%wpp%b1
+        alp1 = vde_params%vsp%alp
+        b1 = vde_params%vsp%b
+        alp2 = vde_params%wpp%alp1
+        b2 = vde_params%wpp%b1
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vsp_wpp1)
@@ -791,10 +794,10 @@ module test_fpotential_opt
         call test%assert(g, f, tol=tol)
 
         ! vsp & wpp2
-        alp1 = params%vsp%alp
-        b1 = params%vsp%b
-        alp2 = params%wpp%alp2
-        b2 = params%wpp%b2
+        alp1 = vde_params%vsp%alp
+        b1 = vde_params%vsp%b
+        alp2 = vde_params%wpp%alp2
+        b2 = vde_params%wpp%b2
         call f_e_operator(psi_in, psi, tot_energy, alp1, alp2, b1, b2)
         g = abs(sum(psi))
         call f_energy_op(psi_in, psi, f_e_vsp_wpp2)
@@ -810,23 +813,22 @@ module test_fpotential_opt
     subroutine test_f_column1_op(test)
         class(unit_test_type), intent(inout) :: test
         real(rp) :: tot_energy, tol, g, f, time
-        type(TVdeParams) :: params
         !integer :: i, is, it, ib, lb, j
         !real(rp) :: hlp, diff, error, error_sum
 
         tol = 1e-14_rp
         tot_energy = 0.087_rp
 
-        call init_vde_params(params)
-        call precalc_all_f_energy_terms(tot_energy, ns, nt, nb, params)
+        call init_vde_vde_params(vde_params)
+        call precalc_all_f_energy_terms(tot_energy, ns, nt, nb, vde_params)
 
         ! F++|psi_in>
         time = tick()
-        call f_pp_element_op(psi_in, psi, tot_energy, params)
+        call f_pp_element_op(psi_in, psi, tot_energy, vde_params)
         print *, 'time old = ', tock(time)
 
         time = tick()
-        call f_column1_op(psi_in, psi1, psi2, psi3, params)
+        call f_column1_op(psi_in, psi1, psi2, psi3, vde_params)
         print *, 'time new = ', tock(time)
 
         g = abs(sum(psi))
@@ -839,7 +841,7 @@ module test_fpotential_opt
 
         ! FS+|psi_in>
         time = tick()
-        call f_sp_element_op(psi_in, psi, tot_energy, params)
+        call f_sp_element_op(psi_in, psi, tot_energy, vde_params)
         print *, 'time old = ', tock(time)
 
         g = abs(sum(psi))
@@ -852,7 +854,7 @@ module test_fpotential_opt
 
         ! F-+|psi_in>
         time = tick()
-        call f_mp_element_op(psi_in, psi, tot_energy, params)
+        call f_mp_element_op(psi_in, psi, tot_energy, vde_params)
         print *, 'time old = ', tock(time)
 
         g = abs(sum(psi))
@@ -895,23 +897,21 @@ module test_fpotential_opt
     subroutine test_f_column2_op(test)
         class(unit_test_type), intent(inout) :: test
         real(rp) :: tot_energy, tol, g, f, time
-        type(TVdeParams) :: params
        ! integer :: i, is, it, ib, lb, j
        ! real(rp) :: hlp, diff, error, error_sum
 
         tol = 1e-14_rp
         tot_energy = 0.162_rp
 
-        call init_vde_params(params)
-        call precalc_all_f_energy_terms(tot_energy, ns, nt, nb, params)
+        call precalc_all_f_energy_terms(tot_energy, ns, nt, nb, vde_params)
 
         ! F+S|psi_in>
         time = tick()
-        call f_ps_element_op(psi_in, psi, tot_energy, params)
+        call f_ps_element_op(psi_in, psi, tot_energy, vde_params)
         print *, 'time old = ', tock(time)
 
         time = tick()
-        call f_column2_op(psi_in, psi1, psi2, psi3, params)
+        call f_column2_op(psi_in, psi1, psi2, psi3, vde_params)
         print *, 'time new = ', tock(time)
 
         g = abs(sum(psi))
@@ -924,7 +924,7 @@ module test_fpotential_opt
  
         ! FSS|psi_in>
         time = tick()
-        call f_ss_element_op(psi_in, psi, tot_energy, params)
+        call f_ss_element_op(psi_in, psi, tot_energy, vde_params)
         print *, 'time old = ', tock(time)
 
         g = abs(sum(psi))
@@ -937,7 +937,7 @@ module test_fpotential_opt
 
         ! F-S|psi_in>
         time = tick()
-        call f_ms_element_op(psi_in, psi, tot_energy, params)
+        call f_ms_element_op(psi_in, psi, tot_energy, vde_params)
         print *, 'time old = ', tock(time)
 
         g = abs(sum(psi))
@@ -980,21 +980,19 @@ module test_fpotential_opt
     subroutine test_f_column3_op(test)
         class(unit_test_type), intent(inout) :: test
         real(rp) :: tot_energy, tol, g, f, time
-        type(TVdeParams) :: params
 
         tol = 1e-14_rp
         tot_energy = 0.203_rp
 
-        call init_vde_params(params)
-        call precalc_all_f_energy_terms(tot_energy, ns, nt, nb, params)
+        call precalc_all_f_energy_terms(tot_energy, ns, nt, nb, vde_params)
 
         ! F+-|psi_in>
         time = tick()
-        call f_pm_element_op(psi_in, psi, tot_energy, params)
+        call f_pm_element_op(psi_in, psi, tot_energy, vde_params)
         print *, 'time old = ', tock(time)
 
         time = tick()
-        call f_column3_op(psi_in, psi1, psi2, psi3, params)
+        call f_column3_op(psi_in, psi1, psi2, psi3, vde_params)
         print *, 'time new = ', tock(time)
 
         g = abs(sum(psi))
@@ -1007,7 +1005,7 @@ module test_fpotential_opt
  
         ! FS-|psi_in>
         time = tick()
-        call f_sm_element_op(psi_in, psi, tot_energy, params)
+        call f_sm_element_op(psi_in, psi, tot_energy, vde_params)
         print *, 'time old = ', tock(time)
 
         g = abs(sum(psi))
@@ -1020,7 +1018,7 @@ module test_fpotential_opt
 
         ! F--|psi_in>
         time = tick()
-        call f_mm_element_op(psi_in, psi, tot_energy, params)
+        call f_mm_element_op(psi_in, psi, tot_energy, vde_params)
         print *, 'time old = ', tock(time)
 
         g = abs(sum(psi))
@@ -1038,25 +1036,22 @@ module test_fpotential_opt
         class(unit_test_type), intent(inout) :: test
         real(rp) :: tot_energy, tol, g, f, time
         complex(rp) :: gg, ff
-        type(TVdeParams) :: params
 
         tol = 1e-14_rp
         tot_energy = 0.203_rp
 
-        call init_vde_params(params)
-
         time = tick()
-        call precalc_all_f_energy_terms(tot_energy, ns, nt, nb, params)
+        call precalc_all_f_energy_terms(tot_energy, ns, nt, nb, vde_params)
         print *, 'energy time = ', tock(time)
 
         time = tick()
-        call full_f_op(full_psi_in, full_psi, tot_energy, params)
+        call full_f_op(full_psi_in, full_psi, tot_energy, vde_params)
         print *, 'old time = ', tock(time)
 
         g = abs(sum(full_psi))
 
         time = tick()
-        call full_f_op_opt(full_psi_in, full_psi, params)
+        call full_f_op_opt(full_psi_in, full_psi, vde_params)
         print *, 'new time = ', tock(time)
 
         f = abs(sum(full_psi))
@@ -1068,10 +1063,10 @@ module test_fpotential_opt
 
        
         ! test hermitian conjugate
-        call full_f_op_opt(full_psi_in2, full_psi, params, herm_conjg=.true.)
+        call full_f_op_opt(full_psi_in2, full_psi, vde_params, herm_conjg=.true.)
         gg = sum(full_psi)
 
-        call full_f_op_opt(full_psi_in2, full_psi, params)
+        call full_f_op_opt(full_psi_in2, full_psi, vde_params)
         ff = conjg(sum(full_psi))
 
         print *, gg
@@ -1087,14 +1082,11 @@ module test_fpotential_opt
         class(unit_test_type), intent(inout) :: test
         real(rp) :: tot_energy, tol
         complex(rp) :: g, f
-        type(TVdeParams) :: params
 
         tol = 1e-14_rp
         tot_energy = 0.087_rp
 
-        call init_vde_params(params)
-        call precalc_all_f_energy_terms(tot_energy, ns, nt, nb, params)
-
+        call precalc_all_f_energy_terms(tot_energy, ns, nt, nb, vde_params)
 
         psi_in = 0.0_rp
         call f_energy_op(psi_in2, psi, f_e_vpp0_vpp0, herm_conjg=.false.)

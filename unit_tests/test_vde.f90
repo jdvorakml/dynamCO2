@@ -18,11 +18,15 @@ module test_vde
     complex(rp), allocatable, private :: psi5(:,:,:,:,:)
     complex(rp), allocatable, private :: psi_in(:,:,:,:,:), vib_out(:,:,:,:)
     complex(rp), allocatable, private :: vib(:,:,:,:)
-
+    type(TVdeParams) :: vde_params
     contains
 
     subroutine setup()
         integer :: ns, nt, nb, is, it, ib, lb, pp, d
+        type(TModel) :: params
+
+        call get_model_parameters('model1', 'full', params)
+        vde_params = params%vde_params
 
         ns = 30
         nt = 20
@@ -77,7 +81,6 @@ module test_vde
 
     subroutine test_vde_in_pp(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
         integer :: d
@@ -90,10 +93,9 @@ module test_vde
         rho = 2.64_rp
         phi = 3.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_in_pp_x_repr(vib_in, energy, s, t, rho, phi, params)
-        call vde_in_pp(energy, vib_in, psi, params)
+        g = vde_in_pp_x_repr(vib_in, energy, s, t, rho, phi, vde_params)
+        call vde_in_pp(energy, vib_in, psi, vde_params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -107,7 +109,6 @@ module test_vde
    
     subroutine test_vde_in_ps(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
         integer :: d
@@ -120,11 +121,10 @@ module test_vde
         rho = 2.64_rp
         phi = 3.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_in_ps_x_repr(vib_in, energy, s, t, rho, phi, params)
+        g = vde_in_ps_x_repr(vib_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_in_ps(energy, vib_in, psi, params)
+        call vde_in_ps(energy, vib_in, psi, vde_params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -138,7 +138,6 @@ module test_vde
 
     subroutine test_vde_in_pm(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
         integer :: d
@@ -151,11 +150,10 @@ module test_vde
         rho = 4.64_rp
         phi = 8.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_in_pm_x_repr(vib_in, energy, s, t, rho, phi, params)
+        g = vde_in_pm_x_repr(vib_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_in_pm(energy, vib_in, psi, params)
+        call vde_in_pm(energy, vib_in, psi, vde_params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -169,7 +167,6 @@ module test_vde
 
     subroutine test_vde_in_pz(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
         integer :: d
@@ -182,11 +179,10 @@ module test_vde
         rho = 2.64_rp
         phi = 3.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_in_pz_x_repr(vib_in, energy, s, t, rho, phi, params)
+        g = vde_in_pz_x_repr(vib_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_in_pz(energy, vib_in, psi, params)
+        call vde_in_pz(energy, vib_in, psi, vde_params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -200,7 +196,6 @@ module test_vde
  
     subroutine test_vde_in_sp(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
         integer :: d
@@ -213,11 +208,10 @@ module test_vde
         rho = 2.64_rp
         phi = 3.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_in_sp_x_repr(vib_in, energy, s, t, rho, phi, params)
+        g = vde_in_sp_x_repr(vib_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_in_sp(energy, vib_in, psi, params)
+        call vde_in_sp(energy, vib_in, psi, vde_params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -231,7 +225,6 @@ module test_vde
 
     subroutine test_vde_in_ss(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
         integer :: d
@@ -244,11 +237,10 @@ module test_vde
         rho = 2.64_rp
         phi = 3.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_in_ss_x_repr(vib_in, energy, s, t, rho, phi, params)
+        g = vde_in_ss_x_repr(vib_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_in_ss(energy, vib_in, psi, params)
+        call vde_in_ss(energy, vib_in, psi, vde_params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -262,7 +254,6 @@ module test_vde
 
     subroutine test_vde_in_sm(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
         integer :: d
@@ -275,11 +266,10 @@ module test_vde
         rho = 2.64_rp
         phi = 3.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_in_sm_x_repr(vib_in, energy, s, t, rho, phi, params)
+        g = vde_in_sm_x_repr(vib_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_in_sm(energy, vib_in, psi, params)
+        call vde_in_sm(energy, vib_in, psi, vde_params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -293,7 +283,6 @@ module test_vde
 
     subroutine test_vde_in_sz(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
         integer :: d
@@ -306,11 +295,10 @@ module test_vde
         rho = 2.64_rp
         phi = 3.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_in_sz_x_repr(vib_in, energy, s, t, rho, phi, params)
+        g = vde_in_sz_x_repr(vib_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_in_sz(energy, vib_in, psi, params)
+        call vde_in_sz(energy, vib_in, psi, vde_params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -324,7 +312,6 @@ module test_vde
 
     subroutine test_vde_in_mp(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
         integer :: d
@@ -337,11 +324,10 @@ module test_vde
         rho = 1.17_rp
         phi = 6.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_in_mp_x_repr(vib_in, energy, s, t, rho, phi, params)
+        g = vde_in_mp_x_repr(vib_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_in_mp(energy, vib_in, psi, params)
+        call vde_in_mp(energy, vib_in, psi, vde_params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -355,7 +341,6 @@ module test_vde
 
     subroutine test_vde_in_ms(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
         integer :: d
@@ -368,11 +353,10 @@ module test_vde
         rho = 1.17_rp
         phi = 6.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_in_ms_x_repr(vib_in, energy, s, t, rho, phi, params)
+        g = vde_in_ms_x_repr(vib_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_in_ms(energy, vib_in, psi, params)
+        call vde_in_ms(energy, vib_in, psi, vde_params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -386,7 +370,6 @@ module test_vde
 
     subroutine test_vde_in_mm(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
         integer :: d
@@ -399,11 +382,10 @@ module test_vde
         rho = 1.17_rp
         phi = 6.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_in_mm_x_repr(vib_in, energy, s, t, rho, phi, params)
+        g = vde_in_mm_x_repr(vib_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_in_mm(energy, vib_in, psi, params)
+        call vde_in_mm(energy, vib_in, psi, vde_params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -417,7 +399,6 @@ module test_vde
 
     subroutine test_vde_in_mz(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
         integer :: d
@@ -430,11 +411,10 @@ module test_vde
         rho = 1.17_rp
         phi = 6.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_in_mz_x_repr(vib_in, energy, s, t, rho, phi, params)
+        g = vde_in_mz_x_repr(vib_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_in_mz(energy, vib_in, psi, params)
+        call vde_in_mz(energy, vib_in, psi, vde_params)
         f = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
 
         !print *, g
@@ -448,7 +428,6 @@ module test_vde
 
     subroutine test_vde_out_pp(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
 
@@ -459,11 +438,10 @@ module test_vde
         rho = 0.47_rp
         phi = -3.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_out_pp_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_out_pp_x_repr(psi_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_out_pp(energy, psi_in, vib_out, params)
+        call vde_out_pp(energy, psi_in, vib_out, vde_params)
         f = vib_fn_expansion_x_repr(vib_out, s, t, rho, phi)
 
         print *, g
@@ -477,7 +455,6 @@ module test_vde
 
     subroutine test_vde_out_ps(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
 
@@ -488,11 +465,10 @@ module test_vde
         rho = 0.47_rp
         phi = -3.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_out_ps_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_out_ps_x_repr(psi_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_out_ps(energy, psi_in, vib_out, params)
+        call vde_out_ps(energy, psi_in, vib_out, vde_params)
         f = vib_fn_expansion_x_repr(vib_out, s, t, rho, phi)
 
         !print *, g
@@ -506,7 +482,6 @@ module test_vde
 
     subroutine test_vde_out_pm(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
 
@@ -517,11 +492,10 @@ module test_vde
         rho = 0.47_rp
         phi = -3.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_out_pm_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_out_pm_x_repr(psi_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_out_pm(energy, psi_in, vib_out, params)
+        call vde_out_pm(energy, psi_in, vib_out, vde_params)
         f = vib_fn_expansion_x_repr(vib_out, s, t, rho, phi)
 
         !print *, g
@@ -535,7 +509,6 @@ module test_vde
 
     subroutine test_vde_out_pz(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
 
@@ -546,11 +519,10 @@ module test_vde
         rho = 0.47_rp
         phi = -3.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_out_pz_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_out_pz_x_repr(psi_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_out_pz(energy, psi_in, vib_out, params)
+        call vde_out_pz(energy, psi_in, vib_out, vde_params)
         f = vib_fn_expansion_x_repr(vib_out, s, t, rho, phi)
 
         !print *, g
@@ -564,7 +536,6 @@ module test_vde
 
     subroutine test_vde_out_sp(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
 
@@ -575,11 +546,10 @@ module test_vde
         rho = 0.47_rp
         phi = -3.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_out_sp_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_out_sp_x_repr(psi_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_out_sp(energy, psi_in, vib_out, params)
+        call vde_out_sp(energy, psi_in, vib_out, vde_params)
         f = vib_fn_expansion_x_repr(vib_out, s, t, rho, phi)
 
         !print *, g
@@ -593,7 +563,6 @@ module test_vde
 
     subroutine test_vde_out_ss(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
 
@@ -604,11 +573,10 @@ module test_vde
         rho = 0.47_rp
         phi = -3.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_out_ss_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_out_ss_x_repr(psi_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_out_ss(energy, psi_in, vib_out, params)
+        call vde_out_ss(energy, psi_in, vib_out, vde_params)
         f = vib_fn_expansion_x_repr(vib_out, s, t, rho, phi)
 
         !print *, g
@@ -622,7 +590,6 @@ module test_vde
 
     subroutine test_vde_out_sm(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
 
@@ -633,11 +600,10 @@ module test_vde
         rho = 0.47_rp
         phi = -3.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_out_sm_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_out_sm_x_repr(psi_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_out_sm(energy, psi_in, vib_out, params)
+        call vde_out_sm(energy, psi_in, vib_out, vde_params)
         f = vib_fn_expansion_x_repr(vib_out, s, t, rho, phi)
 
         !print *, g
@@ -651,7 +617,6 @@ module test_vde
 
     subroutine test_vde_out_sz(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
 
@@ -662,11 +627,10 @@ module test_vde
         rho = 0.47_rp
         phi = -3.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_out_sz_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_out_sz_x_repr(psi_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_out_sz(energy, psi_in, vib_out, params)
+        call vde_out_sz(energy, psi_in, vib_out, vde_params)
         f = vib_fn_expansion_x_repr(vib_out, s, t, rho, phi)
 
         !print *, g
@@ -680,7 +644,6 @@ module test_vde
 
     subroutine test_vde_out_mp(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
 
@@ -691,11 +654,10 @@ module test_vde
         rho = 0.47_rp
         phi = -3.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_out_mp_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_out_mp_x_repr(psi_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_out_mp(energy, psi_in, vib_out, params)
+        call vde_out_mp(energy, psi_in, vib_out, vde_params)
         f = vib_fn_expansion_x_repr(vib_out, s, t, rho, phi)
 
         !print *, g
@@ -709,7 +671,6 @@ module test_vde
 
     subroutine test_vde_out_ms(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
 
@@ -720,11 +681,10 @@ module test_vde
         rho = 0.47_rp
         phi = -3.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_out_ms_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_out_ms_x_repr(psi_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_out_ms(energy, psi_in, vib_out, params)
+        call vde_out_ms(energy, psi_in, vib_out, vde_params)
         f = vib_fn_expansion_x_repr(vib_out, s, t, rho, phi)
 
         !print *, g
@@ -738,7 +698,6 @@ module test_vde
     
     subroutine test_vde_out_mm(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
 
@@ -749,11 +708,10 @@ module test_vde
         rho = 0.47_rp
         phi = -3.15_rp
 
-        call init_vde_params(params)
 
-        g = vde_out_mm_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_out_mm_x_repr(psi_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_out_mm(energy, psi_in, vib_out, params)
+        call vde_out_mm(energy, psi_in, vib_out, vde_params)
         f = vib_fn_expansion_x_repr(vib_out, s, t, rho, phi)
 
         !print *, g
@@ -767,7 +725,6 @@ module test_vde
 
     subroutine test_vde_out_mz(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g, f
         real(rp) :: energy, s, t, rho, phi, tol
 
@@ -778,12 +735,11 @@ module test_vde
         rho = 0.47_rp
         phi = -3.15_rp
 
-        call init_vde_params(params)
 
         psi_in = (0.0_rp, 0.0_rp)
-        g = vde_out_mz_x_repr(psi_in, energy, s, t, rho, phi, params)
+        g = vde_out_mz_x_repr(psi_in, energy, s, t, rho, phi, vde_params)
 
-        call vde_out_mz(energy, psi_in, vib_out, params)
+        call vde_out_mz(energy, psi_in, vib_out, vde_params)
         f = vib_fn_expansion_x_repr(vib_out, s, t, rho, phi)
         
         print *, g
@@ -797,24 +753,22 @@ module test_vde
 
     subroutine test_vde_in_one_e_sym(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: g
         real(rp) :: energy, tol
 
         tol = 1.0e-14_rp
         energy = 0.024_rp
 
-        call init_vde_params(params)
 
         psi_in = (0.0_rp, 0.0_rp)
-        call vde_in(energy, 'Pi+', 'p+', vib_in, psi2, params)
+        call vde_in(energy, 'Pi+', 'p+', vib_in, psi2, vde_params)
         psi_in = psi_in + psi2
-        call vde_in(energy, 'Sigma', 'p+', vib_in, psi2, params)
+        call vde_in(energy, 'Sigma', 'p+', vib_in, psi2, vde_params)
         psi_in = psi_in + psi2
-        call vde_in(energy, 'Pi-', 'p+', vib_in, psi2, params)
+        call vde_in(energy, 'Pi-', 'p+', vib_in, psi2, vde_params)
         psi_in = psi_in + psi2
 
-        call vde_in_one_e_sym(energy, 'p+', vib_in, psi, params)
+        call vde_in_one_e_sym(energy, 'p+', vib_in, psi, vde_params)
         
         g = sum(conjg(psi_in - psi) * (psi_in - psi))
         print *
@@ -824,14 +778,14 @@ module test_vde
 
 
         psi_in = (0.0_rp, 0.0_rp)
-        call vde_in(energy, 'Pi+', 's', vib_in, psi2, params)
+        call vde_in(energy, 'Pi+', 's', vib_in, psi2, vde_params)
         psi_in = psi_in + psi2
-        call vde_in(energy, 'Sigma', 's', vib_in, psi2, params)
+        call vde_in(energy, 'Sigma', 's', vib_in, psi2, vde_params)
         psi_in = psi_in + psi2
-        call vde_in(energy, 'Pi-', 's', vib_in, psi2, params)
+        call vde_in(energy, 'Pi-', 's', vib_in, psi2, vde_params)
         psi_in = psi_in + psi2
 
-        call vde_in_one_e_sym(energy, 's', vib_in, psi, params)
+        call vde_in_one_e_sym(energy, 's', vib_in, psi, vde_params)
         
         g = sum(conjg(psi_in - psi) * (psi_in - psi))
         print *, g
@@ -840,14 +794,14 @@ module test_vde
 
 
         psi_in = (0.0_rp, 0.0_rp)
-        call vde_in(energy, 'Pi+', 'p-', vib_in, psi2, params)
+        call vde_in(energy, 'Pi+', 'p-', vib_in, psi2, vde_params)
         psi_in = psi_in + psi2
-        call vde_in(energy, 'Sigma', 'p-', vib_in, psi2, params)
+        call vde_in(energy, 'Sigma', 'p-', vib_in, psi2, vde_params)
         psi_in = psi_in + psi2
-        call vde_in(energy, 'Pi-', 'p-', vib_in, psi2, params)
+        call vde_in(energy, 'Pi-', 'p-', vib_in, psi2, vde_params)
         psi_in = psi_in + psi2
 
-        call vde_in_one_e_sym(energy, 'p-', vib_in, psi, params)
+        call vde_in_one_e_sym(energy, 'p-', vib_in, psi, vde_params)
         
         g = sum(conjg(psi_in - psi) * (psi_in - psi))
         print *, g
@@ -856,14 +810,14 @@ module test_vde
 
 
         psi_in = (0.0_rp, 0.0_rp)
-        call vde_in(energy, 'Pi+', 'pz', vib_in, psi2, params)
+        call vde_in(energy, 'Pi+', 'pz', vib_in, psi2, vde_params)
         psi_in = psi_in + psi2
-        call vde_in(energy, 'Sigma', 'pz', vib_in, psi2, params)
+        call vde_in(energy, 'Sigma', 'pz', vib_in, psi2, vde_params)
         psi_in = psi_in + psi2
-        call vde_in(energy, 'Pi-', 'pz', vib_in, psi2, params)
+        call vde_in(energy, 'Pi-', 'pz', vib_in, psi2, vde_params)
         psi_in = psi_in + psi2
 
-        call vde_in_one_e_sym(energy, 'pz', vib_in, psi, params)
+        call vde_in_one_e_sym(energy, 'pz', vib_in, psi, vde_params)
         
         g = sum(conjg(psi_in - psi) * (psi_in - psi))
         print *, g
@@ -872,20 +826,20 @@ module test_vde
 
 
         psi_in = (0.0_rp, 0.0_rp)
-        call vde_in(energy, 'Pi+', 'p+', vib_in, psi2, params)
+        call vde_in(energy, 'Pi+', 'p+', vib_in, psi2, vde_params)
         psi_in = psi_in + psi2
-        call vde_in(energy, 'Sigma', 'p+', vib_in, psi2, params)
+        call vde_in(energy, 'Sigma', 'p+', vib_in, psi2, vde_params)
         psi_in = psi_in + psi2
-        call vde_in(energy, 'Pi-', 'p+', vib_in, psi2, params)
+        call vde_in(energy, 'Pi-', 'p+', vib_in, psi2, vde_params)
         psi_in = psi_in + psi2
-        call vde_in(energy, 'Pi+', 'p-', vib_in, psi2, params)
+        call vde_in(energy, 'Pi+', 'p-', vib_in, psi2, vde_params)
         psi_in = psi_in + psi2
-        call vde_in(energy, 'Sigma', 'p-', vib_in, psi2, params)
+        call vde_in(energy, 'Sigma', 'p-', vib_in, psi2, vde_params)
         psi_in = psi_in + psi2
-        call vde_in(energy, 'Pi-', 'p-', vib_in, psi2, params)
+        call vde_in(energy, 'Pi-', 'p-', vib_in, psi2, vde_params)
         psi_in = psi_in + psi2
 
-        call vde_in_one_e_sym(energy, 'p', vib_in, psi, params)
+        call vde_in_one_e_sym(energy, 'p', vib_in, psi, vde_params)
         
         g = sum(conjg(psi_in - psi) * (psi_in - psi))
         print *, g
@@ -897,23 +851,21 @@ module test_vde
 
     subroutine test_vde_out_one_e_sym(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
         complex(rp) :: f, g
         real(rp) :: energy, tol
 
         tol = 1.0e-14_rp
         energy = 0.024_rp
 
-        call init_vde_params(params)
 
         psi_in = (0.0_rp, 0.0_rp)
-        call vde_in_one_e_sym(energy, 'p+', vib_in, psi_in, params)
+        call vde_in_one_e_sym(energy, 'p+', vib_in, psi_in, vde_params)
 
-        call vde_out_one_e_sym(energy, 'p+', psi_in, vib, params)
+        call vde_out_one_e_sym(energy, 'p+', psi_in, vib, vde_params)
         f = sum(conjg(vib_in) * vib)
 
-        call vde_in_one_e_sym(energy, 'p-', vib_in, psi_in, params)
-        call vde_out_one_e_sym(energy, 'p-', psi_in, vib, params)
+        call vde_in_one_e_sym(energy, 'p-', vib_in, psi_in, vde_params)
+        call vde_out_one_e_sym(energy, 'p-', psi_in, vib, vde_params)
         g = sum(conjg(vib_in) * vib)
 
         print *, f

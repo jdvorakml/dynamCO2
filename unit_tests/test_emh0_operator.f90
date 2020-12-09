@@ -49,8 +49,10 @@ module test_emh0_operator
     subroutine test_TOperatorEmH0(test)
         class(unit_test_type), intent(inout) :: test
         real(rp) :: tol, tot_energy, s, t, rho, phi
+        real(rp) :: omg_sym, omg_bend, omg_asym
         complex(rp) :: g(3), f(3)
         type(TOperatorEmH0) :: emh0_op
+        type(TAllParams) :: params
         integer :: d
 
         tot_energy = 0.036_rp
@@ -60,11 +62,17 @@ module test_emh0_operator
         rho = 0.81_rp
         phi = -5.16_rp
 
+        call init_parameters_of_model1(params)
+        omg_sym = params%omg_sym
+        omg_bend = params%omg_bend
+        omg_asym = params%omg_asym
+
+        call init_emh0_x_repr(omg_sym, omg_bend, omg_asym)
         call emh0_op_x_repr(psi_in, tot_energy, s, t, rho, phi, g)
 
         
         !emh0_op = TOperatorEmH0(ns, nt, nb)
-        call emh0_op%init(ns, nt, nb)
+        call emh0_op%init(ns, nt, nb, [omg_sym, omg_bend, omg_asym])
         call emh0_op%precalc_energies(tot_energy)
         call emh0_op%apply_op(psi_in, psi)
 

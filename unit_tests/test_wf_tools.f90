@@ -65,17 +65,19 @@ module test_wf_tools
 
     subroutine test_extract_sym_part_of_wf(test)
         class(unit_test_type), intent(inout) :: test
-        type(TVdeParams) :: params
+        type(TModel) :: params
+        type(TVdeParams) :: vde_params
         complex(rp) :: g
         real(rp) :: energy, tol
 
         tol = 1.0e-14_rp
         energy = 0.124_rp
 
-        call init_vde_params(params)
+        call get_model_parameters('model1', 'full', params)
+        vde_params = params%vde_params
 
         psi_in = (0.0_rp, 0.0_rp)
-        call vde_in_all_states(energy, vib_in, psi_in, params)
+        call vde_in_all_states(energy, vib_in, psi_in, vde_params)
 
         call extract_sym_part_of_wf('p+', psi_in, psi2)
         psi = psi + psi2
@@ -100,6 +102,7 @@ module test_wf_tools
         class(unit_test_type), intent(inout) :: test
         complex(rp), allocatable :: psi(:,:,:,:,:)
         complex(rp), allocatable :: psi2(:,:,:,:,:)
+        type(TModel) :: params
         type(THamiltonian) :: ham
         integer :: ns, nb, nt, lb_max, nd
         real(rp) :: ele_in, tot_energy, ele_in2, norm, tol
@@ -107,17 +110,20 @@ module test_wf_tools
 
         tol = 1.0e-14_rp
         ele_in = 1.0_rp / phys_h0
-        tot_energy = ele_in + neutral_energy(0, 0, 0)
         ns = 30
         nt = 20
         nb = 60
         lb_max = 2
         nd = 3
 
+        call get_model_parameters('model1', 'full', params)
+        tot_energy = ele_in + neutral_energy(0, 0, 0, params%omg_sym, &
+            & params%omg_bend, params%omg_asym)
+
         allocate(psi(0:ns-1, 0:nt-1, 0:nb-1, -lb_max:lb_max, nd))
         allocate(psi2(0:ns-1, 0:nt-1, 0:nb-1, -lb_max:lb_max, nd))
 
-        call ham%init(ns, nt, nb)
+        call ham%init(ns, nt, nb, params)
         call ham%get_initial_state(ele_in, 'all', psi)
 
         print *, 'ele_in = ', ele_in
@@ -138,12 +144,14 @@ module test_wf_tools
 
     subroutine test_is_sym_contained_in_psi(test)
         class(unit_test_type), intent(inout) :: test
+        type(TModel) :: params
         type(THamiltonian) :: model
         logical :: bool
         integer :: i
         character(2) :: sym(5)
 
-        call model%init(30, 20, 60)
+        call get_model_parameters('model1', 'full', params)
+        call model%init(30, 20, 60, params)
         call model%get_initial_state(0.1_rp, 'all', psi)
 
         sym(1) = 'p+'
@@ -187,13 +195,16 @@ module test_wf_tools
 
     subroutine test_analyze_psi_sym(test)
         class(unit_test_type), intent(inout) :: test
+        type(TModel) :: params
         type(THamiltonian) :: model
         real(rp) :: energy
         type(TPsiSym) :: syms
 
         energy = 0.1_rp
 
-        call model%init(30, 20, 60)
+        call get_model_parameters('model1', 'full', params)
+
+        call model%init(30, 20, 60, params)
         psi = (0.0_rp, 0.0_rp)
         call model%get_initial_state(energy, 'p+', psi2)
         psi = psi + psi2
@@ -221,6 +232,7 @@ module test_wf_tools
     
     subroutine test_psi_norm_sep_sym(test)
         class(unit_test_type), intent(inout) :: test
+        type(TModel) :: params
         type(THamiltonian) :: model
         real(rp) :: energy, tol, norms1(3), norms2(3)
         type(TPsiSym) :: syms
@@ -229,7 +241,9 @@ module test_wf_tools
         energy = 0.1_rp
         tol = 1e-14_rp
 
-        call model%init(30, 20, 60)
+        call get_model_parameters('model1', 'full', params)
+
+        call model%init(30, 20, 60, params)
         norms1 = 0.0_rp
         psi = (0.0_rp, 0.0_rp)
         call model%get_initial_state(energy, 'p+', psi2)
@@ -254,6 +268,7 @@ module test_wf_tools
 
     subroutine test_psi_sym_product_sep_sym(test)
         class(unit_test_type), intent(inout) :: test
+        type(TModel) :: params
         type(THamiltonian) :: model
         real(rp) :: energy, energy2, tol
         complex(rp) :: products1(3), products2(3)
@@ -264,7 +279,8 @@ module test_wf_tools
         energy2 = 0.03_rp
         tol = 1e-14_rp
 
-        call model%init(30, 20, 60)
+        call get_model_parameters('model1', 'full', params)
+        call model%init(30, 20, 60, params)
         products1 = (0.0_rp, 0.0_rp)
         psi = (0.0_rp, 0.0_rp)
         psi3 = (0.0_rp, 0.0_rp)

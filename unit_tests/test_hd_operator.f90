@@ -49,6 +49,7 @@ module test_hd_operator
 
     subroutine test_hd_epi(test)
         class(unit_test_type), intent(inout) :: test
+        type(TModel) :: model
         type(THdParams) :: params
         complex(rp) :: g, f
         real(rp) :: s, t, rho, phi, tol
@@ -60,7 +61,8 @@ module test_hd_operator
         rho = 1.71_rp
         phi = -2.16_rp
 
-        call init_hd_params(params)
+        call get_model_parameters('model1', 'full', model)
+        params = model%hd_params
 
         do d = 1, 2, 3
             g = hd_epi_x_repr(psi_in(:,:,:,:,d), s, t, rho, phi, params)
@@ -79,6 +81,7 @@ module test_hd_operator
 
     subroutine test_hd_esigma(test)
         class(unit_test_type), intent(inout) :: test
+        type(TModel) :: model
         type(THdParams) :: params
         complex(rp) :: g, f
         real(rp) :: s, t, rho, phi, tol
@@ -90,7 +93,8 @@ module test_hd_operator
         rho = 1.71_rp
         phi = -2.16_rp
 
-        call init_hd_params(params)
+        call get_model_parameters('model1', 'full', model)
+        params = model%hd_params
 
         do d = 1, 3
             g = hd_esigma_x_repr(psi_in(:,:,:,:,d), s, t, rho, phi, params)
@@ -109,6 +113,7 @@ module test_hd_operator
 
     subroutine test_hd_op(test)
         class(unit_test_type), intent(inout) :: test
+        type(TModel) :: model
         type(THdParams) :: params
         complex(rp) :: g(3), f(3)
         real(rp) :: s, t, rho, phi, tol
@@ -120,7 +125,8 @@ module test_hd_operator
         rho = 1.71_rp
         phi = -2.16_rp
 
-        call init_hd_params(params)
+        call get_model_parameters('model1', 'full', model)
+        params = model%hd_params
 
         call hd_op_x_repr(psi_in, s, t, rho, phi, g, params)
 

@@ -66,26 +66,28 @@ module test_f_operator
 
     subroutine test_TOperatorF(test)
         class(unit_test_type), intent(inout) :: test
-        real(rp) :: tot_energy, tol, time, s, t, rho, phi
+        real(rp) :: tot_energy, tol, time, s, t, rho, phi, omegas(3)
         complex(rp) :: gg, ff, g(3), f(3), g2, f2
-        type(TVdeParams) :: params
+        type(TAllParams) :: params
         type(TOperatorF) :: f_op
         integer :: d
 
         tol = 1e-14_rp
         tot_energy = 0.203_rp
 
-        call init_vde_params(params)
+        call init_parameters_of_model1(params)
+        omegas = [params%omg_sym, params%omg_bend, params%omg_asym]
+        call f_op%init(ns, nt, nb, omegas, params%vde_params)
 
-        !f_op = TOperatorF(ns, nt, nb, params)
-        call f_op%init(ns, nt, nb, params)
+        call init_fpotential(omegas(1), omegas(2), omegas(3))
+        call init_fpotential_x_repr(omegas(1), omegas(2), omegas(3))
 
         time = tick()
         call f_op%precalc_energy_terms(tot_energy)
         print *, 'energy time = ', tock(time)
 
         time = tick()
-        call full_f_op(psi_in, psi, tot_energy, params)
+        call full_f_op(psi_in, psi, tot_energy, params%vde_params)
         print *, 'old time = ', tock(time)
 
         g2 = sum(psi)
@@ -126,7 +128,7 @@ module test_f_operator
 
         time = tick()
         call full_f_op_x_repr(psi_in, tot_energy, s, t, rho, phi, g, &
-            & params)
+            & params%vde_params)
         print *, 'time = ', tock(time)
 
         call f_op%precalc_energy_terms(tot_energy)
