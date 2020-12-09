@@ -97,26 +97,25 @@ if __name__ == '__main__':
         # read info about loop over initial electron energies
         emin = float(lines[7].strip())
         emax = float(lines[9].strip())
-        model = lines[16].strip()
         ne = int(lines[11].strip())
-        ns = int(lines[19].strip())
-        nt = int(lines[21].strip())
-        nb = int(lines[23].strip())
-        sym = lines[25].strip()
-        tol = float(lines[30].strip())
+        model_name = lines[16].strip()
+        model_variant = lines[18].strip()
+        ns = int(lines[21].strip())
+        nt = int(lines[23].strip())
+        nb = int(lines[25].strip())
+        sym = lines[27].strip()
+        tol = float(lines[32].strip())
         ctol = '%.2e' % tol
 
         # create directory name 
-        #  "energies_$EMINeV-$NE-$EMAXeV.$NS-$NT-$NB"
-        # if model != 'full', then add ".$MODEL"
+        #  "run_$MODEL_NAME.$MODEL_VARIANT.$EMINeV-$NE-$EMAXeV.$NS-$NT-$NB"
         # if tol != 1.00e-6, then add ".$TOL"
         # if sym != all, then add ".$SYM"
-        dirname = 'energies_' + str(round(emin, 4)) + 'eV-'
+
+        dirname = 'run_' + model_name + '.' + model_variant + '.'
+        dirname += str(round(emin, 4)) + 'eV-'
         dirname += str(ne) + '-' + str(round(emax, 4)) + 'eV.'
         dirname += str(ns) + '-' + str(nt) + '-' + str(nb)
-
-        if model != 'full':
-            dirname += '.' + model
 
         if ctol != '1.00e-06':
             dirname += '.' + ctol
@@ -124,9 +123,9 @@ if __name__ == '__main__':
             dirname += '.' + sym
 
         # should be wave function saved?
-        save_wf = lines[39].strip()
+        save_wf = lines[41].strip()
         # main output dir
-        output_dir = lines[41].strip()
+        output_dir = lines[43].strip()
 
         output_dir = create_dir_if_not_exist(output_dir, path=path_option)
         # mkdir output_dir/dirname
@@ -142,7 +141,7 @@ if __name__ == '__main__':
                     path=path_option)
 
         # replace calc_dir in config file by the actual path
-        lines[43] = calc_dir + '\n'
+        lines[45] = calc_dir + '\n'
 
     with open(configfile, 'w') as f:
         f.writelines("%s" % c for c in lines)

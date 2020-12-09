@@ -19,7 +19,8 @@ module test_config_def
         config%ele_in_min = 0.5_rp
         config%ele_in_max = 3.5_rp
         config%ele_in_n = 1000
-        config%model_type = 'freeze_asym'
+        config%model_name = 'model2'
+        config%model_variant = 'frozen_asym'
         config%ns = 50
         config%nt = 30
         config%nb = 100
@@ -39,7 +40,8 @@ module test_config_def
         call test%assert(config%ele_in_min, config2%ele_in_min, tol=tol)
         call test%assert(config%ele_in_max, config2%ele_in_max, tol=tol)
         call test%assert(config%ele_in_n, config2%ele_in_n)
-        call test%assert(config%model_type, config2%model_type)
+        call test%assert(config%model_name, config2%model_name)
+        call test%assert(config%model_variant, config2%model_variant)
         call test%assert(config%ns, config2%ns)
         call test%assert(config%nt, config2%nt)
         call test%assert(config%nb, config2%nb)

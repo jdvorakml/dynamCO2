@@ -20,8 +20,10 @@ module config_def
         integer :: nt = 20
         ! number of bending basis functions
         integer :: nb = 60
-        ! model type
-        character(80) :: model_type = 'full'
+        ! model name
+        character(200) :: model_name = 'model1'
+        ! model variant
+        character(200) :: model_variant = 'full'
         ! symmetry of incoming electron
         ! options - 'p+', 's', 'p-', 'pz', 'p', 'all'
         character(3) :: sym = 'all'
@@ -37,9 +39,9 @@ module config_def
         ! directory tree - relative to run dir
         ! output_dir/calc_dir/tmatrix
         ! output_dir/calc_dir/wf
-        character(200) :: output_dir = 'results'
+        character(300) :: output_dir = 'results'
         ! name created by python script
-        character(200) :: calc_dir = '.'
+        character(300) :: calc_dir = '.'
 
         contains
             procedure, pass :: save_config
@@ -54,7 +56,7 @@ module config_def
     subroutine save_config(self, filename)
         class(TConfig), intent(in) :: self
         character(*), optional, intent(in) :: filename
-        character(200) :: my_filename
+        character(300) :: my_filename
         integer :: id
 
         if (present(filename)) then
@@ -84,8 +86,10 @@ module config_def
         write(id, '(2A)') '#', repeat('-', 70)
         write(id, '(A)') '# Model'
         write(id, '(2A)') '#', repeat('-', 70)
-        write(id, '(A)') '# model type:'
-        write(id, '(A)') trim(self%model_type)
+        write(id, '(A)') '# model name:'
+        write(id, '(A)') trim(self%model_name)
+        write(id, '(A)') '# model variant:'
+        write(id, '(A)') trim(self%model_variant)
         write(id, '(A)') '# Basis'
         write(id, '(A)') '# number of symmetric stretch basis functions (ns):'
         write(id, '(I0)') self%ns
@@ -127,7 +131,7 @@ module config_def
     subroutine load_config(self, filename)
         class(TConfig), intent(inout) :: self
         character(*), intent(in) :: filename
-        character(200) :: c
+        character(300) :: c
         integer :: id, i
 
         print '(3A)', 'TConfig: loading configuration from &
@@ -147,7 +151,9 @@ module config_def
         do i = 1, 4
             read(id, *) c
         end do
-        read(id, '(A)') self%model_type
+        read(id, '(A)') self%model_name
+        read(id, *)
+        read(id, '(A)') self%model_variant
         read(id, *)
         read(id, *)
         read(id, *) self%ns

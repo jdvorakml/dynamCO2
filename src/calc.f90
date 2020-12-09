@@ -140,7 +140,8 @@ module calc
         ne = config%ele_in_n
 
         ! set settings of dynamics
-        settings%model_name = trim(config%model_type)
+        settings%model_name = trim(config%model_name)
+        settings%model_variant = trim(config%model_variant)
         settings%ns = config%ns
         settings%nt = config%nt
         settings%nb = config%nb
@@ -159,7 +160,7 @@ module calc
         print '(A,G0.6,A)', '  maximum electron energy = ', emax * phys_h0, & 
             & ' eV'
         print '(A, I0)', '  number of electron energies = ', ne
-        print '(3A)', '  data saved to "', trim(config%calc_dir), '" directory'
+        print '(3A)', '  data saved to "', trim(config%calc_dir), '"'
         print *
         
         flush(stdout_unit)
@@ -208,8 +209,8 @@ module calc
             end if
           
             print *
-            print '(A, I0, A, G0.4, A)', 'THREAD ', thread_id, &
-                & ': RUNNING ele_in = ', ele_in * phys_h0, ' eV'
+            print '(A, I0, A, I0, A, I0, A, G0.4, A)', 'THREAD ', thread_id, &
+                & ': RUNNING [', i, '/', ne, '] ele_in = ', ele_in * phys_h0, ' eV'
             print *
             flush(stdout_unit)
             call run_one_energy(ele_in, settings)

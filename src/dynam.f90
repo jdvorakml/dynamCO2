@@ -95,14 +95,30 @@ module dynam
         write(id, '(2A)') 'tmat_dirname = ', trim(settings%tmat_dirname)
         write(id, *)
 
+
+        call get_model_parameters(settings%model_name, &
+            & settings%model_variant, model_params)
+
+        write(id, '(A)') repeat('-', 79)
+        write(id, '(A)') 'Vibrational frequencies of neutral potential'
+        write(id, '(A)') repeat('-', 79)
+        write(id, '(A, G0.6, A)') 'omg_sym = ', &
+            & model_params%omg_sym * phys_h0, ' eV'
+        write(id, '(A, G0.6, A)') 'omg_bend = ', &
+            & model_params%omg_bend * phys_h0, ' eV'
+        write(id, '(A, G0.6, A)') 'omg_asym = ', &
+            & model_params%omg_asym * phys_h0, ' eV'
+        write(id, '(A)') repeat('#', 79)
+
+        call print_hd_params(model_params%hd_params, id)
+        call print_vde_params(model_params%vde_params, id)
+        write(id, *)
+
         flush(id)
 
         ns = settings%ns
         nt = settings%nt
         nb = settings%nb
-
-        call get_model_parameters(settings%model_name, settings%model_variant, &
-            & model_params)
 
         allocate(wf(0:ns-1, 0:nt-1, 0:nb-1, -2:2, 1:3))
         wf = (0.0_rp, 0.0_rp)
@@ -251,13 +267,17 @@ module dynam
             & ele_in * phys_h0, ' eV'
         write(id, '(A)') repeat('=', 79)
 
+
+        omg_sym = model_params%omg_sym
+        omg_bend = model_params%omg_bend
+        omg_asym = model_params%omg_asym
+        vde_params = model_params%vde_params
+
         ! E = ei + Ei
-        tot_energy = ele_in + neutral_energy(0, 0, 0, model_params%omg_sym, &
-            & model_params%omg_bend, model_params%omg_asym)
+        tot_energy = ele_in + neutral_energy(0, 0, 0, omg_sym, &
+            & omg_bend, omg_asym)
 
         tmat = (0.0_rp, 0.0_rp)
-
-        vde_params = model_params%vde_params
 
         ! basis size
         ns = size(psi, 1) 
