@@ -54,6 +54,10 @@ module model_params
             call init_parameters_of_model1(all_params)
             call all_params%get_params(trim(model_variant), model) 
 
+        else if (trim(model_name) == 'model2') then
+            call init_parameters_of_model2(all_params)
+            call all_params%get_params(trim(model_variant), model) 
+
         else
             STOP 'get_model_parameters: Uknown model name!!! STOP'
         end if
@@ -182,6 +186,128 @@ module model_params
             & 'b_bg2u_B')
     
     end subroutine init_parameters_of_model1
+    ! #########################################################################
+
+
+    ! -------------------------------------------------------------------------
+    ! Model 2
+    ! -------------------------------------------------------------------------
+    ! manually set parameter vss0_a - more pronounced threshold behaviour of 
+    !  eigenphases
+    ! no global fit
+    subroutine init_parameters_of_model2(model)
+        type(TAllParams), intent(out) :: model
+        real(rp) :: Ep2bA(3), Ep2bB(3), Ep4bA(1), Ep4bB(1)
+        real(rp) :: alpp, alps, aA(2), aB(3), bA, bB
+
+        model%model_name = 'model2'
+        model%omg_bend = 0.004051_rp
+        model%omg_sym = 0.0081387493_rp
+        model%omg_asym = 0.01131
+
+        model%x0_sym = 1.0_rp / sqrt(REDUCED_MASS_1 * model%omg_sym)
+        model%x0_bend = 1.0_rp / sqrt(REDUCED_MASS_2 * model%omg_bend)        
+        model%x0_asym = 1.0_rp / sqrt(REDUCED_MASS_2 * model%omg_asym)
+
+        ! Hd parameters
+        Ep2bA = [0.0046030916_rp, -0.0011405233_rp, 6.03337e-05_rp]
+        Ep2bB = [-0.0016878129_rp, -0.0001016394_rp, 0.0_rp]
+        Ep4bA = [1.22239e-05_rp]
+        Ep4bB = [6.2204e-06_rp]
+
+        model%hd_params%Ep0 = TPoly([0.1322917821_rp, 0.0200849582_rp, &
+            & 0.0004012832_rp], 'Ep0')
+        ! Ep2b = 0.5 * (Ep2bA + Ep2bB)
+        model%hd_params%Ep2b = TPoly(0.5_rp * (Ep2bA + Ep2bB), 'Ep2b')
+        model%hd_params%Ep2u = TPoly([0.0012713615_rp], 'Ep2u')
+        ! Ep4b = 0.5 * (Ep4bA + Ep4bB)
+        model%hd_params%Ep4b = TPoly(0.5_rp * (Ep4bA + Ep4bB), 'Ep4b')
+        model%hd_params%Es0 = TPoly([0.3999999997_rp], 'Es0')
+        model%hd_params%Es2b = TPoly([0.0176132797_rp, -0.0010342821_rp, &
+            & 0.0008770551_rp, 0.0002590703_rp, 2.57511e-05_rp], 'Es2b')
+        model%hd_params%Es2u = TPoly([0.1324252968_rp, 0.0275382486_rp, &
+            & 0.0011157387_rp], 'Es2u')
+        model%hd_params%Es4b = TPoly([7.5251e-06_rp, 2.02186e-05_rp, &
+            & 3.9752e-06_rp], 'Es4b')
+        model%hd_params%Es4u = TPoly([0.0039558542_rp, 0.0011696624_rp, &
+            & 8.8189e-05_rp], 'Es4u')
+        model%hd_params%Es4bu = TPoly([0.0071472059_rp, -0.0013848094_rp, &
+            & 0.0001613477_rp, 7.28732e-05_rp, 1.1635e-06_rp], 'Es4bu')
+        model%hd_params%Es6b = TPoly([0.0_rp], 'Es6b')
+        model%hd_params%lbd = TPoly([0.0072223512_rp, 0.0010060614_rp], 'lbd')
+        ! g = 0.5 * (Ep2bA - Ep2bB)
+        model%hd_params%g = TPoly(0.5_rp * (Ep2bA - Ep2bB), 'g')
+        ! kappa = 0.5 * (Ep4bA - Ep4bB)
+        model%hd_params%kappa = TPoly(0.5_rp * (Ep4bA - Ep4bB), 'kappa')
+
+        ! Vde parameters
+        alpp = 0.75_rp
+        alps = 0.25_rp
+
+        ! vpp2bA
+        aA = [-0.0105738275_rp, 0.0010008865_rp]
+        bA = 7.266877285_rp
+        ! vpp2bB
+        aB = [0.0019842309_rp, -9.85765e-05_rp, 1.797e-06_rp]
+        bB = 0.6809683564_rp
+
+        ! parameters
+        model%vde_params%vpp0 = TVdeTerm([0.1026519307_rp, 0.0118671401_rp, &
+            & 0.0005757816_rp], alpp, 2.9575293711_rp, 'vpp0')
+        ! vpp2b = 0.5 * (vpp2bA + vpp2bB)
+        model%vde_params%vpp2b = TVdeTerm2(0.5_rp * aA, alpp, bA, &
+            & 0.5_rp * aB, alpp, bB, 'vpp2b')
+        model%vde_params%vpp2u = TVdeTerm([0.0015974064_rp], alpp, &
+            & 3.1650299803_rp, 'vpp2u')
+        model%vde_params%vss0 = TVdeTerm([0.2228_rp, -0.02056_rp, &
+            & 0.0034226_rp], alps, 9.1924970566_rp, 'vss0')
+        model%vde_params%vss2b = TVdeTerm([0.0063483977_rp, &
+            & -0.0003904323_rp, 0.0001426894_rp, 0.0001204023_rp, &
+            & 4.1779e-06_rp], alps, 69.2393908412_rp, 'vss2b')
+        model%vde_params%vss2u = TVdeTerm([0.0767839595_rp, 0.0116487877_rp, &
+            & 7.97526e-05_rp], alps, 200.0_rp, 'vss2u')
+        model%vde_params%vps = TVdeTerm([-0.0725359437_rp, 0.0033111143_rp, &
+            & -0.000193863_rp], alps, 0.5081512167_rp, 'vps')
+        model%vde_params%wps = TVdeTerm([-0.0001590388_rp], alps, &
+            & 0.2473182417_rp, 'wps')
+        ! wpp = 0.5 * (vpp2bA - vpp2bB)
+        model%vde_params%wpp = TVdeTerm2(0.5_rp * aA, alpp, bA, -0.5_rp * aB, &
+            & alpp, bB, 'wpp')
+        model%vde_params%vpz = TVdeTerm([-0.0086355884_rp, 0.0025654195_rp, &
+            & 5.02275e-05_rp], alpp, 31.3124512025_rp, 'vpz')
+        model%vde_params%vsp = TVdeTerm([0.1224432866_rp, -0.0028876638_rp, &
+            & 0.001180014_rp, -6.0807e-05_rp], alpp, 1.4394797733_rp, 'vsp')
+        model%vde_params%vsz = TVdeTerm([-0.0086355884_rp, 0.0025654195_rp, &
+            & 5.02275e-05_rp], alpp, 23.0826439285_rp, 'vsz')
+
+
+        ! Parameters of bg eigenphases for A sym
+        model%bg_params_A%a_bg = TPoly([-6.6836451458_rp, -0.5186820778_rp, &
+            & 0.0888061832_rp], 'a_bg_A')
+        model%bg_params_A%a_bg1b = TPoly([-0.2682643576_rp, 0.0505708134_rp], &
+            & 'a_bg1b_A')
+        model%bg_params_A%a_bg2u = TPoly([0.0808353297_rp, -0.0131875094_rp, &
+            & 0.0002340973_rp], 'a_bg2u_A')
+        model%bg_params_A%b_bg = TPoly([-0.0448998612_rp, -0.0068854508_rp, &
+            & -0.0024108153_rp], 'b_bg_A')
+        model%bg_params_A%b_bg1b = TPoly([0.0212082984_rp, -0.0009482311_rp, &
+            & 0.0002817843_rp], 'b_bg1b_A')
+        model%bg_params_A%b_bg2u = TPoly([-0.0005683892_rp, -0.0001966457_rp, &
+            & 0.0001982467_rp], 'b_bg2u_A')
+        model%bg_params_A%b_bg3bu = TPoly([0.0017369091_rp, 2.32e-05_rp], &
+            & 'b_bg3bu_A')
+
+        ! Parameters of bg eigenphases for B sym
+        model%bg_params_B%a_bg = TPoly([-1.1584500039_rp, -0.0209465441_rp, &
+            & 0.0003628698_rp], 'a_bg_B')
+        model%bg_params_B%b_bg = TPoly([0.1044279864_rp, 0.0010057863_rp, &
+            & -0.0001104825_rp], 'b_bg_B')
+        model%bg_params_B%b_bg2b = TPoly([-0.0004999262_rp, 5.57403e-05_rp, &
+            & 5.7787e-06_rp], 'b_bg2b_B')
+        model%bg_params_B%b_bg2u = TPoly([0.0015989083_rp, 0.0001649776_rp], &
+            & 'b_bg2u_B')
+    
+    end subroutine init_parameters_of_model2
     ! #########################################################################
 
 
