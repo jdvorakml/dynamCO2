@@ -68,7 +68,7 @@ module calc
                 print '(A)', 'Python script "create_dirs.py" has been&
                     & found in the run directory.'
 
-                c = 'python3 create_dirs.py -f ' // trim(config_path)
+                c = 'python3 create_dirs.py -r -f ' // trim(config_path)
                 call execute_command_line(trim(c))
             else
                 print '(A)', 'Python script "create_dirs.py" has NOT been&
