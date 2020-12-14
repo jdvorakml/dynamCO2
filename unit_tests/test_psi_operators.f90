@@ -9,6 +9,7 @@ module test_psi_operators
 
     complex(rp), allocatable, private :: psi(:,:,:,:,:), psi2(:,:,:,:,:), &
         & psi_p(:,:,:,:,:), psi_m(:,:,:,:,:), psi3(:,:,:,:,:)
+    type(TBasisMask) :: basis_mask
 
     contains
 
@@ -19,6 +20,7 @@ module test_psi_operators
         nt = 20
         nb = 60
         call precalc_sqrt_for_lho_ops(80)
+        call init_basis_reduction(ns, nt, nb, basis_mask)
 
         allocate(psi(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
         allocate(psi2(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
@@ -123,7 +125,7 @@ module test_psi_operators
     
     subroutine test_spoly_on_psi(test)
         class(unit_test_type), intent(inout) :: test
-        complex(rp) :: g, f
+        complex(rp) :: g, f, f2
         real(rp) :: s0, t0, r0, tol, xs, xt, r, phi, coefs(5), p
         integer :: d
 
@@ -143,16 +145,24 @@ module test_psi_operators
         do d = 1, 3
             g = p * vib_fn_expansion_x_repr(psi(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
-                
+            
             call spoly_on_psi(psi(:,:,:,:,d), psi2(:,:,:,:,d), coefs, s0=s0)
             f = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
+                & s0=s0, t0=t0, r0=r0)
+
+            call spoly_on_psi(psi(:,:,:,:,d), psi2(:,:,:,:,d), coefs, s0=s0, &
+                & basis_mask=basis_mask)
+            f2 = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
             
             !print *, g
             !print *, f
+            !print *, f2
             call test%assert(real(g), real(f), tol=tol)
             call test%assert(aimag(g), aimag(f), tol=tol)
-        end do
+            call test%assert(real(g), real(f2), tol=tol)
+            call test%assert(aimag(g), aimag(f2), tol=tol)
+         end do
 
     end subroutine test_spoly_on_psi
 
@@ -481,6 +491,106 @@ module test_psi_operators
         end do
 
     end subroutine test_rho4_on_psi
+
+
+    subroutine test_spoly_on_psi_time(test)
+        class(unit_test_type), intent(inout) :: test
+        complex(rp) :: f, f2
+        real(rp) :: s0, t0, r0, tol, xs, xt, r, phi, coefs(5), p, time, &
+            & time2, time3
+        integer :: d, i
+
+        tol = 1e-6_rp
+        xs = -1.26_rp
+        xt = 0.68_rp
+        r = 0.53_rp
+        phi = 6.09_rp
+
+        s0 = 1.36_rp
+        t0 = 0.87_rp
+        r0 = 0.245_rp
+
+        coefs = [1.2_rp, -0.23_rp, 4.1_rp, 0.36_rp, -0.78_rp]
+        p = polynomial_horner(xs, coefs)
+
+        time3 = tick()
+        f = (0.0_rp, 0.0_rp)
+        do i = 1, 100
+            do d = 1, 3
+                call spoly_on_psi(psi(:,:,:,:,d), psi2(:,:,:,:,d), coefs, s0=s0)
+                f = f + sum(psi(:,:,:,:,d))
+            end do
+        end do
+        time = tock(time3)
+
+        time3 = tick()
+        f2 = (0.0_rp, 0.0_rp)
+        do i = 1, 100
+            do d = 1, 3
+                call spoly_on_psi(psi(:,:,:,:,d), psi2(:,:,:,:,d), coefs, s0=s0, &
+                    & basis_mask=basis_mask)
+                f2 = f2 + sum(psi(:,:,:,:,d))
+            end do
+        end do
+        time2 = tock(time3)
+
+        print *, f
+        print *, f2
+        call test%assert(real(f), real(f2), tol=tol)
+        call test%assert(aimag(f), aimag(f2), tol=tol)
+
+        print *, 'time 1 = ', time, ' s'
+        print *, 'time 2 = ', time2, ' s'
+        print *, 'time ratio = ', time / time2
+
+    end subroutine test_spoly_on_psi_time
+
+
+    subroutine test_t_on_psi_time(test)
+        class(unit_test_type), intent(inout) :: test
+        complex(rp) :: f, f2
+        real(rp) :: s0, t0, r0, tol, xs, xt, r, phi, &
+            & time, time2, time3
+        integer :: d, i
+
+        tol = 1e-6_rp
+        xs = -1.26_rp
+        xt = 0.68_rp
+        r = 0.53_rp
+        phi = 6.09_rp
+
+        s0 = 1.36_rp
+        t0 = 0.87_rp
+        r0 = 0.245_rp
+
+        d = 2 
+        f = (0.0_rp, 0.0_rp)
+        time3 = tick()
+        do i = 1, 100
+            call t_on_psi(psi(:,:,:,:,d), psi2(:,:,:,:,d), t0=t0)
+            f = f + psi2(0,0,0,0,d)
+        end do
+        time = tock(time3)
+        print *, 'TIME = ', time
+
+        f2 = (0.0_rp, 0.0_rp)
+        time3 = tick()
+        do i = 1, 100
+            call t_on_psi(psi(:,:,:,:,d), psi2(:,:,:,:,d), t0=t0, &
+                    & basis_mask=basis_mask)
+            f2 = f2 + psi2(0,0,0,0,d)
+        end do
+        time2 = tock(time3)
+        print *, 'TIME = ', time2
+        print *, 'TIME ratio = ', time / time2
+        print *, f
+        print *, f2
+
+        call test%assert(real(f), real(f2), tol=tol)
+        call test%assert(aimag(f), aimag(f2), tol=tol)
+
+    end subroutine test_t_on_psi_time
+
 
 
 end module test_psi_operators

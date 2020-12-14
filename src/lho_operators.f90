@@ -10,8 +10,8 @@ module lho_operators
     implicit none
 
     ! arrays to store precalculated square roots for q and q^2 operators
-    real(rp), allocatable, save, private :: sqrt_for_lho_q_op(:)
-    real(rp), allocatable, save, private :: sqrt_for_lho_q2_op(:)
+    real(rp), allocatable, save, protected :: sqrt_for_lho_q_op(:)
+    real(rp), allocatable, save, protected :: sqrt_for_lho_q2_op(:)
 
     contains
 

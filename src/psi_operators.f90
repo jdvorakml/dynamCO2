@@ -32,6 +32,7 @@ module psi_operators
     ! #########################################################################
 
     use envir
+    use basis
     use lho_operators
 
     implicit none
@@ -79,15 +80,17 @@ module psi_operators
     ! operator p(s) given by polynomial in symmetric stretch coordinate 
     ! p(s) = poly_coefs(1) + poly_coefs(2) * s + poly_coefs(3) * s^2 + ...
     ! if s0 is given, then acting by polynomial in xs = x0 * s (xs in bohrs)
-    subroutine spoly_on_psi(psi, psi_out, poly_coefs, s0)
+    subroutine spoly_on_psi(psi, psi_out, poly_coefs, s0, basis_mask)
         complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
         real(rp), intent(in) :: poly_coefs(:)
         real(rp), optional, intent(in) :: s0
+        type(TBasisMask), optional, intent(in) :: basis_mask
         complex(rp) :: pa(0:size(psi,1)-1), pa2(0:size(psi,1)-1), &
             & phi(0:size(psi,1)-1)
         real(rp) :: s00
-        integer :: nt, nb, it, ib, lb, j, npoly, i
+        integer :: nt, nb, it, ib, lb, j, npoly, i, n
+        logical :: use_mask
 
         nt = size(psi, 2)
         nb = size(psi, 3)
@@ -100,23 +103,52 @@ module psi_operators
             s00 = 1.0_rp
         end if
 
-        npoly = size(poly_coefs)
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
 
-        do ib = 0, nb - 1
-            j = lval(ib)
-            do lb = -j, j, 2
-                do it = 0, nt - 1
-                    pa = psi(:,it,ib,lb)
-                    phi = poly_coefs(1) * pa
-                    do i = 2, npoly
-                        call operator_q(pa, pa2, s00)
-                        phi = phi + poly_coefs(i) * pa2
-                        pa = pa2
+        npoly = size(poly_coefs)
+    
+        if (use_mask) then
+            phi = (0.0_rp, 0.0_rp)
+            pa = (0.0_rp, 0.0_rp)
+            do ib = 0, nb - 1
+                j = lval(ib)
+                do lb = -j, j, 2
+                    do it = 0, basis_mask%nt_for_ib(ib) - 1
+                        n = basis_mask%ns_for_it_ib(it, ib)
+                        pa(0:n-1) = psi(0:n-1,it,ib,lb)
+                        phi(0:n-1) = poly_coefs(1) * pa(0:n-1)
+                        do i = 2, npoly
+                            call operator_q(pa(0:n-1), pa2(0:n-1), s00)
+                            phi(0:n-1) = phi(0:n-1) &
+                                & + poly_coefs(i) * pa2(0:n-1)
+                            pa(0:n-1) = pa2(0:n-1)
+                        end do
+                        psi_out(0:n-1,it,ib,lb) =  phi(0:n-1)
                     end do
-                    psi_out(:,it,ib,lb) =  phi(:)
                 end do
             end do
-        end do
+
+        else
+            do ib = 0, nb - 1
+                j = lval(ib)
+                do lb = -j, j, 2
+                    do it = 0, nt - 1
+                        pa = psi(:,it,ib,lb)
+                        phi = poly_coefs(1) * pa
+                        do i = 2, npoly
+                            call operator_q(pa, pa2, s00)
+                            phi = phi + poly_coefs(i) * pa2
+                            pa = pa2
+                        end do
+                        psi_out(:,it,ib,lb) =  phi(:)
+                    end do
+                end do
+            end do
+        end if
 
     end subroutine spoly_on_psi
     ! #########################################################################
@@ -126,13 +158,15 @@ module psi_operators
     ! -------------------------------------------------------------------------
     ! coordinate operator t of asymmetric stretch
     ! if t0 is given, then acting by operator xt = t0 * t (xt in bohrs)
-    subroutine t_on_psi(psi, psi_out, t0)
+    subroutine t_on_psi(psi, psi_out, t0, basis_mask)
         complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
         real(rp), optional, intent(in) :: t0
+        type(TBasisMask), optional, intent(in) :: basis_mask
         complex(rp) :: pa(0:size(psi,2)-1), pa2(0:size(psi,2)-1)
         real(rp) :: t00
-        integer :: ns, nt, nb, is, ib, lb, j
+        integer :: ns, nt, nb, is, ib, lb, j, n
+        logical :: use_mask
 
         ns = size(psi, 1)
         nt = size(psi, 2)
@@ -149,18 +183,87 @@ module psi_operators
             t00 = 1.0_rp
         end if
 
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
+
+        if (use_mask) then
+            do ib = 0, nb - 1
+                j = lval(ib)
+                do lb = -j, j, 2
+                    do is = 0, basis_mask%ns_for_ib(ib) - 1
+                        n = basis_mask%nt_for_is_ib(is, ib)
+                        pa(0:n-1) = psi(is,0:n-1,ib,lb)
+                        call operator_q(pa(0:n-1), pa2(0:n-1), t00)
+                        psi_out(is,0:n-1,ib,lb) =  pa2(0:n-1)
+                    end do
+                end do
+            end do
+
+        else
+            do ib = 0, nb - 1
+                j = lval(ib)
+                do lb = -j, j, 2
+                    do is = 0, ns - 1
+                        pa = psi(is,:,ib,lb)
+                        call operator_q(pa, pa2, t00)
+                        psi_out(is,:,ib,lb) =  pa2(:)
+                    end do
+                end do
+            end do
+        end if
+
+    end subroutine t_on_psi
+
+
+    subroutine t_on_psi2(psi, psi_out, t0, basis_mask)
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
+        real(rp), optional, intent(in) :: t0
+        type(TBasisMask), optional, intent(in) :: basis_mask
+        complex(rp) :: pa(0:size(psi,2)-1), pa2(0:size(psi,2)-1)
+        real(rp) :: t00
+        integer :: ns, nt, nb, is, ib, lb, j, n
+        logical :: use_mask
+
+        ns = size(psi, 1)
+        nt = size(psi, 2)
+        nb = size(psi, 3)
+
+        psi_out = (0.0_rp, 0.0_rp)
+
+        ! if basis size in asymmetric stretch is 1, just return 0
+        if (nt == 1) return
+
+        if (present(t0)) then
+            t00 = t0
+        else
+            t00 = 1.0_rp
+        end if
+
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
+
         do ib = 0, nb - 1
             j = lval(ib)
             do lb = -j, j, 2
-                do is = 0, ns - 1
-                    pa = psi(is,:,ib,lb)
-                    call operator_q(pa, pa2, t00)
-                    psi_out(is,:,ib,lb) =  pa2(:)
+                do is = 0, basis_mask%ns_for_ib(ib) - 1
+                    n = basis_mask%nt_for_is_ib(is, ib)
+                    pa(0:n-1) = psi(is,0:n-1,ib,lb)
+                    call operator_q(pa(0:n-1), pa2(0:n-1), t00)
+                    psi_out(is,0:n-1,ib,lb) =  pa2(0:n-1)
                 end do
             end do
         end do
+      
+    end subroutine t_on_psi2
 
-    end subroutine t_on_psi
+
 
     ! coordinate operator t^2 of asymmetric stretch
     ! if t0 is given, then acting by operator xt^2 = (t0 * t)^2 (xt in bohrs)
