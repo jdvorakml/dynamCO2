@@ -24,27 +24,167 @@ module basis
  !   integer, save, protected :: lb_max = 2
  !   ! #########################################################################
 
+    ! derived type for basis reduction
+    type TBasisMask
+        logical :: use_mask = .true.
+        ! logical mask mask(0:ns-1, 0:nt-1, 0:nb-1)
+        ! if mask(is,it,ib) = True, then use the state (is,it.ib) in 
+        !  calculations
+        logical, allocatable :: mask(:,:,:) ! bounds (0:ns-1, 0:nt-1, 0:nb-1)
+        ! number of asym states for bending state ib
+        integer, allocatable :: nt_for_ib(:) ! bounds (0:nb-1)
+        ! number of sym states for asym state it and bending state ib
+        integer, allocatable :: ns_for_it_ib(:,:) ! bounds (0:nt-1, 0:nb-1)
+        ! number of sym states for bending state ib
+        integer, allocatable :: ns_for_ib(:) ! bounds (0:nb-1)
+        ! number of asym states for sym state is and bending state ib
+        integer, allocatable :: nt_for_is_ib(:,:) ! bounds (0:ns-1, 0:nb-1)
+        ! number of sym states for asym state it
+        integer, allocatable :: ns_for_it(:) ! bounds (0:nt-1)
+        ! number of bending states for sym state is and asym state it
+        integer, allocatable :: nb_for_is_it(:,:) ! bounds (0:ns-1, 0:nt-1)
+
+        ! cycle optimization
+        ! type(TBasisMask) :: basis
+        ! do ib = 0, nb - 1        do ib = 0, nb - 1
+        !  do it = 0, nt - 1   =>   do it = 0, basis%nt_for_ib(ib) - 1
+        !   do is = 0, ns - 1        do is = 0, basis%ns_for_it_ib(it, ib) - 1
+        !
+        ! do ib = 0, nb - 1        do ib = 0, nb - 1
+        !  do is = 0, ns - 1   =>   do is = 0, basis%ns_for_ib(ib) - 1
+        !   do it = 0, nt - 1        do it = 0, basis%nt_for_is_ib(is, ib) - 1
+        !
+        ! do it = 0, nt - 1        do it = 0, nt - 1
+        !  do is = 0, ns - 1   =>   do is = 0, basis%ns_for_it(it) - 1
+        !   do ib = 0, nb - 1        do it = 0, basis%nb_for_is_it(is, it) - 1
+
+    end type TBasisMask
+
+
     contains
 
- !   ! set basis size
- !   subroutine init_basis_size(ns, nt, nb)
- !       integer, intent(in) :: ns, nt, nb
+    ! initiate basis reduction
+    subroutine init_basis_reduction(ns, nt, nb, basis_mask)
+        integer, intent(in) :: ns, nt, nb
+        type(TBasisMask), intent(out) :: basis_mask
+        real(rp) :: hlp
+        integer :: is, it, ib, n 
 
- !       ns_size = ns
- !       nt_size = nt
- !       nb_size = nb
+        print '(A)', 'init_basis_reduction: calculating basis mask...'
+        allocate(basis_mask%mask(0:ns-1, 0:nt-1, 0:nb-1))
+        allocate(basis_mask%nt_for_ib(0:nb-1))
+        allocate(basis_mask%ns_for_it_ib(0:nt-1, 0:nb-1))
+        allocate(basis_mask%ns_for_ib(0:nb-1))
+        allocate(basis_mask%nt_for_is_ib(0:ns-1, 0:nb-1))
+        allocate(basis_mask%ns_for_it(0:nt-1))
+        allocate(basis_mask%nb_for_is_it(0:ns-1, 0:nt-1))
 
- !       print '(A)', repeat('-', 80)
- !       print '(A)', 'Setting basis size'
- !       print '(A)', repeat('-', 80)
- !       print '(A, I0)', 'nd_size = ', nd_size
- !       print '(A, I0)', 'ns_size = ', ns_size
- !       print '(A, I0)', 'nt_size = ', nt_size
- !       print '(A, I0)', 'nb_size = ', nb_size
- !       print '(A, I0)', 'lb_max = ', lb_max
- !       print '(A)', repeat('#', 80)
+        basis_mask%mask = .false.
 
- !   end subroutine init_basis_size
+        ! calculate which states should be used
+        ! plane equation
+        ! is = -(ns - 1) / (nt - 1) * it - (ns - 1) / (nb - 1) * ib + ns - 1
+        ! if nt == 1, then is = - (ns - 1) / (nb - 1) * ib + ns - 1
+        ! if nb == 1, then is = - (ns - 1) / (nt - 1) * it + ns - 1
+        if (nt == 1 .and. nb == 1) then
+            do is = 0, ns - 1
+                basis_mask%mask(is, 0, 0) = .true.
+            end do
+
+        else if (nt == 1) then
+            do ib = 0, nb - 1
+                do is = 0, ns - 1
+                    hlp = -(ns - 1.0_rp) / (nb - 1) * ib + ns - 1
+                    if (is < ceiling(hlp)) basis_mask%mask(is, 0, ib) = .true.
+                end do
+            end do
+
+        else if (nb == 1) then
+            do it = 0, nt - 1
+                do is = 0, ns - 1
+                    hlp = -(ns - 1.0_rp) / (nt - 1) * it + ns - 1
+                    if (is < ceiling(hlp)) basis_mask%mask(is, it, 0) = .true.
+                end do
+            end do
+
+        else
+            n = 0
+            do ib = 0, nb - 1
+                do it = 0, nt - 1
+                     hlp = -(ns - 1.0_rp) / (nt - 1) * it &
+                        & - (ns - 1.0_rp) / (nb - 1) * ib + ns - 1
+                     do is = 0, ns - 1
+                        !if (is <= hlp) basis_mask%mask(is, it, ib) = .true.
+                        if (is < ceiling(hlp)) then 
+                            basis_mask%mask(is, it, ib) = .true.
+                            n = n + 1
+                        end if
+
+                    end do
+                end do
+            end do
+        end if
+
+        ! calculate number of states for fixed index/indices
+        is = 0
+        do ib = 0, nb - 1
+            n = 0
+            do it = 0, nt - 1
+                if (basis_mask%mask(is, it, ib)) n = n + 1
+            end do
+            basis_mask%nt_for_ib(ib) = n
+        end do
+
+        do ib = 0, nb - 1
+            do it = 0, nt - 1
+                n = 0
+                do is = 0, ns - 1
+                    if (basis_mask%mask(is, it, ib)) n = n + 1
+                end do
+                basis_mask%ns_for_it_ib(it, ib) = n
+            end do
+        end do
+
+
+        it = 0
+        do ib = 0, nb - 1
+            n = 0
+            do is = 0, ns - 1
+                if (basis_mask%mask(is, it, ib)) n = n + 1
+            end do
+            basis_mask%ns_for_ib(ib) = n
+        end do
+
+        do ib = 0, nb - 1
+            do is = 0, ns - 1
+                n = 0
+                do it = 0, nt - 1
+                    if (basis_mask%mask(is, it, ib)) n = n + 1
+                end do
+                basis_mask%nt_for_is_ib(is, ib) = n
+            end do
+        end do
+
+        ib = 0
+        do it = 0, nt - 1
+            n = 0
+            do is = 0, ns - 1
+                if (basis_mask%mask(is, it, ib)) n = n + 1
+            end do
+            basis_mask%ns_for_it(it) = n
+        end do
+
+        do it = 0, nt - 1
+            do is = 0, ns - 1
+                n = 0
+                do ib = 0, nb - 1
+                    if (basis_mask%mask(is, it, ib)) n = n + 1
+                end do
+                basis_mask%nb_for_is_it(is, it) = n
+            end do
+        end do
+
+    end subroutine init_basis_reduction
 
 
     ! vibrational basis wave function in x represantation

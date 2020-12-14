@@ -7,6 +7,100 @@ module test_basis
 
     contains
 
+    subroutine test_init_basis_reduction(test)
+        class(unit_test_type), intent(inout) :: test
+        type(TBasisMask) :: basis
+        real(rp) :: time
+        integer :: ns, nt, nb, is, it, ib, n, id, n2
+
+        ns = 30
+        nt = 20
+        nb = 60
+
+        call init_basis_reduction(ns, nt, nb, basis)
+
+        n = 0
+        do ib = 0, nb - 1
+            do it = 0, nt - 1
+                do is = 0, ns - 1
+                    !print *, is, it, ib, basis%mask(is, it, ib)
+                    if (basis%mask(is, it, ib)) n = n + 1
+                end do
+            end do
+        end do
+
+        print *, 'N = ', ns * nt * nb
+        print *, 'sum = ', n
+
+        open(newunit=id, file='basis.dt')
+        do ib = 0, nb - 1
+            do it = 0, nt - 1
+                do is = 0, ns - 1
+                    if (basis%mask(is, it, ib)) write(id, *) it, ib, is
+                end do
+            end do
+        end do
+        close(id)
+
+
+        time = tick()
+        n = 0
+        do ib = 0, nb - 1
+            do it = 0, nt - 1
+                do is = 0, ns - 1
+                    if (basis%mask(is, it, ib)) n = n + 1
+                end do
+            end do
+        end do
+        time = tock(time)
+        print *, n
+        print *, 'time = ', time, ' s'
+
+        time = tick()
+        n2 = 0
+        do ib = 0, nb - 1
+            do it = 0, basis%nt_for_ib(ib) - 1
+                do is = 0, basis%ns_for_it_ib(it, ib) - 1
+                    n2 = n2 + 1
+                end do
+            end do
+        end do
+        time = tock(time)
+        print *, n2
+        print *, 'time = ', time, ' s'
+        call test%assert(n, n2)
+
+        time = tick()
+        n2 = 0
+        do ib = 0, nb - 1
+            do is = 0, basis%ns_for_ib(ib) - 1
+                do it = 0, basis%nt_for_is_ib(is, ib) - 1
+                    n2 = n2 + 1
+                end do
+            end do
+        end do
+        time = tock(time)
+        print *, n2
+        print *, 'time = ', time, ' s'
+        call test%assert(n, n2)
+
+        time = tick()
+        n2 = 0
+        do it = 0, nt - 1
+            do is = 0, basis%ns_for_it(it) - 1
+                do ib = 0, basis%nb_for_is_it(is, it) - 1
+                    n2 = n2 + 1
+                end do
+            end do
+        end do
+        time = tock(time)
+        print *, n2
+        print *, 'time = ', time, ' s'
+        call test%assert(n, n2)
+
+    end subroutine test_init_basis_reduction
+
+
     subroutine test_vib_fn_expansion_x_repr(test)
         class(unit_test_type), intent(inout) :: test
         complex(rp), allocatable :: psi(:,:,:,:)
