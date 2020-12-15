@@ -128,11 +128,25 @@ module lho_operators
         n = size(phi)
 
         if (n == 1) then 
-            psi = (0.0_rp, 0.0_rp)
+            psi(0) = fc * phi(0)
             return
         end if
 
-        pp = phi(0) + sqrt(2.0_rp) * phi(2)
+        if (n == 2) then 
+            psi(0) = fc * phi(0)
+            psi(1) = 3.0_rp * fc * phi(1)
+            return
+        end if
+
+        if (n == 3) then 
+            psi(0) = fc * phi(0)
+            psi(1) = 3.0_rp * fc * phi(1)
+            pp = sqrt2 * phi(0) + 5.0_rp * phi(2)
+            psi(2) = fc * pp
+            return
+        end if
+
+        pp = phi(0) + sqrt2 * phi(2)
         psi(0) = fc * pp
         pp = 3.0_rp * phi(1) + sqrt(6.0_rp) * phi(3)
         psi(1) = fc * pp
@@ -301,7 +315,10 @@ module lho_operators
 
         psi = (0.0_rp, 0.0_rp)
         n = size(phi,1)
-        fc = r00 / sqrt(2.0_rp)
+
+        if (n == 1) return
+
+        fc = r00 / sqrt2
 
         ! possible values of l = -2, -1, 0, 1, 2
         ! (0,0)
@@ -348,7 +365,10 @@ module lho_operators
 
         psi = (0.0_rp, 0.0_rp)
         n = size(phi,1)
-        fc = r00 / sqrt(2.0_rp)
+
+        if (n == 1) return
+
+        fc = r00 / sqrt2
 
         ! possible values of l = -2, -1, 0, 1, 2
         ! (0,0)
@@ -395,6 +415,32 @@ module lho_operators
 
         psi = (0.0_rp, 0.0_rp)
         n = size(phi,1)
+
+        if (n == 1) return 
+        if (n == 2) then
+            psi(1,1) = r2 * 2.0_rp * phi(1,-1)
+            return
+        end if
+        if (n == 3) then
+            psi(0,0) = r2 * sqrt2 * phi(2,-2)
+            psi(1,1) = r2 * 2.0_rp * phi(1,-1)
+            pp = -2.0_rp * phi(2,0) + phi(0,0)
+            psi(2,2) = sqrt2 * r2 * pp
+            psi(2,0) = -2.0_rp * sqrt2 * r2 * phi(2,-2)
+            return
+        end if
+        if (n == 4) then
+            psi(0,0) = r2 * sqrt2 * phi(2,-2)
+            pp = -sqrt2 * phi(3,-1) + 2.0_rp * phi(1,-1)
+            psi(1,1) = r2 * pp
+            pp = -2.0_rp * phi(2,0) + phi(0,0)
+            psi(2,2) = sqrt2 * r2 * pp
+            psi(2,0) = -2.0_rp * sqrt2 * r2 * phi(2,-2)
+            pp = 4.0_rp * phi(3,-1) - sqrt2 * phi(1,-1)
+            psi(3,1) = r2 * pp
+            return
+        end if
+
         fc = r2 * 0.5_rp
 
         ! possible values of l = -2, -1, 0, 1, 2
@@ -468,6 +514,32 @@ module lho_operators
 
         psi = (0.0_rp, 0.0_rp)
         n = size(phi,1)
+
+        if (n == 1) return 
+        if (n == 2) then
+            psi(1,-1) = r2 * 2.0_rp * phi(1,1)
+            return
+        end if
+        if (n == 3) then
+            psi(0,0) = r2 * sqrt2 * phi(2,2)
+            psi(1,-1) = r2 * 2.0_rp * phi(1,1)
+            pp = -2.0_rp * phi(2,0) + phi(0,0)
+            psi(2,-2) = sqrt2 * r2 * pp
+            psi(2,0) = -2.0_rp * sqrt2 * r2 * phi(2,2)
+            return
+        end if
+        if (n == 4) then
+            psi(0,0) = r2 * sqrt2 * phi(2,2)
+            pp = -sqrt2 * phi(3,1) + 2.0_rp * phi(1,1)
+            psi(1,-1) = r2 * pp
+            pp = -2.0_rp * phi(2,0) + phi(0,0)
+            psi(2,-2) = sqrt2 * r2 * pp
+            psi(2,0) = -2.0_rp * sqrt2 * r2 * phi(2,2)
+            pp = 4.0_rp * phi(3,1) - sqrt2 * phi(1,1)
+            psi(3,-1) = r2 * pp
+            return
+        end if
+
         fc = r2 * 0.5_rp
 
         ! possible values of l = -2, -1, 0, 1, 2
@@ -541,8 +613,30 @@ module lho_operators
  
         psi = (0.0_rp, 0.0_rp)
 
-        fc = r2 * 0.5_rp
         n = size(phi,1)
+
+        if (n == 1) then
+            psi(0,0) = r2 * phi(0,0)
+            return
+        end if
+        if (n == 2) then
+            psi(0,0) = r2 * phi(0,0)
+            psi(1,1) = r2 * 2.0_rp * phi(1,1)
+            psi(1,-1) = r2 * 2.0_rp * phi(1,-1)
+            return
+        end if
+        if (n == 3) then
+            psi(0,0) = r2 * phi(0,0)
+            psi(1,1) = r2 * 2.0_rp * phi(1,1)
+            psi(1,-1) = r2 * 2.0_rp * phi(1,-1)
+            pp = 3.0_rp * phi(2,0) - phi(0,0)
+            psi(2,0) = r2 * pp
+            psi(2,2) = r2 * 3.0_rp * phi(2,2)
+            psi(2,-2) = r2 * 3.0_rp * phi(2,-2)
+            return
+        end if
+
+        fc = r2 * 0.5_rp
 
         ! (0,0)
         pp = phi(0,0) - phi(2,0)
