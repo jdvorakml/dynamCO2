@@ -94,8 +94,15 @@ module psi_operators
 
         nt = size(psi, 2)
         nb = size(psi, 3)
-
-        psi_out = (0.0_rp, 0.0_rp)
+    
+        !psi_out = (0.0_rp, 0.0_rp)
+        ! only initiate elements that are not set
+        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
 
         if (present(s0)) then
             s00 = s0
@@ -172,7 +179,14 @@ module psi_operators
         nt = size(psi, 2)
         nb = size(psi, 3)
 
-        psi_out = (0.0_rp, 0.0_rp)
+        !psi_out = (0.0_rp, 0.0_rp)
+        ! only initiate elements that are not set
+        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
 
         ! if basis size in asymmetric stretch is 1, just return 0
         if (nt == 1) return
@@ -233,7 +247,14 @@ module psi_operators
         nt = size(psi, 2)
         nb = size(psi, 3)
 
-        psi_out = (0.0_rp, 0.0_rp)
+        !psi_out = (0.0_rp, 0.0_rp)
+        ! only initiate elements that are not set
+        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
 
         ! if basis size in asymmetric stretch is 1, just return 0
         if (nt == 1) return
@@ -291,7 +312,14 @@ module psi_operators
         ns = size(psi, 1)
         nb = size(psi, 3)
 
-        psi_out = (0.0_rp, 0.0_rp)
+        !psi_out = (0.0_rp, 0.0_rp)
+        ! only initiate elements that are not set
+        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
 
         if (present(t0)) then
             t00 = t0
@@ -332,7 +360,14 @@ module psi_operators
         nt = size(psi, 2)
         nb = size(psi, 3)
 
-        psi_out = (0.0_rp, 0.0_rp)
+        !psi_out = (0.0_rp, 0.0_rp)
+        ! only initiate elements that are not set
+        !psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+        !psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+        !psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+        !psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+        !psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+        !psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
 
         if (nb == 1) return
 
@@ -368,7 +403,6 @@ module psi_operators
             end do
         end if
 
-
     end subroutine Qp_on_psi
 
     ! coordinate operator Q- = rho * exp(-i*phi) of bending
@@ -387,7 +421,14 @@ module psi_operators
         nt = size(psi, 2)
         nb = size(psi, 3)
 
-        psi_out = (0.0_rp, 0.0_rp)
+        !psi_out = (0.0_rp, 0.0_rp)
+        ! only initiate elements that are not set
+        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
 
         if (nb == 1) return
 
@@ -441,7 +482,14 @@ module psi_operators
         nt = size(psi, 2)
         nb = size(psi, 3)
 
-        psi_out = (0.0_rp, 0.0_rp)
+        !psi_out = (0.0_rp, 0.0_rp)
+        ! only initiate elements that are not set
+        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
 
         if (nb == 1) return
 
@@ -495,7 +543,14 @@ module psi_operators
         nt = size(psi, 2)
         nb = size(psi, 3)
 
-        psi_out = (0.0_rp, 0.0_rp)
+        !psi_out = (0.0_rp, 0.0_rp)
+        ! only initiate elements that are not set
+        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
 
         if (nb == 1) return
 
@@ -550,7 +605,14 @@ module psi_operators
         nt = size(psi, 2)
         nb = size(psi, 3)
 
-        psi_out = (0.0_rp, 0.0_rp)
+        !psi_out = (0.0_rp, 0.0_rp)
+        ! only initiate elements that are not set
+        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
 
         if (nb == 1) return
 
@@ -585,7 +647,6 @@ module psi_operators
                 end do
             end do
         end if
-
 
     end subroutine rho2_on_psi
 
