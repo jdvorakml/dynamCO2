@@ -103,15 +103,18 @@ if __name__ == '__main__':
         ns = int(lines[21].strip())
         nt = int(lines[23].strip())
         nb = int(lines[25].strip())
-        sym = lines[27].strip()
-        tol = float(lines[32].strip())
+        sym = lines[29].strip()
+        tol = float(lines[34].strip())
         ctol = '%.2e' % tol
+        # should be wave function saved?
+        save_wf = lines[43].strip()
+        # main output dir
+        output_dir = lines[45].strip()
 
         # create directory name 
         #  "run_$MODEL_NAME.$MODEL_VARIANT.$EMINeV-$NE-$EMAXeV.$NS-$NT-$NB"
         # if tol != 1.00e-6, then add ".$TOL"
         # if sym != all, then add ".$SYM"
-
         dirname = 'run_' + model_name + '.' + model_variant + '.'
         dirname += str(round(emin, 4)) + 'eV-'
         dirname += str(ne) + '-' + str(round(emax, 4)) + 'eV.'
@@ -121,11 +124,6 @@ if __name__ == '__main__':
             dirname += '.' + ctol
         if sym != 'all':
             dirname += '.' + sym
-
-        # should be wave function saved?
-        save_wf = lines[41].strip()
-        # main output dir
-        output_dir = lines[43].strip()
 
         output_dir = create_dir_if_not_exist(output_dir, path=path_option)
         # mkdir output_dir/dirname
@@ -141,7 +139,7 @@ if __name__ == '__main__':
                     path=path_option)
 
         # replace calc_dir in config file by the actual path
-        lines[45] = calc_dir + '\n'
+        lines[47] = calc_dir + '\n'
 
     with open(configfile, 'w') as f:
         f.writelines("%s" % c for c in lines)

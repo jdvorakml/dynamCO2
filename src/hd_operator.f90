@@ -31,90 +31,188 @@ module hd_operator
     ! Resonant energy operator Hd
     ! -------------------------------------------------------------------------
     ! resonant energy part Hd of full Hamiltonian
-    subroutine hd_op(psi_in, psi, params)
+    subroutine hd_op(psi_in, psi, params, bmask)
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
         complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
         type(THdParams), intent(in) :: params
+        type(TBasisMask), optional, intent(in) :: bmask
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
+        logical :: use_mask
 
         psi = (0.0_rp, 0.0_rp)
-        allocate(pp, mold=psi(:,:,:,:,1))
-        allocate(pp2, mold=psi(:,:,:,:,1))
+        !allocate(pp, mold=psi(:,:,:,:,1))
+        !allocate(pp2, mold=psi(:,:,:,:,1))
+        !pp = (0.0_rp, 0.0_rp)
+        !pp2 = (0.0_rp, 0.0_rp)
 
-        ! Epi * psi_Pi+ + lbd*Q- * psi_Sigma + (g + kappa*rho^2)*Q-^2*psi_Pi-
-        call hd_epi(psi_in(:,:,:,:,1), pp, params)
-        psi(:,:,:,:,1) = pp
+        if (present(bmask)) then
+            use_mask = bmask%use_mask
+        else
+            use_mask = .false.
+        end if
 
-        call Qm_on_psi(psi_in(:,:,:,:,2), pp)
-        call spoly_on_psi(pp, pp2, params%lbd%coefs)
-        psi(:,:,:,:,1) = psi(:,:,:,:,1) + pp2
+        if (use_mask) then
+            allocate(pp, mold=psi(:,:,:,:,1))
+            allocate(pp2, mold=psi(:,:,:,:,1))
 
-        call Qm2_on_psi(psi_in(:,:,:,:,3), pp)
-        call spoly_on_psi(pp, pp2, params%g%coefs)
-        psi(:,:,:,:,1) = psi(:,:,:,:,1) + pp2
+            ! Epi * psi_Pi+ + lbd*Q- * psi_Sigma + (g+kappa*rho^2)*Q-^2*psi_Pi-
+            call hd_epi(psi_in(:,:,:,:,1), pp, params, bmask)
+            psi(:,:,:,:,1) = pp
 
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%kappa%coefs)
-        psi(:,:,:,:,1) = psi(:,:,:,:,1) + pp
+            call Qm_on_psi(psi_in(:,:,:,:,2), pp, basis_mask=bmask)
+            call spoly_on_psi(pp, pp2, params%lbd%coefs, basis_mask=bmask)
+            psi(:,:,:,:,1) = psi(:,:,:,:,1) + pp2
+
+            call Qm2_on_psi(psi_in(:,:,:,:,3), pp, basis_mask=bmask)
+            call spoly_on_psi(pp, pp2, params%g%coefs, basis_mask=bmask)
+            psi(:,:,:,:,1) = psi(:,:,:,:,1) + pp2
+
+            call rho2_on_psi(pp, pp2, basis_mask=bmask)
+            call spoly_on_psi(pp2, pp, params%kappa%coefs, basis_mask=bmask)
+            psi(:,:,:,:,1) = psi(:,:,:,:,1) + pp
 
 
-        ! lbd*Q+ * psi_Pi+ + E_Sigma * psi_Sigma + lbd*Q- * psi_Pi-
-        call hd_esigma(psi_in(:,:,:,:,2), pp, params)
-        psi(:,:,:,:,2) = pp
+            ! lbd*Q+ * psi_Pi+ + E_Sigma * psi_Sigma + lbd*Q- * psi_Pi-
+            call hd_esigma(psi_in(:,:,:,:,2), pp, params, bmask)
+            psi(:,:,:,:,2) = pp
 
-        call Qp_on_psi(psi_in(:,:,:,:,1), pp)
-        call spoly_on_psi(pp, pp2, params%lbd%coefs)
-        psi(:,:,:,:,2) = psi(:,:,:,:,2) + pp2
+            call Qp_on_psi(psi_in(:,:,:,:,1), pp, basis_mask=bmask)
+            call spoly_on_psi(pp, pp2, params%lbd%coefs, basis_mask=bmask)
+            psi(:,:,:,:,2) = psi(:,:,:,:,2) + pp2
 
-        call Qm_on_psi(psi_in(:,:,:,:,3), pp)
-        call spoly_on_psi(pp, pp2, params%lbd%coefs)
-        psi(:,:,:,:,2) = psi(:,:,:,:,2) + pp2
+            call Qm_on_psi(psi_in(:,:,:,:,3), pp, basis_mask=bmask)
+            call spoly_on_psi(pp, pp2, params%lbd%coefs, basis_mask=bmask)
+            psi(:,:,:,:,2) = psi(:,:,:,:,2) + pp2
 
-        ! (g + kappa*rho^2)*Q-^2*psi_Pi+ + lbd*Q+*psi_Sigma + E_Pi * psi_Pi-
-        call hd_epi(psi_in(:,:,:,:,3), pp, params)
-        psi(:,:,:,:,3) = pp
+            ! (g + kappa*rho^2)*Q-^2*psi_Pi+ + lbd*Q+*psi_Sigma + E_Pi*psi_Pi-
+            call hd_epi(psi_in(:,:,:,:,3), pp, params, bmask)
+            psi(:,:,:,:,3) = pp
 
-        call Qp2_on_psi(psi_in(:,:,:,:,1), pp)
-        call spoly_on_psi(pp, pp2, params%g%coefs)
-        psi(:,:,:,:,3) = psi(:,:,:,:,3) + pp2
+            call Qp2_on_psi(psi_in(:,:,:,:,1), pp, basis_mask=bmask)
+            call spoly_on_psi(pp, pp2, params%g%coefs, basis_mask=bmask)
+            psi(:,:,:,:,3) = psi(:,:,:,:,3) + pp2
 
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%kappa%coefs)
-        psi(:,:,:,:,3) = psi(:,:,:,:,3) + pp
+            call rho2_on_psi(pp, pp2, basis_mask=bmask)
+            call spoly_on_psi(pp2, pp, params%kappa%coefs, basis_mask=bmask)
+            psi(:,:,:,:,3) = psi(:,:,:,:,3) + pp
 
-        call Qp_on_psi(psi_in(:,:,:,:,2), pp)
-        call spoly_on_psi(pp, pp2, params%lbd%coefs)
-        psi(:,:,:,:,3) = psi(:,:,:,:,3) + pp2
-        
+            call Qp_on_psi(psi_in(:,:,:,:,2), pp, basis_mask=bmask)
+            call spoly_on_psi(pp, pp2, params%lbd%coefs, basis_mask=bmask)
+            psi(:,:,:,:,3) = psi(:,:,:,:,3) + pp2
+
+        else
+            allocate(pp, mold=psi(:,:,:,:,1))
+            allocate(pp2, mold=psi(:,:,:,:,1))
+
+            ! Epi * psi_Pi+ + lbd*Q- * psi_Sigma + (g+kappa*rho^2)*Q-^2*psi_Pi-
+            call hd_epi(psi_in(:,:,:,:,1), pp, params)
+            psi(:,:,:,:,1) = pp
+
+            call Qm_on_psi(psi_in(:,:,:,:,2), pp)
+            call spoly_on_psi(pp, pp2, params%lbd%coefs)
+            psi(:,:,:,:,1) = psi(:,:,:,:,1) + pp2
+
+            call Qm2_on_psi(psi_in(:,:,:,:,3), pp)
+            call spoly_on_psi(pp, pp2, params%g%coefs)
+            psi(:,:,:,:,1) = psi(:,:,:,:,1) + pp2
+
+            call rho2_on_psi(pp, pp2)
+            call spoly_on_psi(pp2, pp, params%kappa%coefs)
+            psi(:,:,:,:,1) = psi(:,:,:,:,1) + pp
+
+
+            ! lbd*Q+ * psi_Pi+ + E_Sigma * psi_Sigma + lbd*Q- * psi_Pi-
+            call hd_esigma(psi_in(:,:,:,:,2), pp, params)
+            psi(:,:,:,:,2) = pp
+
+            call Qp_on_psi(psi_in(:,:,:,:,1), pp)
+            call spoly_on_psi(pp, pp2, params%lbd%coefs)
+            psi(:,:,:,:,2) = psi(:,:,:,:,2) + pp2
+
+            call Qm_on_psi(psi_in(:,:,:,:,3), pp)
+            call spoly_on_psi(pp, pp2, params%lbd%coefs)
+            psi(:,:,:,:,2) = psi(:,:,:,:,2) + pp2
+
+            ! (g + kappa*rho^2)*Q-^2*psi_Pi+ + lbd*Q+*psi_Sigma + E_Pi*psi_Pi-
+            call hd_epi(psi_in(:,:,:,:,3), pp, params)
+            psi(:,:,:,:,3) = pp
+
+            call Qp2_on_psi(psi_in(:,:,:,:,1), pp)
+            call spoly_on_psi(pp, pp2, params%g%coefs)
+            psi(:,:,:,:,3) = psi(:,:,:,:,3) + pp2
+
+            call rho2_on_psi(pp, pp2)
+            call spoly_on_psi(pp2, pp, params%kappa%coefs)
+            psi(:,:,:,:,3) = psi(:,:,:,:,3) + pp
+
+            call Qp_on_psi(psi_in(:,:,:,:,2), pp)
+            call spoly_on_psi(pp, pp2, params%lbd%coefs)
+            psi(:,:,:,:,3) = psi(:,:,:,:,3) + pp2
+        end if
+         
         deallocate(pp, pp2)
 
     end subroutine hd_op
 
     ! diagonal element Epi = Ep0 + Ep2b * rho^2 + Ep2u * t^2 + Ep4b * rho^4
-    subroutine hd_epi(psi_in, psi, params)
+    subroutine hd_epi(psi_in, psi, params, bmask)
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         type(THdParams), intent(in) :: params
+        type(TBasisMask), optional, intent(in) :: bmask
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:)
+        logical :: use_mask
 
         psi = (0.0_rp, 0.0_rp)
-        allocate(pp, mold=psi)
-        allocate(pp2, mold=psi)
+        !allocate(pp, mold=psi)
+        !allocate(pp2, mold=psi)
+        !pp = (0.0_rp, 0.0_rp)
+        !pp2 = (0.0_rp, 0.0_rp)
 
-        call spoly_on_psi(psi_in, pp, params%Ep0%coefs)
-        psi = pp
+        if (present(bmask)) then
+            use_mask = bmask%use_mask
+        else
+            use_mask = .false.
+        end if
 
-        call rho2_on_psi(psi_in, pp)
-        call spoly_on_psi(pp, pp2, params%Ep2b%coefs)
-        psi = psi + pp2
+        if (use_mask) then
+            allocate(pp, mold=psi)
+            allocate(pp2, mold=psi)
 
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%Ep4b%coefs)
-        psi = psi + pp
+            call spoly_on_psi(psi_in, pp, params%Ep0%coefs, basis_mask=bmask)
+            psi = pp
 
-        call t2_on_psi(psi_in, pp)
-        call spoly_on_psi(pp, pp2, params%Ep2u%coefs)
-        psi = psi + pp2
+            call rho2_on_psi(psi_in, pp, basis_mask=bmask)
+            call spoly_on_psi(pp, pp2, params%Ep2b%coefs, basis_mask=bmask)
+            psi = psi + pp2
+
+            call rho2_on_psi(pp, pp2, basis_mask=bmask)
+            call spoly_on_psi(pp2, pp, params%Ep4b%coefs, basis_mask=bmask)
+            psi = psi + pp
+
+            call t2_on_psi(psi_in, pp, basis_mask=bmask)
+            call spoly_on_psi(pp, pp2, params%Ep2u%coefs, basis_mask=bmask)
+            psi = psi + pp2
+
+        else
+            allocate(pp, mold=psi)
+            allocate(pp2, mold=psi)
+
+            call spoly_on_psi(psi_in, pp, params%Ep0%coefs)
+            psi = pp
+
+            call rho2_on_psi(psi_in, pp)
+            call spoly_on_psi(pp, pp2, params%Ep2b%coefs)
+            psi = psi + pp2
+
+            call rho2_on_psi(pp, pp2)
+            call spoly_on_psi(pp2, pp, params%Ep4b%coefs)
+            psi = psi + pp
+
+            call t2_on_psi(psi_in, pp)
+            call spoly_on_psi(pp, pp2, params%Ep2u%coefs)
+            psi = psi + pp2
+        end if
 
         deallocate(pp, pp2)
 
@@ -122,43 +220,91 @@ module hd_operator
 
     ! diagonal element Esigma = Es0 + Es2b * rho^2 + Es2u * t^2 + Es4b * rho^4
     !                            + Es4u * t^4 + Es4bu * rho^2 * t^2
-    subroutine hd_esigma(psi_in, psi, params)
+    subroutine hd_esigma(psi_in, psi, params, bmask)
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         type(THdParams), intent(in) :: params
+        type(TBasisMask), optional, intent(in) :: bmask
         complex(rp), allocatable :: pp(:,:,:,:), pp2(:,:,:,:), &
             & pp3(:,:,:,:)
+        logical :: use_mask
 
         psi = (0.0_rp, 0.0_rp)
-        allocate(pp, mold=psi)
-        allocate(pp2, mold=psi)
-        allocate(pp3, mold=psi)
+       ! allocate(pp, mold=psi)
+       ! allocate(pp2, mold=psi)
+       ! allocate(pp3, mold=psi)
+       ! pp = (0.0_rp, 0.0_rp)
+       ! pp2 = (0.0_rp, 0.0_rp)
+       ! pp3 = (0.0_rp, 0.0_rp)
 
-        call spoly_on_psi(psi_in, pp, params%Es0%coefs)
-        psi = pp
+        if (present(bmask)) then
+            use_mask = bmask%use_mask
+        else
+            use_mask = .false.
+        end if
 
-        call rho2_on_psi(psi_in, pp)
-        call spoly_on_psi(pp, pp2, params%Es2b%coefs)
-        psi = psi + pp2
-        call rho2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp3, params%Es4b%coefs)
-        psi = psi + pp3
+        if (use_mask) then
+            allocate(pp, mold=psi)
+            allocate(pp2, mold=psi)
+            allocate(pp3, mold=psi)
+ 
+            call spoly_on_psi(psi_in, pp, params%Es0%coefs, basis_mask=bmask)
+            psi = pp
 
-        call rho2_on_psi(pp2, pp3)
-        call spoly_on_psi(pp3, pp2, params%Es6b%coefs)
-        psi = psi + pp2
+            call rho2_on_psi(psi_in, pp, basis_mask=bmask)
+            call spoly_on_psi(pp, pp2, params%Es2b%coefs, basis_mask=bmask)
+            psi = psi + pp2
+            call rho2_on_psi(pp, pp2, basis_mask=bmask)
+            call spoly_on_psi(pp2, pp3, params%Es4b%coefs, basis_mask=bmask)
+            psi = psi + pp3
 
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp3, params%Es4bu%coefs)
-        psi = psi + pp3
+            call rho2_on_psi(pp2, pp3, basis_mask=bmask)
+            call spoly_on_psi(pp3, pp2, params%Es6b%coefs, basis_mask=bmask)
+            psi = psi + pp2
 
-        call t2_on_psi(psi_in, pp)
-        call spoly_on_psi(pp, pp2, params%Es2u%coefs)
-        psi = psi + pp2
+            call t2_on_psi(pp, pp2, basis_mask=bmask)
+            call spoly_on_psi(pp2, pp3, params%Es4bu%coefs, basis_mask=bmask)
+            psi = psi + pp3
 
-        call t2_on_psi(pp, pp2)
-        call spoly_on_psi(pp2, pp, params%Es4u%coefs)
-        psi = psi + pp
+            call t2_on_psi(psi_in, pp, basis_mask=bmask)
+            call spoly_on_psi(pp, pp2, params%Es2u%coefs, basis_mask=bmask)
+            psi = psi + pp2
+
+            call t2_on_psi(pp, pp2, basis_mask=bmask)
+            call spoly_on_psi(pp2, pp, params%Es4u%coefs, basis_mask=bmask)
+            psi = psi + pp
+
+        else
+            allocate(pp, mold=psi)
+            allocate(pp2, mold=psi)
+            allocate(pp3, mold=psi)
+
+            call spoly_on_psi(psi_in, pp, params%Es0%coefs)
+            psi = pp
+
+            call rho2_on_psi(psi_in, pp)
+            call spoly_on_psi(pp, pp2, params%Es2b%coefs)
+            psi = psi + pp2
+            call rho2_on_psi(pp, pp2)
+            call spoly_on_psi(pp2, pp3, params%Es4b%coefs)
+            psi = psi + pp3
+
+            call rho2_on_psi(pp2, pp3)
+            call spoly_on_psi(pp3, pp2, params%Es6b%coefs)
+            psi = psi + pp2
+
+            call t2_on_psi(pp, pp2)
+            call spoly_on_psi(pp2, pp3, params%Es4bu%coefs)
+            psi = psi + pp3
+
+            call t2_on_psi(psi_in, pp)
+            call spoly_on_psi(pp, pp2, params%Es2u%coefs)
+            psi = psi + pp2
+
+            call t2_on_psi(pp, pp2)
+            call spoly_on_psi(pp2, pp, params%Es4u%coefs)
+            psi = psi + pp
+        end if
 
         deallocate(pp, pp2, pp3)
 

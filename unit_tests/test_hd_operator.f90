@@ -31,7 +31,7 @@ module test_hd_operator
                     do is = 0, ns - 1
                         pp = is+it+ib+lb+d
                         psi_in(is,it,ib,lb,d) = (-1)*pp &
-                            & * (0.175_rp, -0.23_rp) * exp(-1.5_rp * pp)
+                            & * (0.175_rp, -0.23_rp) * exp(-2.0_rp * pp)
                     end do
                 end do
             end do
@@ -115,11 +115,12 @@ module test_hd_operator
         class(unit_test_type), intent(inout) :: test
         type(TModel) :: model
         type(THdParams) :: params
+        type(TBasisMask) :: basis_mask
         complex(rp) :: g(3), f(3)
-        real(rp) :: s, t, rho, phi, tol
+        real(rp) :: s, t, rho, phi, tol, time, time2, time3
         integer :: d
 
-        tol = 1.0e-10_rp
+        tol = 1.0e-6
         s = 0.93_rp
         t = 1.32_rp
         rho = 1.71_rp
@@ -130,7 +131,31 @@ module test_hd_operator
 
         call hd_op_x_repr(psi_in, s, t, rho, phi, g, params)
 
+        time3 = tick()
         call hd_op(psi_in, psi, params)
+        time = tock(time3)
+        print *, 'time - full basis = ', time, ' s'
+
+        do d = 1, 3
+            f(d) = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
+        end do
+
+        do d = 1, 3
+            print *, g(d)
+            print *, f(d)
+
+            call test%assert(real(g(d)), real(f(d)), tol=tol)
+            call test%assert(aimag(g(d)), aimag(f(d)), tol=tol)
+        end do
+
+        call init_basis_reduction(ns, nt, nb, basis_mask)
+        basis_mask%use_mask = .true.
+        time3 = tick()
+        call hd_op(psi_in, psi, params, basis_mask)
+        time2 = tock(time3)
+        print *, 'time - reduced basis = ', time2, ' s'
+        print *, 'time ratio = ', time / time2
+
         do d = 1, 3
             f(d) = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
         end do

@@ -36,6 +36,7 @@ module hamiltonian
     ! #########################################################################
 
     use envir
+    use basis
     use lho_operators, only: precalc_sqrt_for_lho_ops
     use model_params
     use emh0_operator
@@ -66,6 +67,7 @@ module hamiltonian
         integer, private :: nd = 3
         character(:), allocatable, private :: model_name
         character(:), allocatable, private :: model_variant
+        type(TBasisMask), private :: basis_mask
         type(THdParams), private :: hd_parameters
         type(TVdeParams), private :: vde_parameters
         ! operator E-H0
@@ -92,10 +94,11 @@ module hamiltonian
     ! nb = number of bending basis states
     ! model_params - all necessary model parameters for dynamics
     ! print_unit_id - output unit, optional, default is stdout 
-    subroutine init_ham(self, ns, nt, nb, model, print_unit_id) 
+    subroutine init_ham(self, ns, nt, nb, model, basis_mask, print_unit_id) 
         class(THamiltonian), intent(inout) :: self
         integer, intent(in) :: ns, nt, nb
         type(TModel), intent(in) :: model
+        type(TBasisMask), optional, intent(in) :: basis_mask
         integer, optional, intent(in) :: print_unit_id
         real(rp) :: omegas(3)
         integer :: id
@@ -108,6 +111,12 @@ module hamiltonian
         self%model_variant = model%model_variant
         self%hd_parameters = model%hd_params
         self%vde_parameters = model%vde_params
+
+        if (present(basis_mask)) then
+            self%basis_mask = basis_mask
+        else
+            self%basis_mask%use_mask = .false.
+        end if
 
         if (present(print_unit_id)) self%print_unit_id = print_unit_id
 
@@ -129,7 +138,7 @@ module hamiltonian
 
         omegas = [model%omg_sym, model%omg_bend, model%omg_asym]
         write(id, '(A)') 'Initializing E-H0 operator...'
-        call self%emh0%init(self%ns, self%nt, self%nb, omegas)
+        call self%emh0%init(self%ns, self%nt, self%nb, omegas, self%basis_mask)
         write(id, '(A)') 'Initializing F(E) operator...'
         call self%f_op%init(self%ns, self%nt, self%nb, omegas, &
             & self%vde_parameters)

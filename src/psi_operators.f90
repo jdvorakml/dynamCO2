@@ -95,7 +95,7 @@ module psi_operators
         nt = size(psi, 2)
         nb = size(psi, 3)
     
-        !psi_out = (0.0_rp, 0.0_rp)
+        psi_out = (0.0_rp, 0.0_rp)
         ! only initiate elements that are not set
         psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
         psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)

@@ -145,6 +145,7 @@ module calc
         settings%ns = config%ns
         settings%nt = config%nt
         settings%nb = config%nb
+        settings%reduce_basis = config%reduce_basis
         settings%sym = trim(config%sym)
         settings%tol = config%tol
         settings%niter_max = config%niter_max

@@ -49,10 +49,11 @@ module test_emh0_operator
     subroutine test_TOperatorEmH0(test)
         class(unit_test_type), intent(inout) :: test
         real(rp) :: tol, tot_energy, s, t, rho, phi
-        real(rp) :: omg_sym, omg_bend, omg_asym
+        real(rp) :: omg_sym, omg_bend, omg_asym, time, time2, time3
         complex(rp) :: g(3), f(3)
         type(TOperatorEmH0) :: emh0_op
         type(TAllParams) :: params
+        type(TBasisMask) :: basis_mask
         integer :: d
 
         tot_energy = 0.036_rp
@@ -70,11 +71,13 @@ module test_emh0_operator
         call init_emh0_x_repr(omg_sym, omg_bend, omg_asym)
         call emh0_op_x_repr(psi_in, tot_energy, s, t, rho, phi, g)
 
-        
         !emh0_op = TOperatorEmH0(ns, nt, nb)
         call emh0_op%init(ns, nt, nb, [omg_sym, omg_bend, omg_asym])
         call emh0_op%precalc_energies(tot_energy)
+        time3 = tick()
         call emh0_op%apply_op(psi_in, psi)
+        time = tock(time3)
+        print *, 'time - full basis = ', time, ' s'
 
         do d = 1, 3
             f(d) = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
@@ -87,6 +90,31 @@ module test_emh0_operator
             call test%assert(real(g(d)), real(f(d)), tol=tol)
             call test%assert(aimag(g(d)), aimag(f(d)), tol=tol)
         end do
+
+        ! use basis reduction
+        call init_basis_reduction(ns, nt, nb, basis_mask)
+        basis_mask%use_mask = .true.
+        call emh0_op%init(ns, nt, nb, [omg_sym, omg_bend, omg_asym], &
+            & basis_mask=basis_mask)
+        call emh0_op%precalc_energies(tot_energy)
+        time3 = tick()
+        call emh0_op%apply_op(psi_in, psi)
+        time2 = tock(time3)
+        print *, 'time - reduced basis = ', time2, ' s'
+        print *, 'time ratio = ', time / time2
+
+        do d = 1, 3
+            f(d) = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
+        end do
+
+        do d = 1, 3
+            print *, g(d)
+            print *, f(d)
+
+            call test%assert(real(g(d)), real(f(d)), tol=tol)
+            call test%assert(aimag(g(d)), aimag(f(d)), tol=tol)
+        end do
+
 
     end subroutine test_TOperatorEmH0
 

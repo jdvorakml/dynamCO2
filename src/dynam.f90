@@ -8,6 +8,7 @@ module dynam
     ! #########################################################################
 
     use envir
+    use basis
     use lho_operators, only: lval
     use model_params, only: neutral_energy
     use hamiltonian
@@ -31,6 +32,8 @@ module dynam
         integer :: nt = 20
         ! number of bending basis functions
         integer :: nb = 60
+        ! reduce basis
+        logical :: reduce_basis = .false.
         ! symmetry of incoming electron
         ! options - 'p+', 's', 'p-', 'pz', 'p', 'all'
         character(3) :: sym = 'all'
@@ -65,6 +68,7 @@ module dynam
         real(rp), intent(in) :: ele_in
         type(TDynamSettings), intent(in) :: settings
         type(TModel) :: model_params
+        type(TBasisMask) :: basis_mask
         complex(rp), allocatable :: wf(:,:,:,:,:)
         real(rp) :: time
         integer :: ns, nt, nb, stat, id
@@ -84,6 +88,7 @@ module dynam
         write(id, '(A, I0)') 'ns = ', settings%ns
         write(id, '(A, I0)') 'nt = ', settings%nt
         write(id, '(A, I0)') 'nb = ', settings%nb
+        write(id, '(A, L)') 'reduce basis = ', settings%reduce_basis
         write(id, '(2A)') 'model name = ', trim(settings%model_name)
         write(id, '(2A)') 'model variant = ', trim(settings%model_variant)
         write(id, '(2A)') 'symmetry = ', settings%sym
@@ -94,7 +99,6 @@ module dynam
         write(id, '(2A)') 'wf_dirname = ', trim(settings%wf_dirname)
         write(id, '(2A)') 'tmat_dirname = ', trim(settings%tmat_dirname)
         write(id, *)
-
 
         call get_model_parameters(settings%model_name, &
             & settings%model_variant, model_params)
@@ -119,10 +123,13 @@ module dynam
         ns = settings%ns
         nt = settings%nt
         nb = settings%nb
+        
+        call init_basis_reduction(ns, nt, nb, basis_mask)
+        basis_mask%use_mask = settings%reduce_basis
 
         allocate(wf(0:ns-1, 0:nt-1, 0:nb-1, -2:2, 1:3))
         wf = (0.0_rp, 0.0_rp)
-        call dynamics(ele_in, wf, model_params, stat, settings)
+        call dynamics(ele_in, wf, model_params, basis_mask, stat, settings)
         call tmatrix(ele_in, wf, model_params, stat, settings)
 
         deallocate(wf)
@@ -156,10 +163,11 @@ module dynam
     ! stat - output flag
     !  if stat = 0, then iteration process has converged
     !  if stat > 0, then iteration process has NOT converged
-    subroutine dynamics(ele_in, psi, model_params, stat, settings)
+    subroutine dynamics(ele_in, psi, model_params, basis_mask, stat, settings)
         real(rp), intent(in) :: ele_in
         complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
         type(TModel), intent(in) :: model_params
+        type(TBasisMask), intent(in) :: basis_mask
         integer, intent(out) :: stat
         type(TDynamSettings), intent(in) :: settings
         complex(rp), allocatable :: psi_in(:,:,:,:,:)
@@ -182,7 +190,8 @@ module dynam
 
         psi = (0.0_rp, 0.0_rp)
         ! initiate (E-H) operator
-        call model%init(ns, nt, nb, model_params, settings%print_unit_id)
+        call model%init(ns, nt, nb, model_params, basis_mask, &
+            & settings%print_unit_id)
 
         ! get the right hand side Vde|vib_in>
         allocate(psi_in, mold=psi)

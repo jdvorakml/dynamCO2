@@ -58,6 +58,9 @@ module basis
         !  do is = 0, ns - 1   =>   do is = 0, basis%ns_for_it(it) - 1
         !   do ib = 0, nb - 1        do it = 0, basis%nb_for_is_it(is, it) - 1
 
+        contains
+            final :: destructor_TBasisMask
+
     end type TBasisMask
 
 
@@ -186,6 +189,19 @@ module basis
 
     end subroutine init_basis_reduction
 
+
+    subroutine destructor_TBasisMask(self)
+        type(TBasisMask), intent(inout) :: self
+
+        if (allocated(self%mask)) deallocate(self%mask)
+        if (allocated(self%nt_for_ib)) deallocate(self%nt_for_ib)
+        if (allocated(self%ns_for_it_ib)) deallocate(self%ns_for_it_ib)
+        if (allocated(self%ns_for_ib)) deallocate(self%ns_for_ib)
+        if (allocated(self%nt_for_is_ib)) deallocate(self%nt_for_is_ib)
+        if (allocated(self%ns_for_it)) deallocate(self%ns_for_it)
+        if (allocated(self%nb_for_is_it)) deallocate(self%nb_for_is_it)
+
+    end subroutine destructor_TBasisMask
 
     ! vibrational basis wave function in x represantation
     ! |v> = |ns>|nt>|nb,lb>

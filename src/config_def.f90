@@ -20,6 +20,8 @@ module config_def
         integer :: nt = 20
         ! number of bending basis functions
         integer :: nb = 60
+        ! reduce basis
+        logical :: reduce_basis = .false.
         ! model name
         character(200) :: model_name = 'model1'
         ! model variant
@@ -97,6 +99,8 @@ module config_def
         write(id, '(I0)') self%nt
         write(id, '(A)') '# number of bending basis functions (nb):'
         write(id, '(I0)') self%nb
+        write(id, '(A)') '# reduce basis by omitting high mixed states (T or F):'
+        write(id, '(L)') self%reduce_basis
         write(id, '(A)') '# symmetry of the incoming electron &
             &(p+, s, p-, pz, p, all):'
         write(id, '(A)') self%sym
@@ -161,6 +165,8 @@ module config_def
         read(id, *) self%nt
         read(id, *)
         read(id, *) self%nb
+        read(id, *)
+        read(id, *) self%reduce_basis
         read(id, *)
         read(id, '(A)') self%sym
         ! read iterations settings

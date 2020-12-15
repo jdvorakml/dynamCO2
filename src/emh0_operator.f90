@@ -24,6 +24,7 @@ module emh0_operator
     ! #########################################################################
 
     use envir
+    use basis
     use model_params, only: neutral_energy
     use lho_operators, only: lval
     use psi_operators
@@ -45,6 +46,7 @@ module emh0_operator
         real(rp), private :: omg_sym
         real(rp), private :: omg_bend
         real(rp), private :: omg_asym
+        type(TBasisMask), private :: basis_mask
         ! store precalculated energies E - E0(ns,nt,nb)
         real(rp), allocatable, private :: aux_energies(:,:,:)
 
@@ -64,10 +66,11 @@ module emh0_operator
     ! nt = number of asymmetric stretch basis states
     ! nb = number of bending basis states
     ! omegas = [omg_sym, omg_bend, omg_asym] - vib freqs
-    subroutine init_emh0(self, ns, nt, nb, omegas)
+    subroutine init_emh0(self, ns, nt, nb, omegas, basis_mask)
         class(TOperatorEmH0), intent(inout) :: self
         integer, intent(in) :: ns, nt, nb
         real(rp), intent(in) :: omegas(3)
+        type(TBasisMask), optional, intent(in) :: basis_mask
 
         self%ns = ns
         self%nt = nt
@@ -75,6 +78,12 @@ module emh0_operator
         self%omg_sym = omegas(1)
         self%omg_bend = omegas(2)
         self%omg_asym = omegas(3)
+
+        if (present(basis_mask)) then
+            self%basis_mask = basis_mask
+        else
+            self%basis_mask%use_mask = .false.
+        end if
 
     end subroutine init_emh0
 
@@ -131,20 +140,37 @@ module emh0_operator
         end if
 
         psi = (0.0_rp, 0.0_rp)
-
-        do d = 1, 3
-            do ib = 0, nb - 1
-                j = lval(ib)
-                do lb = -j, j, 2
-                    do it = 0, nt - 1
-                        do is = 0, ns - 1
-                            psi(is,it,ib,lb,d) = self%aux_energies(is,it,ib) &
-                                & * psi_in(is,it,ib,lb,d)
+        
+        if (self%basis_mask%use_mask) then
+            do d = 1, 3
+                do ib = 0, nb - 1
+                    j = lval(ib)
+                    do lb = -j, j, 2
+                        do it = 0, self%basis_mask%nt_for_ib(ib) - 1
+                            do is = 0, self%basis_mask%ns_for_it_ib(it,ib) - 1
+                                psi(is,it,ib,lb,d) = self%aux_energies(is,it,ib) &
+                                    & * psi_in(is,it,ib,lb,d)
+                            end do
                         end do
                     end do
                 end do
             end do
-        end do
+
+        else
+            do d = 1, 3
+                do ib = 0, nb - 1
+                    j = lval(ib)
+                    do lb = -j, j, 2
+                        do it = 0, nt - 1
+                            do is = 0, ns - 1
+                                psi(is,it,ib,lb,d) = self%aux_energies(is,it,ib) &
+                                    & * psi_in(is,it,ib,lb,d)
+                            end do
+                        end do
+                    end do
+                end do
+            end do
+        end if
 
     end subroutine apply_op_emh0
 
