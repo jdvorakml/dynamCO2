@@ -77,9 +77,10 @@ module test_hamiltonian
         type(TModel) :: params
         type(THdParams) :: hd_params
         type(TVdeParams) :: vde_params
-        type(THamiltonian) :: ham
+        type(THamiltonian) :: ham, ham2
+        type(TBasisMask) :: basis_mask
         complex(rp) :: g(3), g2(3), f(3)
-        real(rp) :: s, t, rho, phi, tol
+        real(rp) :: s, t, rho, phi, tol, time
         integer :: d
 
         tot_energy = 0.0475_rp
@@ -112,6 +113,9 @@ module test_hamiltonian
         ! oscil repr
         call ham%init(ns, nt, nb, params)
         call ham%apply_op(psi_in, psi, tot_energy)
+        time = tick()
+        call ham%apply_op(psi_in, psi, tot_energy)
+        print *, 'time = ', tock(time)
 
         do d = 1, 3
             f(d) = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
@@ -125,6 +129,29 @@ module test_hamiltonian
             call test%assert(real(g(d)), real(f(d)), tol=tol)
             call test%assert(aimag(g(d)), aimag(f(d)), tol=tol)
         end do
+
+        ! reduce basis
+        call init_basis_reduction(ns, nt, nb, basis_mask)
+        basis_mask%use_mask = .true.
+        call ham2%init(ns, nt, nb, params, basis_mask)
+        call ham2%apply_op(psi_in, psi, tot_energy)
+        time = tick()
+        call ham2%apply_op(psi_in, psi, tot_energy)
+        print *, 'time = ', tock(time)
+
+        do d = 1, 3
+            f(d) = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
+        end do
+
+        do d = 1, 3
+            print *, g(d)
+            print *, f(d)
+            print *
+    
+            call test%assert(real(g(d)), real(f(d)), tol=tol)
+            call test%assert(aimag(g(d)), aimag(f(d)), tol=tol)
+        end do
+ 
  
         tot_energy = 0.125_rp
 

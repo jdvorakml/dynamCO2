@@ -69,10 +69,11 @@ module test_f_operator
         real(rp) :: tot_energy, tol, time, s, t, rho, phi, omegas(3)
         complex(rp) :: gg, ff, g(3), f(3), g2, f2
         type(TAllParams) :: params
-        type(TOperatorF) :: f_op
+        type(TOperatorF) :: f_op, f_op2
+        type(TBasisMask) :: basis_mask
         integer :: d
 
-        tol = 1e-14_rp
+        tol = 1e-10_rp
         tot_energy = 0.203_rp
 
         call init_parameters_of_model1(params)
@@ -104,7 +105,25 @@ module test_f_operator
         call test%assert(real(g2), real(f2), tol=tol)
         call test%assert(aimag(g2), aimag(f2), tol=tol)
 
-       
+        ! basis reduction
+        call init_basis_reduction(ns, nt, nb, basis_mask)
+        basis_mask%use_mask = .true.
+        call f_op2%init(ns, nt, nb, omegas, params%vde_params, basis_mask)
+        call f_op2%precalc_energy_terms(tot_energy)
+
+        time = tick()
+        call f_op2%apply_op(psi_in, psi)
+        print *, 'time basis reduced = ', tock(time)
+
+        f2 = sum(psi)
+
+        print *, g2
+        print *, f2
+
+        call test%assert(real(g2), real(f2), tol=tol)
+        call test%assert(aimag(g2), aimag(f2), tol=tol)
+
+      
         ! test hermitian conjugate
         call f_op%apply_op(psi_in2, psi, herm_conjg=.true.)
         gg = sum(psi)

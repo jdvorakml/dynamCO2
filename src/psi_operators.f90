@@ -80,12 +80,12 @@ module psi_operators
     ! operator p(s) given by polynomial in symmetric stretch coordinate 
     ! p(s) = poly_coefs(1) + poly_coefs(2) * s + poly_coefs(3) * s^2 + ...
     ! if s0 is given, then acting by polynomial in xs = x0 * s (xs in bohrs)
-    subroutine spoly_on_psi(psi, psi_out, poly_coefs, s0, basis_mask)
+    subroutine spoly_on_psi(psi, psi_out, poly_coefs, basis_mask, s0)
         complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
         real(rp), intent(in) :: poly_coefs(:)
-        real(rp), optional, intent(in) :: s0
         type(TBasisMask), optional, intent(in) :: basis_mask
+        real(rp), optional, intent(in) :: s0
         complex(rp) :: pa(0:size(psi,1)-1), pa2(0:size(psi,1)-1), &
             & phi(0:size(psi,1)-1)
         real(rp) :: s00
@@ -165,11 +165,11 @@ module psi_operators
     ! -------------------------------------------------------------------------
     ! coordinate operator t of asymmetric stretch
     ! if t0 is given, then acting by operator xt = t0 * t (xt in bohrs)
-    subroutine t_on_psi(psi, psi_out, t0, basis_mask)
+    subroutine t_on_psi(psi, psi_out, basis_mask, t0)
         complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
-        real(rp), optional, intent(in) :: t0
         type(TBasisMask), optional, intent(in) :: basis_mask
+        real(rp), optional, intent(in) :: t0
         complex(rp) :: pa(0:size(psi,2)-1), pa2(0:size(psi,2)-1)
         real(rp) :: t00
         integer :: ns, nt, nb, is, ib, lb, j, n
@@ -233,11 +233,11 @@ module psi_operators
 
     ! coordinate operator t^2 of asymmetric stretch
     ! if t0 is given, then acting by operator xt^2 = (t0 * t)^2 (xt in bohrs)
-    subroutine t2_on_psi(psi, psi_out, t0, basis_mask)
+    subroutine t2_on_psi(psi, psi_out, basis_mask, t0)
         complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
-        real(rp), optional, intent(in) :: t0
         type(TBasisMask), optional, intent(in) :: basis_mask
+        real(rp), optional, intent(in) :: t0
         complex(rp) :: pa(0:size(psi,2)-1), pa2(0:size(psi,2)-1)
         real(rp) :: t00
         integer :: ns, nt, nb, is, ib, lb, j, n
@@ -346,11 +346,11 @@ module psi_operators
     ! -------------------------------------------------------------------------
     ! coordinate operator Q+ = rho * exp(i*phi) of bending
     ! if r0 is given, then acting by operator r+ = r0 * Q+ (r+ in bohrs)
-    subroutine Qp_on_psi(psi, psi_out, r0, basis_mask)
+    subroutine Qp_on_psi(psi, psi_out, basis_mask, r0)
         complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
-        real(rp), optional, intent(in) :: r0
         type(TBasisMask), optional, intent(in) :: basis_mask
+        real(rp), optional, intent(in) :: r0
         complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
         real(rp) :: r00
         integer :: ns, nt, nb, is, it, n
@@ -407,11 +407,11 @@ module psi_operators
 
     ! coordinate operator Q- = rho * exp(-i*phi) of bending
     ! if r0 is given, then acting by operator r- = r0 * Q- (r- in bohrs)
-    subroutine Qm_on_psi(psi, psi_out, r0, basis_mask)
+    subroutine Qm_on_psi(psi, psi_out, basis_mask, r0)
         complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
-        real(rp), optional, intent(in) :: r0
         type(TBasisMask), optional, intent(in) :: basis_mask
+        real(rp), optional, intent(in) :: r0
         complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
         real(rp) :: r00
         integer :: ns, nt, nb, is, it, n
@@ -468,11 +468,11 @@ module psi_operators
 
     ! coordinate operator Q+^2 = rho^2 * exp(2*i*phi) of bending
     ! if r0 is given, then acting by operator r+^2 = (r0 * Q+)^2 (r+ in bohrs)
-    subroutine Qp2_on_psi(psi, psi_out, r0, basis_mask)
+    subroutine Qp2_on_psi(psi, psi_out, basis_mask, r0)
         complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
-        real(rp), optional, intent(in) :: r0
         type(TBasisMask), optional, intent(in) :: basis_mask
+        real(rp), optional, intent(in) :: r0
         complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
         real(rp) :: r00
         integer :: ns, nt, nb, is, it, n
@@ -529,11 +529,11 @@ module psi_operators
 
     ! coordinate operator Q-^2 = rho^2 * exp(-2*i*phi) of bending
     ! if r0 is given, then acting by operator r-^2 = (r0 * Q-)^2 (r- in bohrs)
-    subroutine Qm2_on_psi(psi, psi_out, r0, basis_mask)
+    subroutine Qm2_on_psi(psi, psi_out, basis_mask, r0)
         complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
-        real(rp), optional, intent(in) :: r0
         type(TBasisMask), optional, intent(in) :: basis_mask
+        real(rp), optional, intent(in) :: r0
         complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
         real(rp) :: r00
         integer :: ns, nt, nb, is, it, n
@@ -591,11 +591,11 @@ module psi_operators
 
     ! coordinate operator rho^2 = Q+Q- of bending
     ! if r0 is given, then acting by operator r^2 = (r0 * rho)^2 (r in bohrs)
-    subroutine rho2_on_psi(psi, psi_out, r0, basis_mask)
+    subroutine rho2_on_psi(psi, psi_out, basis_mask, r0)
         complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
-        real(rp), optional, intent(in) :: r0
         type(TBasisMask), optional, intent(in) :: basis_mask
+        real(rp), optional, intent(in) :: r0
         complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
         real(rp) :: r00
         integer :: ns, nt, nb, is, it, n

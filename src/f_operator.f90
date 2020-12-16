@@ -37,6 +37,7 @@ module f_operator
     ! #########################################################################
 
     use envir
+    use basis
     use model_params
     use lho_operators, only: lval
     use psi_operators
@@ -59,6 +60,8 @@ module f_operator
         real(rp), private :: omg_asym
         ! parameters of continuum coupling Vde
         type(TVdeParams), private :: vde_parameters
+        ! basis reduction type
+        type(TBasisMask), private :: basis_mask
         ! auxiliary arrays for f_column1_op, f_column2_op, f_column3_op
         complex(rp), allocatable, private :: pp(:,:,:,:), pp2(:,:,:,:)
         ! auxiliary arrays for f_column1_op
@@ -172,11 +175,12 @@ module f_operator
     ! nb = number of bending basis states
     ! omegas = [omg_sym, omg_bend, omg_asym] - vib freqs
     ! vde_params = parameters of continuum coupling
-    subroutine init_f(self, ns, nt, nb, omegas, vde_params) 
+    subroutine init_f(self, ns, nt, nb, omegas, vde_params, basis_mask) 
         class(TOperatorF), intent(inout) :: self
         integer, intent(in) :: ns, nt, nb
         real(rp), intent(in) :: omegas(3)
         type(TVdeParams), intent(in) :: vde_params
+        type(TBasisMask), optional, intent(in) :: basis_mask
 
         self%ns = ns
         self%nt = nt
@@ -185,6 +189,13 @@ module f_operator
         self%omg_bend = omegas(2)
         self%omg_asym = omegas(3)
         self%vde_parameters = vde_params
+
+        if (present(basis_mask)) then
+            self%basis_mask = basis_mask
+        else
+            self%basis_mask%use_mask = .false.
+        end if
+
 
         print '(A)', 'TOperatorF: allocating auxiliary arrays...'
         call alloc_aux_arrays_for_f(self)
@@ -805,15 +816,17 @@ module f_operator
     ! if herm_conjg = True then apply hermitian conjugate of operator f, i.e.
     ! psi(ns,nt,nb,lb) = conjg(f(E-E0(ns,nt,nb))) * psi_in(ns,nt,nb,lb), where
     !  conjg(f) = delta + i/2 * gamma
-    subroutine f_energy_op(psi_in, psi, f_term, herm_conjg)
+    subroutine f_energy_op(psi_in, psi, f_term, herm_conjg, basis_mask)
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:)
         complex(rp), intent(out) :: psi(0:,0:,0:,-2:)
         complex(rp), target, intent(in) :: f_term(0:,0:,0:)
         logical, optional, intent(in) :: herm_conjg
+        type(TBasisMask), optional, intent(in) :: basis_mask
         logical :: return_herm_conjg
         integer :: ns, nt, nb, is, it, ib, lb, j
         complex(rp), pointer :: f(:,:,:)
         complex(rp), target, allocatable :: f_pp(:,:,:)
+        logical :: use_mask
 
         if (present(herm_conjg)) then
             return_herm_conjg = herm_conjg
@@ -832,23 +845,44 @@ module f_operator
             f => f_pp
         end if
 
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
+
         ns = size(psi, 1)
         nt = size(psi, 2)
         nb = size(psi, 3)
 
         psi = (0.0_rp, 0.0_rp)
 
-        do ib = 0, nb - 1
-            j = lval(ib)
-            do lb = -j, j, 2
-                do it = 0, nt - 1
-                    do is = 0, ns - 1
-                        psi(is,it,ib,lb) = f(is,it,ib) * &
-                            & psi_in(is,it,ib,lb)
+        if (use_mask) then
+            do ib = 0, nb - 1
+                j = lval(ib)
+                do lb = -j, j, 2
+                    do it = 0, basis_mask%nt_for_ib(ib) - 1
+                        do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                            psi(is,it,ib,lb) = f(is,it,ib) * &
+                                & psi_in(is,it,ib,lb)
+                        end do
                     end do
                 end do
             end do
-        end do
+
+        else
+            do ib = 0, nb - 1
+                j = lval(ib)
+                do lb = -j, j, 2
+                    do it = 0, nt - 1
+                        do is = 0, ns - 1
+                            psi(is,it,ib,lb) = f(is,it,ib) * &
+                                & psi_in(is,it,ib,lb)
+                        end do
+                    end do
+                end do
+            end do
+        end if
 
         if (allocated(f_pp)) deallocate(f_pp)
 
@@ -1118,19 +1152,28 @@ module f_operator
         allocate(psi3, mold=psi1)
 
         call f_column1_op(self, psi_in(:,:,:,:,1), psi1, psi2, psi3, hconjg)
-        psi(:,:,:,:,1) = psi1
-        psi(:,:,:,:,2) = psi2
-        psi(:,:,:,:,3) = psi3
+        !psi(:,:,:,:,1) = psi1
+        call add_vib1_to_vib2(psi1, psi(:,:,:,:,1), self%basis_mask)
+        !psi(:,:,:,:,2) = psi2
+        call add_vib1_to_vib2(psi2, psi(:,:,:,:,2), self%basis_mask)
+        !psi(:,:,:,:,3) = psi3
+        call add_vib1_to_vib2(psi3, psi(:,:,:,:,3), self%basis_mask)
 
         call f_column2_op(self, psi_in(:,:,:,:,2), psi1, psi2, psi3, hconjg)
-        psi(:,:,:,:,1) = psi(:,:,:,:,1) + psi1
-        psi(:,:,:,:,2) = psi(:,:,:,:,2) + psi2
-        psi(:,:,:,:,3) = psi(:,:,:,:,3) + psi3
+        !psi(:,:,:,:,1) = psi(:,:,:,:,1) + psi1
+        call add_vib1_to_vib2(psi1, psi(:,:,:,:,1), self%basis_mask)
+        !psi(:,:,:,:,2) = psi(:,:,:,:,2) + psi2
+        call add_vib1_to_vib2(psi2, psi(:,:,:,:,2), self%basis_mask)
+        !psi(:,:,:,:,3) = psi(:,:,:,:,3) + psi3
+        call add_vib1_to_vib2(psi3, psi(:,:,:,:,3), self%basis_mask)
 
         call f_column3_op(self, psi_in(:,:,:,:,3), psi1, psi2, psi3, hconjg)
-        psi(:,:,:,:,1) = psi(:,:,:,:,1) + psi1
-        psi(:,:,:,:,2) = psi(:,:,:,:,2) + psi2
-        psi(:,:,:,:,3) = psi(:,:,:,:,3) + psi3
+        !psi(:,:,:,:,1) = psi(:,:,:,:,1) + psi1
+        call add_vib1_to_vib2(psi1, psi(:,:,:,:,1), self%basis_mask)
+        !psi(:,:,:,:,2) = psi(:,:,:,:,2) + psi2
+        call add_vib1_to_vib2(psi2, psi(:,:,:,:,2), self%basis_mask)
+        !psi(:,:,:,:,3) = psi(:,:,:,:,3) + psi3
+        call add_vib1_to_vib2(psi3, psi(:,:,:,:,3), self%basis_mask)
 
         deallocate(psi1, psi2, psi3)
 
@@ -1168,28 +1211,37 @@ module f_operator
         psi3 = (0.0_rp, 0.0_rp)
 
         ! precalculate right-hand side parts of Vpe_a * f(E-H0) * Vqe_a^*
-        call rho2_on_psi(psi_in, self%rho2in1)
-        call t2_on_psi(psi_in, self%t2in1)
-        call Qp_on_psi(psi_in, self%Qpin1)
-        call Qp_on_psi(self%Qpin1, self%Qp2in1)
-        call t_on_psi(self%Qpin1, self%tQpin1)
-        call t_on_psi(self%tQpin1, self%t2Qpin1)
+        call rho2_on_psi(psi_in, self%rho2in1, self%basis_mask)
+        call t2_on_psi(psi_in, self%t2in1, self%basis_mask)
+        call Qp_on_psi(psi_in, self%Qpin1, self%basis_mask)
+        call Qp_on_psi(self%Qpin1, self%Qp2in1, self%basis_mask)
+        call t_on_psi(self%Qpin1, self%tQpin1, self%basis_mask)
+        call t_on_psi(self%tQpin1, self%t2Qpin1, self%basis_mask)
 
-        call spoly_on_psi(psi_in, self%vpp0_in1, params%vpp0%a%coefs)
+        call spoly_on_psi(psi_in, self%vpp0_in1, params%vpp0%a%coefs, &
+            & self%basis_mask)
         call spoly_on_psi(self%rho2in1, self%vpp2b1_rho2in1, &
-            & params%vpp2b%a1%coefs)
+            & params%vpp2b%a1%coefs, self%basis_mask)
         call spoly_on_psi(self%rho2in1, self%vpp2b2_rho2in1, &
-            & params%vpp2b%a2%coefs)
-        call spoly_on_psi(self%t2in1, self%vpp2u_t2in1, params%vpp2u%a%coefs)
-        call spoly_on_psi(self%Qpin1, self%vps_Qpin1, params%vps%a%coefs)
-        call spoly_on_psi(self%t2Qpin1, self%wps_t2Qpin1, params%wps%a%coefs)
-        call spoly_on_psi(self%Qp2in1, self%wpp1_Qp2in1, params%wpp%a1%coefs)
-        call spoly_on_psi(self%Qp2in1, self%wpp2_Qp2in1, params%wpp%a2%coefs)
-        call spoly_on_psi(self%tQpin1, self%vpz_tQpin1, params%vpz%a%coefs)
+            & params%vpp2b%a2%coefs, self%basis_mask)
+        call spoly_on_psi(self%t2in1, self%vpp2u_t2in1, params%vpp2u%a%coefs, &
+            & self%basis_mask)
+        call spoly_on_psi(self%Qpin1, self%vps_Qpin1, params%vps%a%coefs, &
+            & self%basis_mask)
+        call spoly_on_psi(self%t2Qpin1, self%wps_t2Qpin1, params%wps%a%coefs, &
+            & self%basis_mask)
+        call spoly_on_psi(self%Qp2in1, self%wpp1_Qp2in1, params%wpp%a1%coefs, &
+            & self%basis_mask)
+        call spoly_on_psi(self%Qp2in1, self%wpp2_Qp2in1, params%wpp%a2%coefs, &
+            & self%basis_mask)
+        call spoly_on_psi(self%tQpin1, self%vpz_tQpin1, params%vpz%a%coefs, &
+            & self%basis_mask)
 
-        call f_energy_op(self%vpz_tQpin1, self%pp2, self%f_e_vpz_vpz, hconjg)
-        call t_on_psi(self%pp2, self%pp)
-        call spoly_on_psi(self%pp, self%vpz_t_vpz_tQpin1, params%vpz%a%coefs)
+        call f_energy_op(self%vpz_tQpin1, self%pp2, self%f_e_vpz_vpz, hconjg, &
+            & self%basis_mask)
+        call t_on_psi(self%pp2, self%pp, self%basis_mask)
+        call spoly_on_psi(self%pp, self%vpz_t_vpz_tQpin1, params%vpz%a%coefs, &
+            & self%basis_mask)
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! F++ element of F(E)
@@ -1197,138 +1249,234 @@ module f_operator
         ! F++ = F++_p+ + F++_s + F++_p- + F++_pz
         ! F++_p+ |psi_in>
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp0|psi_in>
-        call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_vpp0, hconjg)
-        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
-        psi1 = psi1 + self%pp2
+        call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_vpp0, hconjg, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
 
-        call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_vpp2b1, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_vpp2b1, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_vpp2b2, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_vpp2b2, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_vpp2u, hconjg)
-        call t2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_vpp2u, hconjg, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
         ! (vpp0+vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp2b1*rho^2|psi_in>
-        call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp0_vpp2b1, hconjg)
-        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
-        psi1 = psi1 + self%pp2
+        call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp0_vpp2b1, hconjg, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
 
-        call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_vpp2b1, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_vpp2b1, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_vpp2b2, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_vpp2b2, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_vpp2u, hconjg)
-        call t2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_vpp2u, hconjg, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
         ! (vpp0+vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp2b2*rho^2|psi_in>
-        call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp0_vpp2b2, hconjg)
-        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
-        psi1 = psi1 + self%pp2
+        call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp0_vpp2b2, hconjg, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
 
-        call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b1_vpp2b2, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b1_vpp2b2, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b2_vpp2b2, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b2_vpp2b2, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b2_vpp2u, hconjg)
-        call t2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b2_vpp2u, hconjg, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
         ! (vpp0+vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp2u*t^2|psi_in>
-        call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp0_vpp2u, hconjg)
-        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
-        psi1 = psi1 + self%pp2
+        call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp0_vpp2u, hconjg, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
 
-        call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp2b1_vpp2u, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp2b1_vpp2u, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp2b2_vpp2u, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp2b2_vpp2u, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp2u_vpp2u, hconjg)
-        call t2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp2u_vpp2u, hconjg, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
 
         ! F++_s |psi_in>
         ! (vps*Q- + wps*t^2*Q-) x vps*Q+|psi_in>
-        call f_energy_op(self%vps_Qpin1, self%pp, self%f_e_vps_vps, hconjg)
-        call Qm_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vps_Qpin1, self%pp, self%f_e_vps_vps, hconjg, &
+            & self%basis_mask)
+        call Qm_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%vps_Qpin1, self%pp, self%f_e_vps_wps, hconjg)
-        call Qm_on_psi(self%pp, self%pp2)
-        call t2_on_psi(self%pp2, self%pp)
-        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
-        psi1 = psi1 + self%pp2
+        call f_energy_op(self%vps_Qpin1, self%pp, self%f_e_vps_wps, hconjg, &
+            & self%basis_mask)
+        call Qm_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp2, self%pp, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
 
         ! (vps*Q- + wps*t^2*Q-) x wps*t^2*Q+|psi_in>
-        call f_energy_op(self%wps_t2Qpin1, self%pp, self%f_e_vps_wps, hconjg)
-        call Qm_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%wps_t2Qpin1, self%pp, self%f_e_vps_wps, hconjg, &
+            & self%basis_mask)
+        call Qm_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%wps_t2Qpin1, self%pp, self%f_e_wps_wps, hconjg)
-        call Qm_on_psi(self%pp, self%pp2)
-        call t2_on_psi(self%pp2, self%pp)
-        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
-        psi1 = psi1 + self%pp2
+        call f_energy_op(self%wps_t2Qpin1, self%pp, self%f_e_wps_wps, hconjg, &
+            & self%basis_mask)
+        call Qm_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp2, self%pp, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
 
         ! F++_p- |psi_in>
         ! (wpp1*Q-^2 + wpp2*Q-^2) x wpp1*Q+^2|psi_in>
-        call f_energy_op(self%wpp1_Qp2in1, self%pp, self%f_e_wpp1_wpp1, hconjg)
-        call Qm2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%wpp1_Qp2in1, self%pp, self%f_e_wpp1_wpp1, hconjg, &
+            & self%basis_mask)
+        call Qm2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%wpp1_Qp2in1, self%pp, self%f_e_wpp1_wpp2, hconjg)
-        call Qm2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%wpp1_Qp2in1, self%pp, self%f_e_wpp1_wpp2, hconjg, &
+            & self%basis_mask)
+        call Qm2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
         ! (wpp1*Q-^2 + wpp2*Q-^2) x wpp2*Q+^2|psi_in>
-        call f_energy_op(self%wpp2_Qp2in1, self%pp, self%f_e_wpp1_wpp2, hconjg)
-        call Qm2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%wpp2_Qp2in1, self%pp, self%f_e_wpp1_wpp2, hconjg, &
+            & self%basis_mask)
+        call Qm2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%wpp2_Qp2in1, self%pp, self%f_e_wpp2_wpp2, hconjg)
-        call Qm2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%wpp2_Qp2in1, self%pp, self%f_e_wpp2_wpp2, hconjg, &
+            & self%basis_mask)
+        call Qm2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
         ! F++_pz |psi_in>
         ! vpz*t*Q- x vpz*t*Q+
-        call Qm_on_psi(self%vpz_t_vpz_tQpin1, self%pp)
-        psi1 = psi1 + self%pp
+        call Qm_on_psi(self%vpz_t_vpz_tQpin1, self%pp, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! FS+ element of F(E)
@@ -1336,79 +1484,129 @@ module f_operator
         ! FS+ = FS+_p+ + FS+_s + FS+_p- + FS+_pz
         ! FS+_p+ |psi_in>
         ! vsp*Q+ x vpp0|psi_in>
-        call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_vsp, hconjg)
-        call Qp_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_vsp, hconjg, &
+            & self%basis_mask)
+        call Qp_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
         ! vsp*Q+ x vpp2b1*rho^2|psi_in>
-        call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_vsp, hconjg)
-        call Qp_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_vsp, hconjg, &
+            & self%basis_mask)
+        call Qp_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
         ! vsp*Q+ x vpp2b2*rho^2|psi_in>
-        call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b2_vsp, hconjg)
-        call Qp_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b2_vsp, hconjg, &
+            & self%basis_mask)
+        call Qp_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
         ! vsp*Q+ x vpp2u*t^2|psi_in>
-        call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp2u_vsp, hconjg)
-        call Qp_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp2u_vsp, hconjg, &
+            & self%basis_mask)
+        call Qp_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
         ! FS+_s |psi_in>
         ! (vss0 + vss2b*rho^2 + vss2u*t^2) x vps*Q+|psi_in>
-        call f_energy_op(self%vps_Qpin1, self%pp, self%f_e_vps_vss0, hconjg)
-        call spoly_on_psi(self%pp, self%pp2, params%vss0%a%coefs)
-        psi2 = psi2 + self%pp2
+        call f_energy_op(self%vps_Qpin1, self%pp, self%f_e_vps_vss0, hconjg, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%vss0%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi2, self%basis_mask)
 
-        call f_energy_op(self%vps_Qpin1, self%pp, self%f_e_vps_vss2b, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vss2b%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vps_Qpin1, self%pp, self%f_e_vps_vss2b, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2b%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
-        call f_energy_op(self%vps_Qpin1, self%pp, self%f_e_vps_vss2u, hconjg)
-        call t2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vss2u%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vps_Qpin1, self%pp, self%f_e_vps_vss2u, hconjg, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2u%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
         ! (vss0 + vss2b*rho^2 + vss2u*t^2) x wps*t^2*Q+|psi_in>
-        call f_energy_op(self%wps_t2Qpin1, self%pp, self%f_e_wps_vss0, hconjg)
-        call spoly_on_psi(self%pp, self%pp2, params%vss0%a%coefs)
-        psi2 = psi2 + self%pp2
+        call f_energy_op(self%wps_t2Qpin1, self%pp, self%f_e_wps_vss0, hconjg, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%vss0%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi2, self%basis_mask)
 
-        call f_energy_op(self%wps_t2Qpin1, self%pp, self%f_e_wps_vss2b, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vss2b%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%wps_t2Qpin1, self%pp, self%f_e_wps_vss2b, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2b%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
-        call f_energy_op(self%wps_t2Qpin1, self%pp, self%f_e_wps_vss2u, hconjg)
-        call t2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vss2u%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%wps_t2Qpin1, self%pp, self%f_e_wps_vss2u, hconjg, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2u%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
         ! FS+_p- |psi_in>
         ! vsp*Q- x wpp1*Q+^2|psi_in>
-        call f_energy_op(self%wpp1_Qp2in1, self%pp, self%f_e_vsp_wpp1, hconjg)
-        call Qm_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%wpp1_Qp2in1, self%pp, self%f_e_vsp_wpp1, hconjg, &
+            & self%basis_mask)
+        call Qm_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
         ! vsp*Q- x wpp2*Q+^2|psi_in>
-        call f_energy_op(self%wpp2_Qp2in1, self%pp, self%f_e_vsp_wpp2, hconjg)
-        call Qm_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%wpp2_Qp2in1, self%pp, self%f_e_vsp_wpp2, hconjg, &
+            & self%basis_mask)
+        call Qm_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
         ! FS+_pz |psi_in>
         ! vsz*t x vpz*t*Q+|psi_in>
-        call f_energy_op(self%vpz_tQpin1, self%pp, self%f_e_vpz_vsz, hconjg)
-        call t_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vsz%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vpz_tQpin1, self%pp, self%f_e_vpz_vsz, hconjg, &
+            & self%basis_mask)
+        call t_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vsz%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! F-+ element of F(E)
@@ -1416,119 +1614,201 @@ module f_operator
         ! F-+ = F-+_p+ + F-+_s + F-+_p- + F-+_pz
         ! F-+_p+ |psi_in>
         ! (wpp1*Q+^2 + wpp2*Q+^2) x vpp0|psi_in>
-        call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_wpp1, hconjg)
-        call Qp2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_wpp1, hconjg, &
+            & self%basis_mask)
+        call Qp2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_wpp2, hconjg)
-        call Qp2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vpp0_in1, self%pp, self%f_e_vpp0_wpp2, hconjg, &
+            & self%basis_mask)
+        call Qp2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
         ! (wpp1*Q+^2 + wpp2*Q+^2) x vpp2b1*rho^2|psi_in>
-        call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_wpp1, hconjg)
-        call Qp2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_wpp1, hconjg, &
+            & self%basis_mask)
+        call Qp2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_wpp2, hconjg)
-        call Qp2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_wpp2, hconjg, &
+            & self%basis_mask)
+        call Qp2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
         ! (wpp1*Q+^2 + wpp2*Q+^2) x vpp2b2*rho^2|psi_in>
-        call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b2_wpp1, hconjg)
-        call Qp2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b2_wpp1, hconjg, &
+            & self%basis_mask)
+        call Qp2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b2_wpp2, hconjg)
-        call Qp2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b2_wpp2, hconjg, &
+            & self%basis_mask)
+        call Qp2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
         ! (wpp1*Q+^2 + wpp2*Q+^2) x vpp2u*t^2|psi_in>
-        call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp2u_wpp1, hconjg)
-        call Qp2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp2u_wpp1, hconjg, &
+            & self%basis_mask)
+        call Qp2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp2u_wpp2, hconjg)
-        call Qp2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vpp2u_t2in1, self%pp, self%f_e_vpp2u_wpp2, hconjg, &
+            & self%basis_mask)
+        call Qp2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
         ! F-+_s |psi_in>
         ! (vps*Q+ + wps*t^2*Q+) x vps*Q+|psi_in>
-        call f_energy_op(self%vps_Qpin1, self%pp, self%f_e_vps_vps, hconjg)
-        call Qp_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vps_Qpin1, self%pp, self%f_e_vps_vps, hconjg, &
+            & self%basis_mask)
+        call Qp_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%vps_Qpin1, self%pp, self%f_e_vps_wps, hconjg)
-        call Qp_on_psi(self%pp, self%pp2)
-        call t2_on_psi(self%pp2, self%pp)
-        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
-        psi3 = psi3 + self%pp2
+        call f_energy_op(self%vps_Qpin1, self%pp, self%f_e_vps_wps, hconjg, &
+            & self%basis_mask)
+        call Qp_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp2, self%pp, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
 
         ! (vps*Q+ + wps*t^2*Q+) x wps*t^2*Q+|psi_in>
-        call f_energy_op(self%wps_t2Qpin1, self%pp, self%f_e_vps_wps, hconjg)
-        call Qp_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%wps_t2Qpin1, self%pp, self%f_e_vps_wps, hconjg, &
+            & self%basis_mask)
+        call Qp_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%wps_t2Qpin1, self%pp, self%f_e_wps_wps, hconjg)
-        call Qp_on_psi(self%pp, self%pp2)
-        call t2_on_psi(self%pp2, self%pp)
-        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
-        psi3 = psi3 + self%pp2
+        call f_energy_op(self%wps_t2Qpin1, self%pp, self%f_e_wps_wps, hconjg, &
+            & self%basis_mask)
+        call Qp_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp2, self%pp, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
 
         ! F-+_p- |psi_in>
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x wpp1*Q+^2|psi_in>
-        call f_energy_op(self%wpp1_Qp2in1, self%pp, self%f_e_vpp0_wpp1, hconjg)
-        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
-        psi3 = psi3 + self%pp2
+        call f_energy_op(self%wpp1_Qp2in1, self%pp, self%f_e_vpp0_wpp1, hconjg, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
 
-        call f_energy_op(self%wpp1_Qp2in1, self%pp, self%f_e_vpp2b1_wpp1, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%wpp1_Qp2in1, self%pp, self%f_e_vpp2b1_wpp1, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%wpp1_Qp2in1, self%pp, self%f_e_vpp2b2_wpp1, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%wpp1_Qp2in1, self%pp, self%f_e_vpp2b2_wpp1, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%wpp1_Qp2in1, self%pp, self%f_e_vpp2u_wpp1, hconjg)
-        call t2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%wpp1_Qp2in1, self%pp, self%f_e_vpp2u_wpp1, hconjg, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x wpp2*Q+^2|psi_in>
-        call f_energy_op(self%wpp2_Qp2in1, self%pp, self%f_e_vpp0_wpp2, hconjg)
-        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
-        psi3 = psi3 + self%pp2
+        call f_energy_op(self%wpp2_Qp2in1, self%pp, self%f_e_vpp0_wpp2, hconjg, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
 
-        call f_energy_op(self%wpp2_Qp2in1, self%pp, self%f_e_vpp2b1_wpp2, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%wpp2_Qp2in1, self%pp, self%f_e_vpp2b1_wpp2, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%wpp2_Qp2in1, self%pp, self%f_e_vpp2b2_wpp2, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%wpp2_Qp2in1, self%pp, self%f_e_vpp2b2_wpp2, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%wpp2_Qp2in1, self%pp, self%f_e_vpp2u_wpp2, hconjg)
-        call t2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%wpp2_Qp2in1, self%pp, self%f_e_vpp2u_wpp2, hconjg, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
         ! F-+_pz |psi_in>
         ! vpz*t*Q+ x vpz*t*Q+|psi_in>
-        call Qp_on_psi(self%vpz_t_vpz_tQpin1, self%pp)
-        psi3 = psi3 + self%pp
+        call Qp_on_psi(self%vpz_t_vpz_tQpin1, self%pp, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
     end subroutine f_column1_op
     ! #########################################################################
@@ -1564,22 +1844,35 @@ module f_operator
         psi3 = (0.0_rp, 0.0_rp)
 
         ! precalculate right-hand side parts of Vpe_a * f(E-H0) * Vqe_a^*
-        call t_on_psi(psi_in, self%tin2)
-        call spoly_on_psi(psi_in, self%vsp_in2, params%vsp%a%coefs)
-        call Qm_on_psi(self%vsp_in2, self%vsp_Qmin2)
-        call Qp_on_psi(self%vsp_in2, self%vsp_Qpin2)
-        call spoly_on_psi(psi_in, self%vss0_in2, params%vss0%a%coefs)
+        call t_on_psi(psi_in, self%tin2, &
+            & self%basis_mask)
+        call spoly_on_psi(psi_in, self%vsp_in2, params%vsp%a%coefs, &
+            & self%basis_mask)
+        call Qm_on_psi(self%vsp_in2, self%vsp_Qmin2, &
+            & self%basis_mask)
+        call Qp_on_psi(self%vsp_in2, self%vsp_Qpin2, &
+            & self%basis_mask)
+        call spoly_on_psi(psi_in, self%vss0_in2, params%vss0%a%coefs, &
+            & self%basis_mask)
         
-        call rho2_on_psi(psi_in, self%pp)
-        call spoly_on_psi(self%pp, self%vss2b_rho2in2, params%vss2b%a%coefs)
-        call t_on_psi(self%tin2, self%pp)
-        call spoly_on_psi(self%pp, self%vss2u_t2in2, params%vss2u%a%coefs)
+        call rho2_on_psi(psi_in, self%pp, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%vss2b_rho2in2, params%vss2b%a%coefs, &
+            & self%basis_mask)
+        call t_on_psi(self%tin2, self%pp, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%vss2u_t2in2, params%vss2u%a%coefs, &
+            & self%basis_mask)
 
-        call spoly_on_psi(self%tin2, self%vsz_tin2, params%vsz%a%coefs)
+        call spoly_on_psi(self%tin2, self%vsz_tin2, params%vsz%a%coefs, &
+            & self%basis_mask)
 
-        call f_energy_op(self%vsz_tin2, self%pp, self%f_e_vpz_vsz, hconjg)
-        call t_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%vpz_t_vsz_tin2, params%vpz%a%coefs)
+        call f_energy_op(self%vsz_tin2, self%pp, self%f_e_vpz_vsz, hconjg, &
+            & self%basis_mask)
+        call t_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%vpz_t_vsz_tin2, params%vpz%a%coefs, &
+            & self%basis_mask)
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! F+S element of F(E)
@@ -1587,78 +1880,130 @@ module f_operator
         ! F+S = F+S_p+ + F+S_s + F+S_p- + F+S_pz
         ! F+S_p+ |psi_in>
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vsp*Q-|psi_in>
-        call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vpp0_vsp, hconjg)
-        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
-        psi1 = psi1 + self%pp2
+        call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vpp0_vsp, hconjg, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
 
-        call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vpp2b1_vsp, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vpp2b1_vsp, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vpp2b2_vsp, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vpp2b2_vsp, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vpp2u_vsp, hconjg)
-        call t2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vpp2u_vsp, hconjg, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
         ! F+S_s |psi_in>
         ! (vps*Q- + wps*t^2*Q-) x vss0|psi_in>
-        call f_energy_op(self%vss0_in2, self%pp, self%f_e_vps_vss0, hconjg)
-        call Qm_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vss0_in2, self%pp, self%f_e_vps_vss0, hconjg, &
+            & self%basis_mask)
+        call Qm_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%vss0_in2, self%pp, self%f_e_wps_vss0, hconjg)
-        call Qm_on_psi(self%pp, self%pp2)
-        call t2_on_psi(self%pp2, self%pp)
-        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
-        psi1 = psi1 + self%pp2
+        call f_energy_op(self%vss0_in2, self%pp, self%f_e_wps_vss0, hconjg, &
+            & self%basis_mask)
+        call Qm_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp2, self%pp, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
 
         ! (vps*Q- + wps*t^2*Q-) x vss2b*rho^2|psi_in>
-        call f_energy_op(self%vss2b_rho2in2, self%pp, self%f_e_vps_vss2b, hconjg)
-        call Qm_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vss2b_rho2in2, self%pp, self%f_e_vps_vss2b, hconjg, &
+            & self%basis_mask)
+        call Qm_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%vss2b_rho2in2, self%pp, self%f_e_wps_vss2b, hconjg)
-        call Qm_on_psi(self%pp, self%pp2)
-        call t2_on_psi(self%pp2, self%pp)
-        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
-        psi1 = psi1 + self%pp2
+        call f_energy_op(self%vss2b_rho2in2, self%pp, self%f_e_wps_vss2b, hconjg, &
+            & self%basis_mask)
+        call Qm_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp2, self%pp, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
 
         ! (vps*Q- + wps*t^2*Q-) x vss2u*t^2|psi_in>
-        call f_energy_op(self%vss2u_t2in2, self%pp, self%f_e_vps_vss2u, hconjg)
-        call Qm_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vss2u_t2in2, self%pp, self%f_e_vps_vss2u, hconjg, &
+            & self%basis_mask)
+        call Qm_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%vss2u_t2in2, self%pp, self%f_e_wps_vss2u, hconjg)
-        call Qm_on_psi(self%pp, self%pp2)
-        call t2_on_psi(self%pp2, self%pp)
-        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
-        psi1 = psi1 + self%pp2
+        call f_energy_op(self%vss2u_t2in2, self%pp, self%f_e_wps_vss2u, hconjg, &
+            & self%basis_mask)
+        call Qm_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp2, self%pp, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
 
         ! F+S_p- |psi_in>
         ! (wpp1*Q-^2 + wpp2*Q-^2) x vsp*Q+|psi_in>
-        call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vsp_wpp1, hconjg)
-        call Qm2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vsp_wpp1, hconjg, &
+            & self%basis_mask)
+        call Qm2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vsp_wpp2, hconjg)
-        call Qm2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vsp_wpp2, hconjg, &
+            & self%basis_mask)
+        call Qm2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
         ! F+S_pz |psi_in>
         ! vpz*t*Q- x vsz*t|psi_in>
-        call Qm_on_psi(self%vpz_t_vsz_tin2, self%pp)
-        psi1 = psi1 + self%pp
+        call Qm_on_psi(self%vpz_t_vsz_tin2, self%pp, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! FSS element of F(E)
@@ -1666,70 +2011,115 @@ module f_operator
         ! FSS = FSS_p+ + FSS_s + FSS_p- + FSS_pz
         ! FSS_p+ |psi_in>
         ! Vsp*Q+ x vsp*Q-|psi_in>
-        call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vsp_vsp, hconjg)
-        call Qp_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vsp_vsp, hconjg, &
+            & self%basis_mask)
+        call Qp_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
         ! FSS_s |psi_in>
         ! (vss0 + vss2b*rho^2 + vss2u*t^2) x vss0|psi_in>
-        call f_energy_op(self%vss0_in2, self%pp, self%f_e_vss0_vss0, hconjg)
-        call spoly_on_psi(self%pp, self%pp2, params%vss0%a%coefs)
-        psi2 = psi2 + self%pp2
+        call f_energy_op(self%vss0_in2, self%pp, self%f_e_vss0_vss0, hconjg, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%vss0%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi2, self%basis_mask)
 
-        call f_energy_op(self%vss0_in2, self%pp, self%f_e_vss0_vss2b, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vss2b%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vss0_in2, self%pp, self%f_e_vss0_vss2b, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2b%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
-        call f_energy_op(self%vss0_in2, self%pp, self%f_e_vss0_vss2u, hconjg)
-        call t2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vss2u%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vss0_in2, self%pp, self%f_e_vss0_vss2u, hconjg, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2u%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
         ! (vss0 + vss2b*rho^2 + vss2u*t^2) x vss2b*rho^2|psi_in>
-        call f_energy_op(self%vss2b_rho2in2, self%pp, self%f_e_vss0_vss2b, hconjg)
-        call spoly_on_psi(self%pp, self%pp2, params%vss0%a%coefs)
-        psi2 = psi2 + self%pp2
+        call f_energy_op(self%vss2b_rho2in2, self%pp, self%f_e_vss0_vss2b, hconjg, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%vss0%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi2, self%basis_mask)
 
-        call f_energy_op(self%vss2b_rho2in2, self%pp, self%f_e_vss2b_vss2b, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vss2b%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vss2b_rho2in2, self%pp, self%f_e_vss2b_vss2b, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2b%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
-        call f_energy_op(self%vss2b_rho2in2, self%pp, self%f_e_vss2b_vss2u, hconjg)
-        call t2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vss2u%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vss2b_rho2in2, self%pp, self%f_e_vss2b_vss2u, hconjg, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2u%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
         ! (vss0 + vss2b*rho^2 + vss2u*t^2) x vss2u*t^2|psi_in>
-        call f_energy_op(self%vss2u_t2in2, self%pp, self%f_e_vss0_vss2u, hconjg)
-        call spoly_on_psi(self%pp, self%pp2, params%vss0%a%coefs)
-        psi2 = psi2 + self%pp2
+        call f_energy_op(self%vss2u_t2in2, self%pp, self%f_e_vss0_vss2u, hconjg, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%vss0%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi2, self%basis_mask)
 
-        call f_energy_op(self%vss2u_t2in2, self%pp, self%f_e_vss2b_vss2u, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vss2b%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vss2u_t2in2, self%pp, self%f_e_vss2b_vss2u, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2b%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
-        call f_energy_op(self%vss2u_t2in2, self%pp, self%f_e_vss2u_vss2u, hconjg)
-        call t2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vss2u%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vss2u_t2in2, self%pp, self%f_e_vss2u_vss2u, hconjg, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2u%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
         ! FSS_p- |psi_in>
         ! vsp*Q- x vsp*Q+|psi_in>
-        call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vsp_vsp, hconjg)
-        call Qm_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vsp_vsp, hconjg, &
+            & self%basis_mask)
+        call Qm_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
         ! FSS_pz |psi_in>
         ! vsz*t x vsz*t|psi_in>
-        call f_energy_op(self%vsz_tin2, self%pp, self%f_e_vsz_vsz, hconjg)
-        call t_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vsz%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vsz_tin2, self%pp, self%f_e_vsz_vsz, hconjg, &
+            & self%basis_mask)
+        call t_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vsz%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! F-S element of F(E)
@@ -1737,78 +2127,130 @@ module f_operator
         ! F-S = F-S_p+ + F-S_s + F-S_p- + F-S_pz
         ! F-S_p+ |psi_in>
         ! (wpp1*Q+^2 + wpp2*Q+^2) x vsp*Q-|psi_in>
-        call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vsp_wpp1, hconjg)
-        call Qp2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vsp_wpp1, hconjg, &
+            & self%basis_mask)
+        call Qp2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vsp_wpp2, hconjg)
-        call Qp2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vsp_Qmin2, self%pp, self%f_e_vsp_wpp2, hconjg, &
+            & self%basis_mask)
+        call Qp2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
         ! F-S_s |psi_in>
         ! (vps*Q+ + wps*t^2*Q+) x vss0|psi_in>
-        call f_energy_op(self%vss0_in2, self%pp, self%f_e_vps_vss0, hconjg)
-        call Qp_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vss0_in2, self%pp, self%f_e_vps_vss0, hconjg, &
+            & self%basis_mask)
+        call Qp_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%vss0_in2, self%pp, self%f_e_wps_vss0, hconjg)
-        call Qp_on_psi(self%pp, self%pp2)
-        call t2_on_psi(self%pp2, self%pp)
-        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
-        psi3 = psi3 + self%pp2
+        call f_energy_op(self%vss0_in2, self%pp, self%f_e_wps_vss0, hconjg, &
+            & self%basis_mask)
+        call Qp_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp2, self%pp, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
 
         ! (vps*Q+ + wps*t^2*Q+) x vss2b*rho^2|psi_in>
-        call f_energy_op(self%vss2b_rho2in2, self%pp, self%f_e_vps_vss2b, hconjg)
-        call Qp_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vss2b_rho2in2, self%pp, self%f_e_vps_vss2b, hconjg, &
+            & self%basis_mask)
+        call Qp_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%vss2b_rho2in2, self%pp, self%f_e_wps_vss2b, hconjg)
-        call Qp_on_psi(self%pp, self%pp2)
-        call t2_on_psi(self%pp2, self%pp)
-        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
-        psi3 = psi3 + self%pp2
+        call f_energy_op(self%vss2b_rho2in2, self%pp, self%f_e_wps_vss2b, hconjg, &
+            & self%basis_mask)
+        call Qp_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp2, self%pp, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
 
         ! (vps*Q+ + wps*t^2*Q+) x vss2u*t^2|psi_in>
-        call f_energy_op(self%vss2u_t2in2, self%pp, self%f_e_vps_vss2u, hconjg)
-        call Qp_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vss2u_t2in2, self%pp, self%f_e_vps_vss2u, hconjg, &
+            & self%basis_mask)
+        call Qp_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%vss2u_t2in2, self%pp, self%f_e_wps_vss2u, hconjg)
-        call Qp_on_psi(self%pp, self%pp2)
-        call t2_on_psi(self%pp2, self%pp)
-        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
-        psi3 = psi3 + self%pp2
+        call f_energy_op(self%vss2u_t2in2, self%pp, self%f_e_wps_vss2u, hconjg, &
+            & self%basis_mask)
+        call Qp_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp2, self%pp, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
 
         ! F-S_p- |psi_in>
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vsp*Q+|psi_in>
-        call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vpp0_vsp, hconjg)
-        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
-        psi3 = psi3 + self%pp2
+        call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vpp0_vsp, hconjg, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
 
-        call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vpp2b1_vsp, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vpp2b1_vsp, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vpp2b2_vsp, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vpp2b2_vsp, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vpp2u_vsp, hconjg)
-        call t2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vsp_Qpin2, self%pp, self%f_e_vpp2u_vsp, hconjg, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
         ! F-S_pz |psi_in>
         ! vpz*t*Q+ x vsz*t|psi_in>
-        call Qp_on_psi(self%vpz_t_vsz_tin2, self%pp)
-        psi3 = psi3 + self%pp
+        call Qp_on_psi(self%vpz_t_vsz_tin2, self%pp, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
   
     end subroutine f_column2_op
     ! #########################################################################
@@ -1844,27 +2286,45 @@ module f_operator
         psi3 = (0.0_rp, 0.0_rp)
 
         ! precalculate right-hand side parts of Vpe_a * f(E-H0) * Vqe_a^*
-        call Qm_on_psi(psi_in, self%Qmin3)
-        call Qm_on_psi(self%Qmin3, self%Qm2in3)
-        call rho2_on_psi(psi_in, self%rho2in3)
-        call t2_on_psi(psi_in, self%t2in3)
+        call Qm_on_psi(psi_in, self%Qmin3, &
+            & self%basis_mask)
+        call Qm_on_psi(self%Qmin3, self%Qm2in3, &
+            & self%basis_mask)
+        call rho2_on_psi(psi_in, self%rho2in3, &
+            & self%basis_mask)
+        call t2_on_psi(psi_in, self%t2in3, &
+            & self%basis_mask)
 
-        call spoly_on_psi(self%Qm2in3, self%wpp1_Qm2in3, params%wpp%a1%coefs)
-        call spoly_on_psi(self%Qm2in3, self%wpp2_Qm2in3, params%wpp%a2%coefs)
-        call spoly_on_psi(self%Qmin3, self%vps_Qmin3, params%vps%a%coefs)
+        call spoly_on_psi(self%Qm2in3, self%wpp1_Qm2in3, params%wpp%a1%coefs, &
+            & self%basis_mask)
+        call spoly_on_psi(self%Qm2in3, self%wpp2_Qm2in3, params%wpp%a2%coefs, &
+            & self%basis_mask)
+        call spoly_on_psi(self%Qmin3, self%vps_Qmin3, params%vps%a%coefs, &
+            & self%basis_mask)
 
-        call Qm_on_psi(self%t2in3, self%pp)
-        call spoly_on_psi(self%pp, self%wps_t2Qmin3, params%wps%a%coefs)
-        call spoly_on_psi(psi_in, self%vpp0_in3, params%vpp0%a%coefs)
-        call spoly_on_psi(self%rho2in3, self%vpp2b1_rho2in3, params%vpp2b%a1%coefs)
-        call spoly_on_psi(self%rho2in3, self%vpp2b2_rho2in3, params%vpp2b%a2%coefs)
-        call spoly_on_psi(self%t2in3, self%vpp2u_t2in3, params%vpp2u%a%coefs)
+        call Qm_on_psi(self%t2in3, self%pp, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%wps_t2Qmin3, params%wps%a%coefs, &
+            & self%basis_mask)
+        call spoly_on_psi(psi_in, self%vpp0_in3, params%vpp0%a%coefs, &
+            & self%basis_mask)
+        call spoly_on_psi(self%rho2in3, self%vpp2b1_rho2in3, params%vpp2b%a1%coefs, &
+            & self%basis_mask)
+        call spoly_on_psi(self%rho2in3, self%vpp2b2_rho2in3, params%vpp2b%a2%coefs, &
+            & self%basis_mask)
+        call spoly_on_psi(self%t2in3, self%vpp2u_t2in3, params%vpp2u%a%coefs, &
+            & self%basis_mask)
 
-        call t_on_psi(self%Qmin3, self%pp)
-        call spoly_on_psi(self%pp, self%vpz_tQmin3, params%vpz%a%coefs)
-        call f_energy_op(self%vpz_tQmin3, self%pp, self%f_e_vpz_vpz, hconjg)
-        call t_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%vpz_t_vpz_tQmin3, params%vpz%a%coefs)
+        call t_on_psi(self%Qmin3, self%pp, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%vpz_tQmin3, params%vpz%a%coefs, &
+            & self%basis_mask)
+        call f_energy_op(self%vpz_tQmin3, self%pp, self%f_e_vpz_vpz, hconjg, &
+            & self%basis_mask)
+        call t_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%vpz_t_vpz_tQmin3, params%vpz%a%coefs, &
+            & self%basis_mask)
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! F+- element of F(E)
@@ -1872,119 +2332,201 @@ module f_operator
         ! F+- = F+-_p+ + F+-_s + F+-_p- + F+-_pz
         ! F+-_p+ |psi_in>
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x wpp1*Q-^2|psi_in>
-        call f_energy_op(self%wpp1_Qm2in3, self%pp, self%f_e_vpp0_wpp1, hconjg)
-        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
-        psi1 = psi1 + self%pp2
+        call f_energy_op(self%wpp1_Qm2in3, self%pp, self%f_e_vpp0_wpp1, hconjg, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
 
-        call f_energy_op(self%wpp1_Qm2in3, self%pp, self%f_e_vpp2b1_wpp1, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%wpp1_Qm2in3, self%pp, self%f_e_vpp2b1_wpp1, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%wpp1_Qm2in3, self%pp, self%f_e_vpp2b2_wpp1, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%wpp1_Qm2in3, self%pp, self%f_e_vpp2b2_wpp1, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%wpp1_Qm2in3, self%pp, self%f_e_vpp2u_wpp1, hconjg)
-        call t2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%wpp1_Qm2in3, self%pp, self%f_e_vpp2u_wpp1, hconjg, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x wpp2*Q-^2|psi_in>
-        call f_energy_op(self%wpp2_Qm2in3, self%pp, self%f_e_vpp0_wpp2, hconjg)
-        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
-        psi1 = psi1 + self%pp2
+        call f_energy_op(self%wpp2_Qm2in3, self%pp, self%f_e_vpp0_wpp2, hconjg, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
 
-        call f_energy_op(self%wpp2_Qm2in3, self%pp, self%f_e_vpp2b1_wpp2, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%wpp2_Qm2in3, self%pp, self%f_e_vpp2b1_wpp2, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%wpp2_Qm2in3, self%pp, self%f_e_vpp2b2_wpp2, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%wpp2_Qm2in3, self%pp, self%f_e_vpp2b2_wpp2, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%wpp2_Qm2in3, self%pp, self%f_e_vpp2u_wpp2, hconjg)
-        call t2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%wpp2_Qm2in3, self%pp, self%f_e_vpp2u_wpp2, hconjg, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
         ! F+-_s |psi_in>
         ! (vps*Q- + wps*t^2*Q-) x vps*Q-|psi_in>
-        call f_energy_op(self%vps_Qmin3, self%pp, self%f_e_vps_vps, hconjg)
-        call Qm_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vps_Qmin3, self%pp, self%f_e_vps_vps, hconjg, &
+            & self%basis_mask)
+        call Qm_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%vps_Qmin3, self%pp, self%f_e_vps_wps, hconjg)
-        call Qm_on_psi(self%pp, self%pp2)
-        call t2_on_psi(self%pp2, self%pp)
-        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
-        psi1 = psi1 + self%pp2
+        call f_energy_op(self%vps_Qmin3, self%pp, self%f_e_vps_wps, hconjg, &
+            & self%basis_mask)
+        call Qm_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp2, self%pp, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
 
         ! (vps*Q- + wps*t^2*Q-) x wps*t^2*Q-|psi_in>
-        call f_energy_op(self%wps_t2Qmin3, self%pp, self%f_e_vps_wps, hconjg)
-        call Qm_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%wps_t2Qmin3, self%pp, self%f_e_vps_wps, hconjg, &
+            & self%basis_mask)
+        call Qm_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%wps_t2Qmin3, self%pp, self%f_e_wps_wps, hconjg)
-        call Qm_on_psi(self%pp, self%pp2)
-        call t2_on_psi(self%pp2, self%pp)
-        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
-        psi1 = psi1 + self%pp2
+        call f_energy_op(self%wps_t2Qmin3, self%pp, self%f_e_wps_wps, hconjg, &
+            & self%basis_mask)
+        call Qm_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp2, self%pp, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
 
         ! F+-_p- |psi_in>
         ! (wpp1*Q-^2 + wpp2*Q-^2) x vpp0|psi_in>
-        call f_energy_op(self%vpp0_in3, self%pp, self%f_e_vpp0_wpp1, hconjg)
-        call Qm2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vpp0_in3, self%pp, self%f_e_vpp0_wpp1, hconjg, &
+            & self%basis_mask)
+        call Qm2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%vpp0_in3, self%pp, self%f_e_vpp0_wpp2, hconjg)
-        call Qm2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vpp0_in3, self%pp, self%f_e_vpp0_wpp2, hconjg, &
+            & self%basis_mask)
+        call Qm2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
         ! (wpp1*Q-^2 + wpp2*Q-^2) x vpp2b1*rho^2|psi_in>
-        call f_energy_op(self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_wpp1, hconjg)
-        call Qm2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_wpp1, hconjg, &
+            & self%basis_mask)
+        call Qm2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_wpp2, hconjg)
-        call Qm2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_wpp2, hconjg, &
+            & self%basis_mask)
+        call Qm2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
         ! (wpp1*Q-^2 + wpp2*Q-^2) x vpp2b2*rho^2|psi_in>
-        call f_energy_op(self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b2_wpp1, hconjg)
-        call Qm2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b2_wpp1, hconjg, &
+            & self%basis_mask)
+        call Qm2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b2_wpp2, hconjg)
-        call Qm2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b2_wpp2, hconjg, &
+            & self%basis_mask)
+        call Qm2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
         ! (wpp1*Q-^2 + wpp2*Q-^2) x vpp2u*t^2|psi_in>
-        call f_energy_op(self%vpp2u_t2in3, self%pp, self%f_e_vpp2u_wpp1, hconjg)
-        call Qm2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vpp2u_t2in3, self%pp, self%f_e_vpp2u_wpp1, hconjg, &
+            & self%basis_mask)
+        call Qm2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
-        call f_energy_op(self%vpp2u_t2in3, self%pp, self%f_e_vpp2u_wpp2, hconjg)
-        call Qm2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
-        psi1 = psi1 + self%pp
+        call f_energy_op(self%vpp2u_t2in3, self%pp, self%f_e_vpp2u_wpp2, hconjg, &
+            & self%basis_mask)
+        call Qm2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
 
         ! F+-_pz |psi_in>
         ! vpz*t*Q- x vpz*t*Q-|psi_in>
-        call Qm_on_psi(self%vpz_t_vpz_tQmin3, self%pp)
-        psi1 = psi1 + self%pp
+        call Qm_on_psi(self%vpz_t_vpz_tQmin3, self%pp, &
+            & self%basis_mask)
+        !psi1 = psi1 + self%pp
+        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
        
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! FS- element of F(E)
@@ -1992,79 +2534,129 @@ module f_operator
         ! FS- = FS-_p+ + FS-_s + FS-_p- + FS-_pz
         ! FS-_p+ |psi_in>
         ! vsp*Q+ x wpp1*Q-^2|psi_in>
-        call f_energy_op(self%wpp1_Qm2in3, self%pp, self%f_e_vsp_wpp1, hconjg)
-        call Qp_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%wpp1_Qm2in3, self%pp, self%f_e_vsp_wpp1, hconjg, &
+            & self%basis_mask)
+        call Qp_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
         
         ! vsp*Q+ x wpp2*Q-^2|psi_in>
-        call f_energy_op(self%wpp2_Qm2in3, self%pp, self%f_e_vsp_wpp2, hconjg)
-        call Qp_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%wpp2_Qm2in3, self%pp, self%f_e_vsp_wpp2, hconjg, &
+            & self%basis_mask)
+        call Qp_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
        
         ! FS-_s |psi_in>
         ! (vss0 + vss2b*rho^2 + vss2u*t^2) x vps*Q-|psi_in>
-        call f_energy_op(self%vps_Qmin3, self%pp, self%f_e_vps_vss0, hconjg)
-        call spoly_on_psi(self%pp, self%pp2, params%vss0%a%coefs)
-        psi2 = psi2 + self%pp2
+        call f_energy_op(self%vps_Qmin3, self%pp, self%f_e_vps_vss0, hconjg, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%vss0%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi2, self%basis_mask)
 
-        call f_energy_op(self%vps_Qmin3, self%pp, self%f_e_vps_vss2b, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vss2b%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vps_Qmin3, self%pp, self%f_e_vps_vss2b, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2b%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
-        call f_energy_op(self%vps_Qmin3, self%pp, self%f_e_vps_vss2u, hconjg)
-        call t2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vss2u%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vps_Qmin3, self%pp, self%f_e_vps_vss2u, hconjg, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2u%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
         ! (vss0 + vss2b*rho^2 + vss2u*t^2) x wps*t^2*Q-|psi_in>
-        call f_energy_op(self%wps_t2Qmin3, self%pp, self%f_e_wps_vss0, hconjg)
-        call spoly_on_psi(self%pp, self%pp2, params%vss0%a%coefs)
-        psi2 = psi2 + self%pp2
+        call f_energy_op(self%wps_t2Qmin3, self%pp, self%f_e_wps_vss0, hconjg, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%vss0%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi2, self%basis_mask)
 
-        call f_energy_op(self%wps_t2Qmin3, self%pp, self%f_e_wps_vss2b, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vss2b%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%wps_t2Qmin3, self%pp, self%f_e_wps_vss2b, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2b%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
-        call f_energy_op(self%wps_t2Qmin3, self%pp, self%f_e_wps_vss2u, hconjg)
-        call t2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vss2u%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%wps_t2Qmin3, self%pp, self%f_e_wps_vss2u, hconjg, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vss2u%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
         ! FS-_p- |psi_in>
         ! vsp*Q- x vpp0|psi_in>
-        call f_energy_op(self%vpp0_in3, self%pp, self%f_e_vpp0_vsp, hconjg)
-        call Qm_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vpp0_in3, self%pp, self%f_e_vpp0_vsp, hconjg, &
+            & self%basis_mask)
+        call Qm_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
         ! vsp*Q- x vpp2b1*rho^2|psi_in>
-        call f_energy_op(self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_vsp, hconjg)
-        call Qm_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_vsp, hconjg, &
+            & self%basis_mask)
+        call Qm_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
         ! vsp*Q- x vpp2b2*rho^2|psi_in>
-        call f_energy_op(self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b2_vsp, hconjg)
-        call Qm_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b2_vsp, hconjg, &
+            & self%basis_mask)
+        call Qm_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
         ! vsp*Q- x vpp2u*t^2|psi_in>
-        call f_energy_op(self%vpp2u_t2in3, self%pp, self%f_e_vpp2u_vsp, hconjg)
-        call Qm_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vpp2u_t2in3, self%pp, self%f_e_vpp2u_vsp, hconjg, &
+            & self%basis_mask)
+        call Qm_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vsp%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
         ! FS-_pz |psi_in>
         ! vsz*t x vpz*t*Q-|psi_in>
-        call f_energy_op(self%vpz_tQmin3, self%pp, self%f_e_vpz_vsz, hconjg)
-        call t_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vsz%a%coefs)
-        psi2 = psi2 + self%pp
+        call f_energy_op(self%vpz_tQmin3, self%pp, self%f_e_vpz_vsz, hconjg, &
+            & self%basis_mask)
+        call t_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vsz%a%coefs, &
+            & self%basis_mask)
+        !psi2 = psi2 + self%pp
+        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
 
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2073,137 +2665,233 @@ module f_operator
         ! F-- = F--_p+ + F--_s + F--_p- + F--_pz
         ! F--_p+ |psi_in>
         ! (wpp1*Q+^2 + wpp2*Q+^2) x wpp1*Q-^2|psi_in>
-        call f_energy_op(self%wpp1_Qm2in3, self%pp, self%f_e_wpp1_wpp1, hconjg)
-        call Qp2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%wpp1_Qm2in3, self%pp, self%f_e_wpp1_wpp1, hconjg, &
+            & self%basis_mask)
+        call Qp2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
     
-        call f_energy_op(self%wpp1_Qm2in3, self%pp, self%f_e_wpp1_wpp2, hconjg)
-        call Qp2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%wpp1_Qm2in3, self%pp, self%f_e_wpp1_wpp2, hconjg, &
+            & self%basis_mask)
+        call Qp2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
         ! (wpp1*Q+^2 + wpp2*Q+^2) x wpp2*Q-^2|psi_in>
-        call f_energy_op(self%wpp2_Qm2in3, self%pp, self%f_e_wpp1_wpp2, hconjg)
-        call Qp2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%wpp2_Qm2in3, self%pp, self%f_e_wpp1_wpp2, hconjg, &
+            & self%basis_mask)
+        call Qp2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a1%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
     
-        call f_energy_op(self%wpp2_Qm2in3, self%pp, self%f_e_wpp2_wpp2, hconjg)
-        call Qp2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%wpp2_Qm2in3, self%pp, self%f_e_wpp2_wpp2, hconjg, &
+            & self%basis_mask)
+        call Qp2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%wpp%a2%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
         ! F--_s |psi_in>
         ! (vps*Q+  + wps*t^2*Q+) x vps*Q-|psi_in>
-        call f_energy_op(self%vps_Qmin3, self%pp, self%f_e_vps_vps, hconjg)
-        call Qp_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vps_Qmin3, self%pp, self%f_e_vps_vps, hconjg, &
+            & self%basis_mask)
+        call Qp_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%vps_Qmin3, self%pp, self%f_e_vps_wps, hconjg)
-        call Qp_on_psi(self%pp, self%pp2)
-        call t2_on_psi(self%pp2, self%pp)
-        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
-        psi3 = psi3 + self%pp2
+        call f_energy_op(self%vps_Qmin3, self%pp, self%f_e_vps_wps, hconjg, &
+            & self%basis_mask)
+        call Qp_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp2, self%pp, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
 
         ! (vps*Q+  + wps*t^2*Q+) x wps*t^2*Q-|psi_in>
-        call f_energy_op(self%wps_t2Qmin3, self%pp, self%f_e_vps_wps, hconjg)
-        call Qp_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%wps_t2Qmin3, self%pp, self%f_e_vps_wps, hconjg, &
+            & self%basis_mask)
+        call Qp_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vps%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%wps_t2Qmin3, self%pp, self%f_e_wps_wps, hconjg)
-        call Qp_on_psi(self%pp, self%pp2)
-        call t2_on_psi(self%pp2, self%pp)
-        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs)
-        psi3 = psi3 + self%pp2
+        call f_energy_op(self%wps_t2Qmin3, self%pp, self%f_e_wps_wps, hconjg, &
+            & self%basis_mask)
+        call Qp_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp2, self%pp, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%wps%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
 
         ! F--_p- |psi_in>
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp0|psi_in>
-        call f_energy_op(self%vpp0_in3, self%pp, self%f_e_vpp0_vpp0, hconjg)
-        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
-        psi3 = psi3 + self%pp2
+        call f_energy_op(self%vpp0_in3, self%pp, self%f_e_vpp0_vpp0, hconjg, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
 
-        call f_energy_op(self%vpp0_in3, self%pp, self%f_e_vpp0_vpp2b1, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vpp0_in3, self%pp, self%f_e_vpp0_vpp2b1, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%vpp0_in3, self%pp, self%f_e_vpp0_vpp2b2, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vpp0_in3, self%pp, self%f_e_vpp0_vpp2b2, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%vpp0_in3, self%pp, self%f_e_vpp0_vpp2u, hconjg)
-        call t2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vpp0_in3, self%pp, self%f_e_vpp0_vpp2u, hconjg, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
         ! (vpp0+vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp2b1*rho^2|psi_in>
-        call f_energy_op(self%vpp2b1_rho2in3, self%pp, self%f_e_vpp0_vpp2b1, hconjg)
-        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
-        psi3 = psi3 + self%pp2
+        call f_energy_op(self%vpp2b1_rho2in3, self%pp, self%f_e_vpp0_vpp2b1, hconjg, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
 
-        call f_energy_op(self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_vpp2b1, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_vpp2b1, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_vpp2b2, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_vpp2b2, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_vpp2u, hconjg)
-        call t2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_vpp2u, hconjg, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
         ! (vpp0+vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp2b2*rho^2|psi_in>
-        call f_energy_op(self%vpp2b2_rho2in3, self%pp, self%f_e_vpp0_vpp2b2, hconjg)
-        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
-        psi3 = psi3 + self%pp2
+        call f_energy_op(self%vpp2b2_rho2in3, self%pp, self%f_e_vpp0_vpp2b2, hconjg, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
 
-        call f_energy_op(self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b1_vpp2b2, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b1_vpp2b2, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b2_vpp2b2, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b2_vpp2b2, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b2_vpp2u, hconjg)
-        call t2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b2_vpp2u, hconjg, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
         ! (vpp0+vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp2u*t^2|psi_in>
-        call f_energy_op(self%vpp2u_t2in3, self%pp, self%f_e_vpp0_vpp2u, hconjg)
-        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs)
-        psi3 = psi3 + self%pp2
+        call f_energy_op(self%vpp2u_t2in3, self%pp, self%f_e_vpp0_vpp2u, hconjg, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp, self%pp2, params%vpp0%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp2
+        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
 
-        call f_energy_op(self%vpp2u_t2in3, self%pp, self%f_e_vpp2b1_vpp2u, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vpp2u_t2in3, self%pp, self%f_e_vpp2b1_vpp2u, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a1%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%vpp2u_t2in3, self%pp, self%f_e_vpp2b2_vpp2u, hconjg)
-        call rho2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vpp2u_t2in3, self%pp, self%f_e_vpp2b2_vpp2u, hconjg, &
+            & self%basis_mask)
+        call rho2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2b%a2%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
-        call f_energy_op(self%vpp2u_t2in3, self%pp, self%f_e_vpp2u_vpp2u, hconjg)
-        call t2_on_psi(self%pp, self%pp2)
-        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs)
-        psi3 = psi3 + self%pp
+        call f_energy_op(self%vpp2u_t2in3, self%pp, self%f_e_vpp2u_vpp2u, hconjg, &
+            & self%basis_mask)
+        call t2_on_psi(self%pp, self%pp2, &
+            & self%basis_mask)
+        call spoly_on_psi(self%pp2, self%pp, params%vpp2u%a%coefs, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
         ! F--_pz |psi_in>
         ! vpz*t*Q+ x vpz*t*Q-|psi_in>
-        call Qp_on_psi(self%vpz_t_vpz_tQmin3, self%pp)
-        psi3 = psi3 + self%pp
+        call Qp_on_psi(self%vpz_t_vpz_tQmin3, self%pp, &
+            & self%basis_mask)
+        !psi3 = psi3 + self%pp
+        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
 
     end subroutine f_column3_op
     ! #########################################################################

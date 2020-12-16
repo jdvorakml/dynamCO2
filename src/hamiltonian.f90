@@ -141,7 +141,7 @@ module hamiltonian
         call self%emh0%init(self%ns, self%nt, self%nb, omegas, self%basis_mask)
         write(id, '(A)') 'Initializing F(E) operator...'
         call self%f_op%init(self%ns, self%nt, self%nb, omegas, &
-            & self%vde_parameters)
+            & self%vde_parameters, self%basis_mask)
 
         write(id, '(A)') repeat('#', 79)
 
@@ -253,9 +253,11 @@ module hamiltonian
         ! E - H0
         call self%emh0%apply_op(psi_in, pp)
         !psi = psi + pp
+        call add_psi1_to_psi2(pp, psi, self%basis_mask)
         ! Hd
         call hd_op(psi_in, pp, self%hd_parameters, self%basis_mask)
         psi = psi - pp
+
         ! F(E)
         call self%f_op%apply_op(psi_in, pp, hconjg)
         psi = psi - pp
