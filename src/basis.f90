@@ -203,6 +203,117 @@ module basis
 
     end subroutine destructor_TBasisMask
 
+    ! compute vib2(:,:,:,:) = vib2(:,:,:,:) + vib1(:,:,:,:) in optimized
+    !  way, where vib1, vib2 are vibrational functions
+    ! optimization - sum only over physical states in bending space (if nb = 0,
+    !  then lb = 0+ if nb odd, then lb = -1, 1; if nb even > 0, then 
+    !  lb = -2, 0, 2)
+    ! in addition if basis_mask is used, then sum only over reduced basis 
+    subroutine add_vib1_to_vib2(vib1, vib2, basis_mask)
+        complex(rp), intent(in) :: vib1(0:, 0:, 0:, -2:)
+        complex(rp), intent(inout) :: vib2(0:, 0:, 0:, -2:)
+        type(TBasisMask), optional, intent(in) :: basis_mask
+        integer :: ns, nt, nb, is, it, ib, lb, j
+        logical :: use_mask
+
+        ns = size(vib2, 1)
+        nt = size(vib2, 2)
+        nb = size(vib2, 3)
+
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
+
+        if (use_mask) then
+            do ib = 0, nb - 1
+                j = lval(ib)
+                do lb = -j, j, 2
+                    do it = 0, basis_mask%nt_for_ib(ib) - 1
+                        do is = 0, basis_mask%ns_for_it_ib(it,ib) - 1
+                            vib2(is, it, ib, lb) = vib2(is, it, ib, lb) &
+                                & + vib1(is, it, ib, lb)
+                        end do
+                    end do
+                end do
+            end do
+
+        else
+            do ib = 0, nb - 1
+                j = lval(ib)
+                do lb = -j, j, 2
+                    do it = 0, nt - 1
+                        do is = 0, ns - 1
+                            vib2(is, it, ib, lb) = vib2(is, it, ib, lb) &
+                                & + vib1(is, it, ib, lb)
+                        end do
+                    end do
+                end do
+            end do
+        end if
+
+    end subroutine add_vib1_to_vib2
+
+    ! compute psi2(:,:,:,:) = psi2(:,:,:,:) + psi1(:,:,:,:) in optimized
+    !  way, where psi1, psi2 are full wave functions
+    ! optimization - sum only over physical states in bending space (if nb = 0,
+    !  then lb = 0+ if nb odd, then lb = -1, 1; if nb even > 0, then 
+    !  lb = -2, 0, 2)
+    ! in addition if basis_mask is used, then sum only over reduced basis 
+    subroutine add_psi1_to_psi2(psi1, psi2, basis_mask)
+        complex(rp), intent(in) :: psi1(0:, 0:, 0:, -2:, 1:)
+        complex(rp), intent(inout) :: psi2(0:, 0:, 0:, -2:, 1:)
+        type(TBasisMask), optional, intent(in) :: basis_mask
+        integer :: ns, nt, nb, is, it, ib, lb, j, d
+        logical :: use_mask
+
+        ns = size(psi2, 1)
+        nt = size(psi2, 2)
+        nb = size(psi2, 3)
+
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
+
+        if (use_mask) then
+            do d = 1, 3
+                do ib = 0, nb - 1
+                    j = lval(ib)
+                    do lb = -j, j, 2
+                        do it = 0, basis_mask%nt_for_ib(ib) - 1
+                            do is = 0, basis_mask%ns_for_it_ib(it,ib) - 1
+                                psi2(is, it, ib, lb, d) = &
+                                    & psi2(is, it, ib, lb, d) &
+                                    & + psi1(is, it, ib, lb, d)
+                            end do
+                        end do
+                    end do
+                end do
+            end do
+
+        else
+            do d = 1, 3
+                do ib = 0, nb - 1
+                    j = lval(ib)
+                    do lb = -j, j, 2
+                        do it = 0, nt - 1
+                            do is = 0, ns - 1
+                                psi2(is, it, ib, lb, d) = &
+                                    & psi2(is, it, ib, lb, d) &
+                                    & + psi1(is, it, ib, lb, d)
+                            end do
+                        end do
+                    end do
+                end do
+            end do
+        end if
+
+    end subroutine add_psi1_to_psi2
+
+
     ! vibrational basis wave function in x represantation
     ! |v> = |ns>|nt>|nb,lb>
     ! in x repr. <x|v> = <xs|ns><xt|nt><r,phi|nb,lb> = 
@@ -297,6 +408,5 @@ module basis
         vib_fn_expansion_x_repr = f
 
     end function vib_fn_expansion_x_repr
-
 
 end module basis

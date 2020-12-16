@@ -5,7 +5,96 @@ module test_basis
     use zofu
     implicit none
 
+    integer, private :: ns = 30, nt = 20, nb = 60
+    complex(rp), allocatable, private :: vib1(:,:,:,:), vib2(:,:,:,:)
+    complex(rp), allocatable, private :: vib3(:,:,:,:)
+    complex(rp), allocatable, private :: psi1(:,:,:,:,:), psi2(:,:,:,:,:)
+    complex(rp), allocatable, private :: psi3(:,:,:,:,:)
+
     contains
+
+    subroutine setup()
+        integer :: is, it, ib, lb, j, pp, d
+
+        allocate(vib1(0:ns-1,0:nt-1,0:nb-1,-2:2))
+        allocate(vib2(0:ns-1,0:nt-1,0:nb-1,-2:2))
+        allocate(vib3(0:ns-1,0:nt-1,0:nb-1,-2:2))
+        vib1 = (0.0_rp, 0.0_rp)
+        vib2 = (0.0_rp, 0.0_rp)
+        vib3 = (0.0_rp, 0.0_rp)
+
+        do ib = 0, nb - 1
+            j = lval(ib)
+            do lb = -j, j, 2
+                do it = 0, nt - 1
+                    do is = 0, ns - 1
+                        pp = is+it+ib+lb
+                        vib1(is,it,ib,lb) = (-1)*pp &
+                            & * (0.175_rp, -0.23_rp) * exp(-3.5_rp * pp)
+                    end do
+                end do
+            end do
+        end do
+
+        do ib = 0, nb - 1
+            j = lval(ib)
+            do lb = -j, j, 2
+                do it = 0, nt - 1
+                    do is = 0, ns - 1
+                        pp = is+it+ib+lb
+                        vib2(is,it,ib,lb) = (-1)*pp &
+                            & * (-0.83_rp, 0.79_rp) * exp(-3.3_rp * pp)
+                    end do
+                end do
+            end do
+        end do
+
+        allocate(psi1(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
+        allocate(psi2(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
+        allocate(psi3(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
+        psi1 = (0.0_rp, 0.0_rp)
+        psi2 = (0.0_rp, 0.0_rp)
+        psi3 = (0.0_rp, 0.0_rp)
+
+        do d = 1, 3
+            do ib = 0, nb - 1
+                j = lval(ib)
+                do lb = -j, j, 2
+                    do it = 0, nt - 1
+                        do is = 0, ns - 1
+                            pp = is+it+ib+lb+d
+                            psi1(is,it,ib,lb,d) = (-1)*pp &
+                                & * (0.175_rp, -0.23_rp) * exp(-3.5_rp * pp)
+                        end do
+                    end do
+                end do
+            end do
+        end do
+        do d = 1, 3
+            do ib = 0, nb - 1
+                j = lval(ib)
+                do lb = -j, j, 2
+                    do it = 0, nt - 1
+                        do is = 0, ns - 1
+                            pp = is+it+ib+lb+d
+                            psi2(is,it,ib,lb,d) = (-1)*pp &
+                                & * (-0.83_rp, 0.79_rp) * exp(-3.3_rp * pp)
+                        end do
+                    end do
+                end do
+            end do
+        end do
+
+    end subroutine setup
+
+
+    subroutine teardown()
+
+        deallocate(vib1, vib2, vib3)
+        deallocate(psi1, psi2, psi3)
+
+    end subroutine teardown
+
 
     subroutine test_init_basis_reduction(test)
         class(unit_test_type), intent(inout) :: test
@@ -99,6 +188,102 @@ module test_basis
         call test%assert(n, n2)
 
     end subroutine test_init_basis_reduction
+
+
+    subroutine test_add_vib1_to_vib2(test)
+        class(unit_test_type), intent(inout) :: test
+        type(TBasisMask) :: basis_mask
+        complex(rp) :: g, f
+        real(rp) :: tol, time
+
+        tol = 1.0e-14_rp
+
+        call init_basis_reduction(ns, nt, nb, basis_mask)
+        basis_mask%use_mask = .true.
+
+        vib3 = (0.0_rp, 0.0_rp)
+        time = tick()
+        vib3 = vib3 + vib1
+        vib3 = vib3 + vib2
+        print *, 'time = ', tock(time)
+        g = sum(vib3)
+
+        vib3 = (0.0_rp, 0.0_rp)
+        time = tick()
+        call add_vib1_to_vib2(vib1, vib3)
+        call add_vib1_to_vib2(vib2, vib3)
+        print *, 'time = ', tock(time)
+        f = sum(vib3)
+
+        print *, g
+        print *, f
+
+        call test%assert(real(g), real(f), tol=tol)
+        call test%assert(aimag(g), aimag(f), tol=tol)
+
+        tol = 1.0e-6_rp
+        vib3 = (0.0_rp, 0.0_rp)
+        time = tick()
+        call add_vib1_to_vib2(vib1, vib3, basis_mask)
+        call add_vib1_to_vib2(vib2, vib3, basis_mask)
+        print *, 'time = ', tock(time)
+        f = sum(vib3)
+
+        print *, g
+        print *, f
+
+        call test%assert(real(g), real(f), tol=tol)
+        call test%assert(aimag(g), aimag(f), tol=tol)
+
+    end subroutine test_add_vib1_to_vib2
+
+
+    subroutine test_add_psi1_to_psi2(test)
+        class(unit_test_type), intent(inout) :: test
+        type(TBasisMask) :: basis_mask
+        complex(rp) :: g, f
+        real(rp) :: tol, time
+
+        tol = 1.0e-14_rp
+
+        call init_basis_reduction(ns, nt, nb, basis_mask)
+        basis_mask%use_mask = .true.
+
+        psi3 = (0.0_rp, 0.0_rp)
+        time = tick()
+        psi3 = psi3 + psi1
+        psi3 = psi3 + psi2
+        print *, 'time = ', tock(time)
+        g = sum(psi3)
+
+        psi3 = (0.0_rp, 0.0_rp)
+        time = tick()
+        call add_psi1_to_psi2(psi1, psi3)
+        call add_psi1_to_psi2(psi2, psi3)
+        print *, 'time = ', tock(time)
+        f = sum(psi3)
+
+        print *, g
+        print *, f
+
+        call test%assert(real(g), real(f), tol=tol)
+        call test%assert(aimag(g), aimag(f), tol=tol)
+
+        tol = 1.0e-6_rp
+        psi3 = (0.0_rp, 0.0_rp)
+        time = tick()
+        call add_psi1_to_psi2(psi1, psi3, basis_mask)
+        call add_psi1_to_psi2(psi2, psi3, basis_mask)
+        print *, 'time = ', tock(time)
+        f = sum(psi3)
+
+        print *, g
+        print *, f
+
+        call test%assert(real(g), real(f), tol=tol)
+        call test%assert(aimag(g), aimag(f), tol=tol)
+
+    end subroutine test_add_psi1_to_psi2
 
 
     subroutine test_vib_fn_expansion_x_repr(test)
