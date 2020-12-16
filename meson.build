@@ -28,14 +28,14 @@ if meson.get_compiler('fortran').get_id() == 'gcc'
         '-fopenmp',
         ]
     release_flags = [
-        '-O3',
-        '-g',
-#        '-Ofast',
-#        '-ffast-math',
-#        '-march=native',
-#        '-funroll-loops',
-#        '-flto',
-#        '-fopenmp',
+#        '-O3',
+#        '-g',
+        '-Ofast',
+        '-ffast-math',
+        '-march=native',
+        '-funroll-loops',
+        '-flto',
+        '-fopenmp',
         ]
 endif
 

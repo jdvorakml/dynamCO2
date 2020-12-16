@@ -252,9 +252,9 @@ module hamiltonian
         psi = (0.0_rp, 0.0_rp)
         ! E - H0
         call self%emh0%apply_op(psi_in, pp)
-        psi = psi + pp
+        !psi = psi + pp
         ! Hd
-        call hd_op(psi_in, pp, self%hd_parameters)
+        call hd_op(psi_in, pp, self%hd_parameters, self%basis_mask)
         psi = psi - pp
         ! F(E)
         call self%f_op%apply_op(psi_in, pp, hconjg)
