@@ -79,9 +79,9 @@ module test_hamiltonian
         type(TVdeParams) :: vde_params
         type(THamiltonian) :: ham, ham2
         type(TBasisMask) :: basis_mask
-        complex(rp) :: g(3), g2(3), f(3)
+        complex(rp) :: g(3), g2(3), f(3), c
         real(rp) :: s, t, rho, phi, tol, time
-        integer :: d
+        integer :: d, is, it, ib
 
         tot_energy = 0.0475_rp
         tol = 1.0e-10_rp
@@ -115,7 +115,7 @@ module test_hamiltonian
         call ham%apply_op(psi_in, psi, tot_energy)
         time = tick()
         call ham%apply_op(psi_in, psi, tot_energy)
-        print *, 'time = ', tock(time)
+        print *, 'time FULL BASIS = ', tock(time)
 
         do d = 1, 3
             f(d) = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
@@ -137,7 +137,7 @@ module test_hamiltonian
         call ham2%apply_op(psi_in, psi, tot_energy)
         time = tick()
         call ham2%apply_op(psi_in, psi, tot_energy)
-        print *, 'time = ', tock(time)
+        print *, 'time REDUCED BASIS = ', tock(time)
 
         do d = 1, 3
             f(d) = vib_fn_expansion_x_repr(psi(:,:,:,:,d), s, t, rho, phi)
@@ -151,8 +151,23 @@ module test_hamiltonian
             call test%assert(real(g(d)), real(f(d)), tol=tol)
             call test%assert(aimag(g(d)), aimag(f(d)), tol=tol)
         end do
- 
- 
+
+        print *
+        c = (0.0_rp, 0.0_rp)
+        do ib = 0, nb - 1
+            do it = 0, nt - 1
+                do is = 0, ns - 1
+                    if (.not. basis_mask%mask(is,it,ib)) then
+                        c = c + sum(psi(is,it,ib,:,:))
+                    end if
+                end do
+            end do
+        end do
+        print *, 'sum of unused elements = ', c
+        call test%assert(0.0_rp, real(c), tol=tol)
+        call test%assert(0.0_rp, aimag(c), tol=tol)
+        print *
+
         tot_energy = 0.125_rp
 
         call ham%apply_op(psi_in2, psi, tot_energy, herm_conjg=.true.)

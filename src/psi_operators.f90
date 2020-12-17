@@ -95,7 +95,7 @@ module psi_operators
         nt = size(psi, 2)
         nb = size(psi, 3)
     
-        psi_out = (0.0_rp, 0.0_rp)
+        !psi_out = (0.0_rp, 0.0_rp)
         ! only initiate elements that are not set
         psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
         psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
@@ -103,6 +103,7 @@ module psi_operators
         psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
         psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
         psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
+
 
         if (present(s0)) then
             s00 = s0
@@ -117,7 +118,7 @@ module psi_operators
         end if
 
         npoly = size(poly_coefs)
-    
+   
         if (use_mask) then
             phi = (0.0_rp, 0.0_rp)
             pa = (0.0_rp, 0.0_rp)

@@ -63,6 +63,10 @@ module basis
 
     end type TBasisMask
 
+    interface add_multiple_of_psi1_to_psi2
+        module procedure :: add_multiple_of_psi1_to_psi2_real, &
+            & add_multiple_of_psi1_to_psi2_cmplx
+    end interface add_multiple_of_psi1_to_psi2
 
     contains
 
@@ -312,6 +316,124 @@ module basis
         end if
 
     end subroutine add_psi1_to_psi2
+
+    ! compute psi2(:,:,:,:) = psi2(:,:,:,:) + c * psi1(:,:,:,:) in optimized
+    !  way, where psi1, psi2 are full wave functions and c is real number
+    ! optimization - sum only over physical states in bending space (if nb = 0,
+    !  then lb = 0+ if nb odd, then lb = -1, 1; if nb even > 0, then 
+    !  lb = -2, 0, 2)
+    ! in addition if basis_mask is used, then sum only over reduced basis 
+    subroutine add_multiple_of_psi1_to_psi2_real(c, psi1, psi2, basis_mask)
+        real(rp), intent(in) :: c
+        complex(rp), intent(in) :: psi1(0:, 0:, 0:, -2:, 1:)
+        complex(rp), intent(inout) :: psi2(0:, 0:, 0:, -2:, 1:)
+        type(TBasisMask), optional, intent(in) :: basis_mask
+        integer :: ns, nt, nb, is, it, ib, lb, j, d
+        logical :: use_mask
+
+        ns = size(psi2, 1)
+        nt = size(psi2, 2)
+        nb = size(psi2, 3)
+
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
+
+        if (use_mask) then
+            do d = 1, 3
+                do ib = 0, nb - 1
+                    j = lval(ib)
+                    do lb = -j, j, 2
+                        do it = 0, basis_mask%nt_for_ib(ib) - 1
+                            do is = 0, basis_mask%ns_for_it_ib(it,ib) - 1
+                                psi2(is, it, ib, lb, d) = &
+                                    & psi2(is, it, ib, lb, d) &
+                                    & + c * psi1(is, it, ib, lb, d)
+                            end do
+                        end do
+                    end do
+                end do
+            end do
+
+        else
+            do d = 1, 3
+                do ib = 0, nb - 1
+                    j = lval(ib)
+                    do lb = -j, j, 2
+                        do it = 0, nt - 1
+                            do is = 0, ns - 1
+                                psi2(is, it, ib, lb, d) = &
+                                    & psi2(is, it, ib, lb, d) &
+                                    & + c * psi1(is, it, ib, lb, d)
+                            end do
+                        end do
+                    end do
+                end do
+            end do
+        end if
+
+    end subroutine add_multiple_of_psi1_to_psi2_real
+
+    ! compute psi2(:,:,:,:) = psi2(:,:,:,:) + c * psi1(:,:,:,:) in optimized
+    !  way, where psi1, psi2 are full wave functions and c is complex number
+    ! optimization - sum only over physical states in bending space (if nb = 0,
+    !  then lb = 0+ if nb odd, then lb = -1, 1; if nb even > 0, then 
+    !  lb = -2, 0, 2)
+    ! in addition if basis_mask is used, then sum only over reduced basis 
+    subroutine add_multiple_of_psi1_to_psi2_cmplx(c, psi1, psi2, basis_mask)
+        complex(rp), intent(in) :: c
+        complex(rp), intent(in) :: psi1(0:, 0:, 0:, -2:, 1:)
+        complex(rp), intent(inout) :: psi2(0:, 0:, 0:, -2:, 1:)
+        type(TBasisMask), optional, intent(in) :: basis_mask
+        integer :: ns, nt, nb, is, it, ib, lb, j, d
+        logical :: use_mask
+
+        ns = size(psi2, 1)
+        nt = size(psi2, 2)
+        nb = size(psi2, 3)
+
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
+
+        if (use_mask) then
+            do d = 1, 3
+                do ib = 0, nb - 1
+                    j = lval(ib)
+                    do lb = -j, j, 2
+                        do it = 0, basis_mask%nt_for_ib(ib) - 1
+                            do is = 0, basis_mask%ns_for_it_ib(it,ib) - 1
+                                psi2(is, it, ib, lb, d) = &
+                                    & psi2(is, it, ib, lb, d) &
+                                    & + c * psi1(is, it, ib, lb, d)
+                            end do
+                        end do
+                    end do
+                end do
+            end do
+
+        else
+            do d = 1, 3
+                do ib = 0, nb - 1
+                    j = lval(ib)
+                    do lb = -j, j, 2
+                        do it = 0, nt - 1
+                            do is = 0, ns - 1
+                                psi2(is, it, ib, lb, d) = &
+                                    & psi2(is, it, ib, lb, d) &
+                                    & + c * psi1(is, it, ib, lb, d)
+                            end do
+                        end do
+                    end do
+                end do
+            end do
+        end if
+
+    end subroutine add_multiple_of_psi1_to_psi2_cmplx
 
 
     ! vibrational basis wave function in x represantation

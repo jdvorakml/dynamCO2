@@ -286,6 +286,60 @@ module test_basis
     end subroutine test_add_psi1_to_psi2
 
 
+    subroutine test_add_multiple_of_psi1_to_psi2(test)
+        class(unit_test_type), intent(inout) :: test
+        type(TBasisMask) :: basis_mask
+        complex(rp) :: g, f
+        real(rp) :: tol, time, cr
+        complex(rp) :: cc
+
+        tol = 1.0e-14_rp
+        cr = -1.0_rp
+        cc = (0.379_rp, -0.571_rp)
+
+        call init_basis_reduction(ns, nt, nb, basis_mask)
+        basis_mask%use_mask = .true.
+
+        print *
+        print *
+
+        psi3 = (0.0_rp, 0.0_rp)
+        time = tick()
+        psi3 = psi3 + cr * psi1
+        psi3 = psi3 + cc * psi2
+        print *, 'time = ', tock(time)
+        g = sum(psi3)
+
+        psi3 = (0.0_rp, 0.0_rp)
+        time = tick()
+        call add_multiple_of_psi1_to_psi2(cr, psi1, psi3)
+        call add_multiple_of_psi1_to_psi2(cc, psi2, psi3)
+        print *, 'time = ', tock(time)
+        f = sum(psi3)
+
+        print *, g
+        print *, f
+
+        call test%assert(real(g), real(f), tol=tol)
+        call test%assert(aimag(g), aimag(f), tol=tol)
+
+        tol = 1.0e-6_rp
+        psi3 = (0.0_rp, 0.0_rp)
+        time = tick()
+        call add_multiple_of_psi1_to_psi2(cr, psi1, psi3, basis_mask)
+        call add_multiple_of_psi1_to_psi2(cc, psi2, psi3, basis_mask)
+        print *, 'time = ', tock(time)
+        f = sum(psi3)
+
+        print *, g
+        print *, f
+
+        call test%assert(real(g), real(f), tol=tol)
+        call test%assert(aimag(g), aimag(f), tol=tol)
+
+    end subroutine test_add_multiple_of_psi1_to_psi2
+
+
     subroutine test_vib_fn_expansion_x_repr(test)
         class(unit_test_type), intent(inout) :: test
         complex(rp), allocatable :: psi(:,:,:,:)

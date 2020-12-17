@@ -114,13 +114,13 @@ module iter_methods
 
         niter = 0
 
-        b_norm = psi_norm_sep_sym(b, syms)
+        b_norm = psi_norm_sep_sym(b, syms, A%basis_mask)
         ! A|x0>
         call A%apply_op(x, r, tot_energy)
         r = b - r
         p = r
-        kappa = psi_sym_product_sep_sym(r, r, syms)
-        r_norm = psi_norm_sep_sym(r, syms)
+        kappa = psi_sym_product_sep_sym(r, r, syms, A%basis_mask)
+        r_norm = psi_norm_sep_sym(r, syms, A%basis_mask)
         
         if (syms%p) error(1) = r_norm(1) / b_norm(1)
         if (syms%s) error(2) = r_norm(2) / b_norm(2)
@@ -167,32 +167,44 @@ module iter_methods
             if (info) iter_time = tick()
 
             call A%apply_op(p, q, tot_energy)
-            lambda = psi_sym_product_sep_sym(q, p, syms)
+            lambda = psi_sym_product_sep_sym(q, p, syms, A%basis_mask)
             if (syms%p) alpha(1) = kappa(1) / lambda(1)
             if (syms%s) alpha(2) = kappa(2) / lambda(2)
             if (syms%pz) alpha(3) = kappa(3) / lambda(3)
             
             if (syms%p) then
-                call extract_sym_part_of_wf('p', p, pp)
-                x = x + alpha(1) * pp
-                call extract_sym_part_of_wf('p', q, pp)
-                r = r - alpha(1) * pp
+                call extract_sym_part_of_wf('p', p, pp, A%basis_mask)
+                !x = x + alpha(1) * pp
+                call add_multiple_of_psi1_to_psi2(alpha(1), pp, x, &
+                    & A%basis_mask)
+                call extract_sym_part_of_wf('p', q, pp, A%basis_mask)
+                !r = r - alpha(1) * pp
+                call add_multiple_of_psi1_to_psi2(-alpha(1), pp, r, &
+                    & A%basis_mask)
             end if
             if (syms%s) then
-                call extract_sym_part_of_wf('s', p, pp)
-                x = x + alpha(2) * pp
-                call extract_sym_part_of_wf('s', q, pp)
-                r = r - alpha(2) * pp
+                call extract_sym_part_of_wf('s', p, pp, A%basis_mask)
+                !x = x + alpha(2) * pp
+                call add_multiple_of_psi1_to_psi2(alpha(2), pp, x, &
+                    & A%basis_mask)
+                call extract_sym_part_of_wf('s', q, pp, A%basis_mask)
+                !r = r - alpha(2) * pp
+                call add_multiple_of_psi1_to_psi2(-alpha(2), pp, r, &
+                    & A%basis_mask)
             end if
             if (syms%pz) then
-                call extract_sym_part_of_wf('pz', p, pp)
-                x = x + alpha(3) * pp
-                call extract_sym_part_of_wf('pz', q, pp)
-                r = r - alpha(3) * pp
+                call extract_sym_part_of_wf('pz', p, pp, A%basis_mask)
+                !x = x + alpha(3) * pp
+                call add_multiple_of_psi1_to_psi2(alpha(3), pp, x, &
+                    & A%basis_mask)
+                call extract_sym_part_of_wf('pz', q, pp, A%basis_mask)
+                !r = r - alpha(3) * pp
+                call add_multiple_of_psi1_to_psi2(-alpha(3), pp, r, &
+                    & A%basis_mask)
             end if
 
             beta = kappa
-            kappa = psi_sym_product_sep_sym(r, r, syms)
+            kappa = psi_sym_product_sep_sym(r, r, syms, A%basis_mask)
 
             if (syms%p) beta(1) = kappa(1) / beta(1)
             if (syms%s) beta(2) = kappa(2) / beta(2)
@@ -200,20 +212,26 @@ module iter_methods
 
             pp2 = (0.0_rp, 0.0_rp)
             if (syms%p) then
-                call extract_sym_part_of_wf('p', p, pp)
-                pp2 = pp2 + beta(1) * pp
+                call extract_sym_part_of_wf('p', p, pp, A%basis_mask)
+                !pp2 = pp2 + beta(1) * pp
+                call add_multiple_of_psi1_to_psi2(beta(1), pp, pp2, &
+                    & A%basis_mask)
             end if
             if (syms%s) then
-                call extract_sym_part_of_wf('s', p, pp)
-                pp2 = pp2 + beta(2) * pp
+                call extract_sym_part_of_wf('s', p, pp, A%basis_mask)
+                !pp2 = pp2 + beta(2) * pp
+                call add_multiple_of_psi1_to_psi2(beta(2), pp, pp2, &
+                    & A%basis_mask)
             end if
             if (syms%pz) then
-                call extract_sym_part_of_wf('pz', p, pp)
-                pp2 = pp2 + beta(3) * pp
+                call extract_sym_part_of_wf('pz', p, pp, A%basis_mask)
+                !pp2 = pp2 + beta(3) * pp
+                call add_multiple_of_psi1_to_psi2(beta(3), pp, pp2, &
+                    & A%basis_mask)
             end if
             p = r + pp2
 
-            r_norm = psi_norm_sep_sym(r, syms)
+            r_norm = psi_norm_sep_sym(r, syms, A%basis_mask)
 
             if (syms%p) error(1) = r_norm(1) / b_norm(1)
             if (syms%s) error(2) = r_norm(2) / b_norm(2)

@@ -67,7 +67,7 @@ module hamiltonian
         integer, private :: nd = 3
         character(:), allocatable, private :: model_name
         character(:), allocatable, private :: model_variant
-        type(TBasisMask), private :: basis_mask
+        type(TBasisMask) :: basis_mask
         type(THdParams), private :: hd_parameters
         type(TVdeParams), private :: vde_parameters
         ! operator E-H0
@@ -256,11 +256,13 @@ module hamiltonian
         call add_psi1_to_psi2(pp, psi, self%basis_mask)
         ! Hd
         call hd_op(psi_in, pp, self%hd_parameters, self%basis_mask)
-        psi = psi - pp
+        !psi = psi - pp
+        call add_multiple_of_psi1_to_psi2(-1.0_rp, pp, psi)
 
         ! F(E)
         call self%f_op%apply_op(psi_in, pp, hconjg)
-        psi = psi - pp
+        !psi = psi - pp
+        call add_multiple_of_psi1_to_psi2(-1.0_rp, pp, psi)
 
         deallocate(pp)
 

@@ -6,6 +6,7 @@ module wf_tools
     ! 
     ! #########################################################################
     use envir
+    use basis
     use model_params
     use lho_operators, only: lval
     implicit none
@@ -47,162 +48,489 @@ module wf_tools
     ! extract from wave function psi_in the part psi_sym that has given
     ! symmetry sym = 'p+', 's', 'p-', 'pz', 'p' 
     !  p symmetry is sum of p+ and p- 
-    subroutine extract_sym_part_of_wf(sym, psi_in, psi_sym)
+    subroutine extract_sym_part_of_wf(sym, psi_in, psi_sym, basis_mask)
         character(*), intent(in) :: sym
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
         complex(rp), intent(out) :: psi_sym(0:,0:,0:,-2:,:)
+        type(TBasisMask), optional, intent(in) :: basis_mask
         complex(rp), allocatable :: pp(:,:,:,:,:)
+        logical :: use_mask
 
-        select case (sym)
-            case ('p+')
-                call extract_pp_part_of_wf(psi_in, psi_sym)
-            case ('s')
-                call extract_s_part_of_wf(psi_in, psi_sym)
-            case ('p-')
-                call extract_pm_part_of_wf(psi_in, psi_sym)
-            case ('pz')
-                call extract_pz_part_of_wf(psi_in, psi_sym)
-            case ('p') 
-                allocate(pp, mold=psi_in)
-                call extract_pp_part_of_wf(psi_in, pp)
-                psi_sym = pp
-                call extract_pm_part_of_wf(psi_in, pp)
-                psi_sym = psi_sym + pp
-                deallocate(pp)
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
 
-            case default
-                STOP 'extract_sym_part_of_wf: Uknown sym! STOP...'
-        end select
+        if (use_mask) then
+            select case (sym)
+                case ('p+')
+                    call extract_pp_part_of_wf(psi_in, psi_sym, basis_mask)
+                case ('s')
+                    call extract_s_part_of_wf(psi_in, psi_sym, basis_mask)
+                case ('p-')
+                    call extract_pm_part_of_wf(psi_in, psi_sym, basis_mask)
+                case ('pz')
+                    call extract_pz_part_of_wf(psi_in, psi_sym, basis_mask)
+                case ('p') 
+                    call extract_p_part_of_wf(psi_in, psi_sym, basis_mask)
+                case default
+                    STOP 'extract_sym_part_of_wf: Uknown sym! STOP...'
+            end select
+
+        else
+            select case (sym)
+                case ('p+')
+                    call extract_pp_part_of_wf(psi_in, psi_sym)
+                case ('s')
+                    call extract_s_part_of_wf(psi_in, psi_sym)
+                case ('p-')
+                    call extract_pm_part_of_wf(psi_in, psi_sym)
+                case ('pz')
+                    call extract_pz_part_of_wf(psi_in, psi_sym)
+                case ('p') 
+                    allocate(pp, mold=psi_in)
+                    call extract_pp_part_of_wf(psi_in, pp)
+                    psi_sym = pp
+                    call extract_pm_part_of_wf(psi_in, pp)
+                    psi_sym = psi_sym + pp
+                    deallocate(pp)
+
+                case default
+                    STOP 'extract_sym_part_of_wf: Uknown sym! STOP...'
+            end select
+        end if
 
     end subroutine extract_sym_part_of_wf
 
     ! extract wave function part that has symmetry of p+ partial wave, 
     !  i.e. Pi_u(+) symmetry
-    subroutine extract_pp_part_of_wf(psi_in, psi_sym)
+    subroutine extract_pp_part_of_wf(psi_in, psi_sym, basis_mask)
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
         complex(rp), intent(out) :: psi_sym(0:,0:,0:,-2:,:)
-        integer :: d, lb, nt, nb
+        type(TBasisMask), optional, intent(in) :: basis_mask
+        integer :: d, lb, nb, is, it, ib, it0
+        logical :: use_mask
 
         psi_sym = (0.0_rp, 0.0_rp)
 
-        ! Pi+ discrete state - nt even, lb = 0
-        d = 1
-        nt = 0
-        lb = 0
-        nb = abs(lb)
-        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
 
-        ! Sigma discrete state - nt even, lb = 1
-        d = 2
-        nt = 0
-        lb = 1
-        nb = abs(lb)
-        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+        if (use_mask) then
+            nb = size(psi_in, 3)
+            ! Pi+ discrete state - nt even, lb = 0
+            d = 1
+            lb = 0
+            it0 = 0
+            do ib = abs(lb), nb - 1, 2
+                do it = it0, basis_mask%nt_for_ib(ib) - 1, 2
+                    do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                        psi_sym(is,it,ib,lb,d) = psi_in(is,it,ib,lb,d)
+                    end do
+                end do
+            end do
 
-        ! Pi- discrete state - nt even, lb = 2
-        d = 3
-        nt = 0
-        lb = 2
-        nb = abs(lb)
-        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+            ! Sigma discrete state - it even, lb = 1
+            d = 2
+            lb = 1
+            it0 = 0
+            do ib = abs(lb), nb - 1, 2
+                do it = it0, basis_mask%nt_for_ib(ib) - 1, 2
+                    do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                        psi_sym(is,it,ib,lb,d) = psi_in(is,it,ib,lb,d)
+                    end do
+                end do
+            end do
+
+            ! Pi- discrete state - it even, lb = 2
+            d = 3
+            lb = 2
+            it0 = 0
+            do ib = abs(lb), nb - 1, 2
+                do it = it0, basis_mask%nt_for_ib(ib) - 1, 2
+                    do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                        psi_sym(is,it,ib,lb,d) = psi_in(is,it,ib,lb,d)
+                    end do
+                end do
+            end do
+
+        else
+            ! Pi+ discrete state - nt even, lb = 0
+            d = 1
+            it = 0
+            lb = 0
+            ib = abs(lb)
+            psi_sym(:, it::2, ib::2, lb, d) = psi_in(:, it::2, ib::2, lb, d)
+
+            ! Sigma discrete state - it even, lb = 1
+            d = 2
+            it = 0
+            lb = 1
+            ib = abs(lb)
+            psi_sym(:, it::2, ib::2, lb, d) = psi_in(:, it::2, ib::2, lb, d)
+
+            ! Pi- discrete state - it even, lb = 2
+            d = 3
+            it = 0
+            lb = 2
+            ib = abs(lb)
+            psi_sym(:, it::2, ib::2, lb, d) = psi_in(:, it::2, ib::2, lb, d)
+        end if
 
     end subroutine extract_pp_part_of_wf
 
     ! extract wave function part that has symmetry of s partial wave, 
     !  i.e. Sigma_g^+ symmetry
-    subroutine extract_s_part_of_wf(psi_in, psi_sym)
+    subroutine extract_s_part_of_wf(psi_in, psi_sym, basis_mask)
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
         complex(rp), intent(out) :: psi_sym(0:,0:,0:,-2:,:)
-        integer :: d, lb, nt, nb
+        type(TBasisMask), optional, intent(in) :: basis_mask
+        integer :: d, lb, nb, it, ib, is, it0
+        logical :: use_mask
 
         psi_sym = (0.0_rp, 0.0_rp)
 
-        ! Pi+ discrete state - nt even, lb = -1
-        d = 1
-        nt = 0
-        lb = -1
-        nb = abs(lb)
-        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
 
-        ! Sigma discrete state - nt even, lb = 0
-        d = 2
-        nt = 0
-        lb = 0
-        nb = abs(lb)
-        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+        if (use_mask) then
+            nb = size(psi_in, 3)
+            ! Pi+ discrete state - nt even, lb = -1
+            d = 1
+            lb = -1
+            it0 = 0
+            do ib = abs(lb), nb - 1, 2
+                do it = it0, basis_mask%nt_for_ib(ib) - 1, 2
+                    do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                        psi_sym(is,it,ib,lb,d) = psi_in(is,it,ib,lb,d)
+                    end do
+                end do
+            end do
 
-        ! Pi- discrete state - nt even, lb = 1
-        d = 3
-        nt = 0
-        lb = 1
-        nb = abs(lb)
-        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+            ! Sigma discrete state - it even, lb = 0
+            d = 2
+            lb = 0
+            it0 = 0
+            do ib = abs(lb), nb - 1, 2
+                do it = it0, basis_mask%nt_for_ib(ib) - 1, 2
+                    do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                        psi_sym(is,it,ib,lb,d) = psi_in(is,it,ib,lb,d)
+                    end do
+                end do
+            end do
+
+            ! Pi- discrete state - it even, lb = 1
+            d = 3
+            lb = 1
+            it0 = 0
+            do ib = abs(lb), nb - 1, 2
+                do it = it0, basis_mask%nt_for_ib(ib) - 1, 2
+                    do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                        psi_sym(is,it,ib,lb,d) = psi_in(is,it,ib,lb,d)
+                    end do
+                end do
+            end do
+
+        else
+            ! Pi+ discrete state - nt even, lb = -1
+            d = 1
+            it = 0
+            lb = -1
+            ib = abs(lb)
+            psi_sym(:, it::2, ib::2, lb, d) = psi_in(:, it::2, ib::2, lb, d)
+
+            ! Sigma discrete state - it even, lb = 0
+            d = 2
+            it = 0
+            lb = 0
+            ib = abs(lb)
+            psi_sym(:, it::2, ib::2, lb, d) = psi_in(:, it::2, ib::2, lb, d)
+
+            ! Pi- discrete state - it even, lb = 1
+            d = 3
+            it = 0
+            lb = 1
+            ib = abs(lb)
+            psi_sym(:, it::2, ib::2, lb, d) = psi_in(:, it::2, ib::2, lb, d)
+        end if
 
     end subroutine extract_s_part_of_wf
 
     ! extract wave function part that has symmetry of p- partial wave, 
     !  i.e. Pi_u(-) symmetry
-    subroutine extract_pm_part_of_wf(psi_in, psi_sym)
+    subroutine extract_pm_part_of_wf(psi_in, psi_sym, basis_mask)
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
         complex(rp), intent(out) :: psi_sym(0:,0:,0:,-2:,:)
-        integer :: d, lb, nt, nb
+        type(TBasisMask), optional, intent(in) :: basis_mask
+        integer :: d, lb, nb, is, it, ib, it0
+        logical :: use_mask
 
         psi_sym = (0.0_rp, 0.0_rp)
 
-        ! Pi+ discrete state - nt even, lb = -2
-        d = 1
-        nt = 0
-        lb = -2
-        nb = abs(lb)
-        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
 
-        ! Sigma discrete state - nt even, lb = -1
-        d = 2
-        nt = 0
-        lb = -1
-        nb = abs(lb)
-        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+        if (use_mask) then
+            nb = size(psi_in, 3)
+            ! Pi+ discrete state - nt even, lb = -2
+            d = 1
+            lb = -2
+            it0 = 0
+            do ib = abs(lb), nb - 1, 2
+                do it = it0, basis_mask%nt_for_ib(ib) - 1, 2
+                    do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                        psi_sym(is,it,ib,lb,d) = psi_in(is,it,ib,lb,d)
+                    end do
+                end do
+            end do
 
-        ! Pi- discrete state - nt even, lb = 0
-        d = 3
-        nt = 0
-        lb = 0
-        nb = abs(lb)
-        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+            ! Sigma discrete state - it even, lb = -1
+            d = 2
+            lb = -1
+            it0 = 0
+            do ib = abs(lb), nb - 1, 2
+                do it = it0, basis_mask%nt_for_ib(ib) - 1, 2
+                    do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                        psi_sym(is,it,ib,lb,d) = psi_in(is,it,ib,lb,d)
+                    end do
+                end do
+            end do
+
+            ! Pi- discrete state - it even, lb = 0
+            d = 3
+            lb = 0
+            it0 = 0
+            do ib = abs(lb), nb - 1, 2
+                do it = it0, basis_mask%nt_for_ib(ib) - 1, 2
+                    do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                        psi_sym(is,it,ib,lb,d) = psi_in(is,it,ib,lb,d)
+                    end do
+                end do
+            end do
+
+        else
+            ! Pi+ discrete state - it even, lb = -2
+            d = 1
+            it = 0
+            lb = -2
+            ib = abs(lb)
+            psi_sym(:, it::2, ib::2, lb, d) = psi_in(:, it::2, ib::2, lb, d)
+
+            ! Sigma discrete state - it even, lb = -1
+            d = 2
+            it = 0
+            lb = -1
+            ib = abs(lb)
+            psi_sym(:, it::2, ib::2, lb, d) = psi_in(:, it::2, ib::2, lb, d)
+
+            ! Pi- discrete state - it even, lb = 0
+            d = 3
+            it = 0
+            lb = 0
+            ib = abs(lb)
+            psi_sym(:, it::2, ib::2, lb, d) = psi_in(:, it::2, ib::2, lb, d)
+        end if
 
     end subroutine extract_pm_part_of_wf
 
     ! extract wave function part that has symmetry of pz partial wave, 
     !  i.e. Sigma_u^+ symmetry
-    subroutine extract_pz_part_of_wf(psi_in, psi_sym)
+    subroutine extract_pz_part_of_wf(psi_in, psi_sym, basis_mask)
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
         complex(rp), intent(out) :: psi_sym(0:,0:,0:,-2:,:)
-        integer :: d, lb, nt, nb
+        type(TBasisMask), optional, intent(in) :: basis_mask
+        integer :: d, lb, nb, is, it, ib, it0
+        logical :: use_mask
 
         psi_sym = (0.0_rp, 0.0_rp)
 
-        ! Pi+ discrete state - nt odd, lb = -1
-        d = 1
-        nt = 1
-        lb = -1
-        nb = abs(lb)
-        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
 
-        ! Sigma discrete state - nt odd, lb = 0
-        d = 2
-        nt = 1
-        lb = 0
-        nb = abs(lb)
-        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+        if (use_mask) then
+            nb = size(psi_in, 3)
+            ! Pi+ discrete state - nt odd, lb = -1
+            d = 1
+            lb = -1
+            it0 = 1
+            do ib = abs(lb), nb - 1, 2
+                do it = it0, basis_mask%nt_for_ib(ib) - 1, 2
+                    do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                        psi_sym(is,it,ib,lb,d) = psi_in(is,it,ib,lb,d)
+                    end do
+                end do
+            end do
 
-        ! Pi- discrete state - nt odd, lb = 1
-        d = 3
-        nt = 1
-        lb = 1
-        nb = abs(lb)
-        psi_sym(:, nt::2, nb::2, lb, d) = psi_in(:, nt::2, nb::2, lb, d)
+            ! Sigma discrete state - it odd, lb = 0
+            d = 2
+            lb = 0
+            it0 = 1
+            do ib = abs(lb), nb - 1, 2
+                do it = it0, basis_mask%nt_for_ib(ib) - 1, 2
+                    do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                        psi_sym(is,it,ib,lb,d) = psi_in(is,it,ib,lb,d)
+                    end do
+                end do
+            end do
+
+            ! Pi- discrete state - it odd, lb = 1
+            d = 3
+            lb = 1
+            it0 = 1
+            do ib = abs(lb), nb - 1, 2
+                do it = it0, basis_mask%nt_for_ib(ib) - 1, 2
+                    do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                        psi_sym(is,it,ib,lb,d) = psi_in(is,it,ib,lb,d)
+                    end do
+                end do
+            end do
+
+        else
+            ! Pi+ discrete state - it odd, lb = -1
+            d = 1
+            it = 1
+            lb = -1
+            ib = abs(lb)
+            psi_sym(:, it::2, ib::2, lb, d) = psi_in(:, it::2, ib::2, lb, d)
+
+            ! Sigma discrete state - it odd, lb = 0
+            d = 2
+            it = 1
+            lb = 0
+            ib = abs(lb)
+            psi_sym(:, it::2, ib::2, lb, d) = psi_in(:, it::2, ib::2, lb, d)
+
+            ! Pi- discrete state - it odd, lb = 1
+            d = 3
+            it = 1
+            lb = 1
+            ib = abs(lb)
+            psi_sym(:, it::2, ib::2, lb, d) = psi_in(:, it::2, ib::2, lb, d)
+        end if
 
     end subroutine extract_pz_part_of_wf
+
+    ! extract wave function part that has symmetry of p+ and p- partial wave, 
+    !  i.e. Pi_u symmetry
+    subroutine extract_p_part_of_wf(psi_in, psi_sym, basis_mask)
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: psi_sym(0:,0:,0:,-2:,:)
+        type(TBasisMask), optional, intent(in) :: basis_mask
+        complex(rp), allocatable :: pp(:,:,:,:,:)
+        integer :: d, lb, nb, is, it, ib, it0
+        logical :: use_mask
+
+        psi_sym = (0.0_rp, 0.0_rp)
+
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
+
+        if (use_mask) then
+            nb = size(psi_in, 3)
+            ! p+ contribution
+            ! Pi+ discrete state - nt even, lb = 0
+            d = 1
+            lb = 0
+            it0 = 0
+            do ib = abs(lb), nb - 1, 2
+                do it = it0, basis_mask%nt_for_ib(ib) - 1, 2
+                    do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                        psi_sym(is,it,ib,lb,d) = psi_in(is,it,ib,lb,d)
+                    end do
+                end do
+            end do
+
+            ! Sigma discrete state - it even, lb = 1
+            d = 2
+            lb = 1
+            it0 = 0
+            do ib = abs(lb), nb - 1, 2
+                do it = it0, basis_mask%nt_for_ib(ib) - 1, 2
+                    do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                        psi_sym(is,it,ib,lb,d) = psi_in(is,it,ib,lb,d)
+                    end do
+                end do
+            end do
+
+            ! Pi- discrete state - it even, lb = 2
+            d = 3
+            lb = 2
+            it0 = 0
+            do ib = abs(lb), nb - 1, 2
+                do it = it0, basis_mask%nt_for_ib(ib) - 1, 2
+                    do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                        psi_sym(is,it,ib,lb,d) = psi_in(is,it,ib,lb,d)
+                    end do
+                end do
+            end do
+
+            ! p- contribution
+            ! Pi+ discrete state - nt even, lb = -2
+            d = 1
+            lb = -2
+            it0 = 0
+            do ib = abs(lb), nb - 1, 2
+                do it = it0, basis_mask%nt_for_ib(ib) - 1, 2
+                    do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                        psi_sym(is,it,ib,lb,d) = psi_sym(is,it,ib,lb,d) & 
+                            & + psi_in(is,it,ib,lb,d)
+                    end do
+                end do
+            end do
+
+            ! Sigma discrete state - it even, lb = -1
+            d = 2
+            lb = -1
+            it0 = 0
+            do ib = abs(lb), nb - 1, 2
+                do it = it0, basis_mask%nt_for_ib(ib) - 1, 2
+                    do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                        psi_sym(is,it,ib,lb,d) = psi_sym(is,it,ib,lb,d) & 
+                            & + psi_in(is,it,ib,lb,d)
+                    end do
+                end do
+            end do
+
+            ! Pi- discrete state - it even, lb = 0
+            d = 3
+            lb = 0
+            it0 = 0
+            do ib = abs(lb), nb - 1, 2
+                do it = it0, basis_mask%nt_for_ib(ib) - 1, 2
+                    do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                        psi_sym(is,it,ib,lb,d) = psi_sym(is,it,ib,lb,d) & 
+                            & + psi_in(is,it,ib,lb,d)
+                    end do
+                end do
+            end do
+        else
+            allocate(pp, mold=psi_in)
+            call extract_pp_part_of_wf(psi_in, pp)
+            psi_sym = pp
+            call extract_pm_part_of_wf(psi_in, pp)
+            psi_sym = psi_sym + pp
+            deallocate(pp)
+        end if
+
+    end subroutine extract_p_part_of_wf
+
+
 
     ! return boolean value whether wave function psi contains symmetry sym,
     !  sym = 'p+', 's', 'p-', 'pz', 'p',
@@ -243,29 +571,55 @@ module wf_tools
     ! Euclidean norm of full wave function vector psi 
     ! ||psi|| = \sum_i conjg(psi_i) * psi_i, where i is 
     !  multiindex i = (ns,nt,nb,lb,d)
-    real(rp) function psi_norm(psi)
+    real(rp) function psi_norm(psi, basis_mask)
         complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
+        type(TBasisMask), optional, intent(in) :: basis_mask
         complex(rp) :: suma, hlp
         integer :: ns, nt, nb, is, it, ib, lb, j, d
+        logical :: use_mask
 
         ns = size(psi, 1)
         nt = size(psi, 2)
         nb = size(psi, 3)
 
         suma = 0.0_rp
-        do d = 1, 3
-            do ib = 0, nb - 1
-                j = lval(ib)
-                do lb = -j, j, 2
-                    do it = 0, nt - 1
-                        do is = 0, ns - 1
-                            hlp = psi(is,it,ib,lb,d)
-                            suma = suma + conjg(hlp) * hlp
+
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
+
+        if (use_mask) then
+            do d = 1, 3
+                do ib = 0, nb - 1
+                    j = lval(ib)
+                    do lb = -j, j, 2
+                        do it = 0, basis_mask%nt_for_ib(ib) - 1
+                            do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                                hlp = psi(is,it,ib,lb,d)
+                                suma = suma + conjg(hlp) * hlp
+                            end do
                         end do
                     end do
                 end do
             end do
-        end do
+
+        else
+            do d = 1, 3
+                do ib = 0, nb - 1
+                    j = lval(ib)
+                    do lb = -j, j, 2
+                        do it = 0, nt - 1
+                            do is = 0, ns - 1
+                                hlp = psi(is,it,ib,lb,d)
+                                suma = suma + conjg(hlp) * hlp
+                            end do
+                        end do
+                    end do
+                end do
+            end do
+        end if
     
         psi_norm = sqrt(real(suma))
 
@@ -274,30 +628,56 @@ module wf_tools
     ! dot product of two psi vectors 
     ! <psi1|psi2> = \sum_i psi1_i^* * psi2_i = psi1^T* psi2, where ^* is 
     !  complex conjugate and ^T* is Hermitian conjugate
-    complex(rp) function psi_dot_product(psi1, psi2)
+    complex(rp) function psi_dot_product(psi1, psi2, basis_mask)
         complex(rp), intent(in) :: psi1(0:,0:,0:,-2:,:)
         complex(rp), intent(in) :: psi2(0:,0:,0:,-2:,:)
+        type(TBasisMask), optional, intent(in) :: basis_mask
         complex(rp) :: suma
         integer :: ns, nt, nb, is, it, ib, lb, j, d
+        logical :: use_mask
 
         ns = size(psi1, 1)
         nt = size(psi1, 2)
         nb = size(psi1, 3)
 
         suma = (0.0_rp, 0.0_rp)
-        do d = 1, 3
-            do ib = 0, nb - 1
-                j = lval(ib)
-                do lb = -j, j, 2
-                    do it = 0, nt - 1
-                        do is = 0, ns - 1
-                            suma = suma + conjg(psi1(is,it,ib,lb,d)) & 
-                                & * psi2(is,it,ib,lb,d)
+
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
+
+        if (use_mask) then
+            do d = 1, 3
+                do ib = 0, nb - 1
+                    j = lval(ib)
+                    do lb = -j, j, 2
+                        do it = 0, basis_mask%nt_for_ib(ib) - 1
+                            do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                                suma = suma + conjg(psi1(is,it,ib,lb,d)) & 
+                                    & * psi2(is,it,ib,lb,d)
+                            end do
                         end do
                     end do
                 end do
             end do
-        end do
+
+        else
+            do d = 1, 3
+                do ib = 0, nb - 1
+                    j = lval(ib)
+                    do lb = -j, j, 2
+                        do it = 0, nt - 1
+                            do is = 0, ns - 1
+                                suma = suma + conjg(psi1(is,it,ib,lb,d)) & 
+                                    & * psi2(is,it,ib,lb,d)
+                            end do
+                        end do
+                    end do
+                end do
+            end do
+        end if
     
         psi_dot_product = suma
 
@@ -305,30 +685,56 @@ module wf_tools
 
     ! symmetric dot product of two psi vectors 
     ! [psi1, psi2] = \sum_i psi1_i * psi2_i - no complex conjugate
-    complex(rp) function psi_sym_product(psi1, psi2)
+    complex(rp) function psi_sym_product(psi1, psi2, basis_mask)
         complex(rp), intent(in) :: psi1(0:,0:,0:,-2:,:)
         complex(rp), intent(in) :: psi2(0:,0:,0:,-2:,:)
+        type(TBasisMask), optional, intent(in) :: basis_mask
         complex(rp) :: suma
         integer :: ns, nt, nb, is, it, ib, lb, j, d
+        logical :: use_mask
 
         ns = size(psi1, 1)
         nt = size(psi1, 2)
         nb = size(psi1, 3)
 
         suma = (0.0_rp, 0.0_rp)
-        do d = 1, 3
-            do ib = 0, nb - 1
-                j = lval(ib)
-                do lb = -j, j, 2
-                    do it = 0, nt - 1
-                        do is = 0, ns - 1
-                            suma = suma + psi1(is,it,ib,lb,d) & 
-                                & * psi2(is,it,ib,lb,d)
+
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
+
+        if (use_mask) then
+            do d = 1, 3
+                do ib = 0, nb - 1
+                    j = lval(ib)
+                    do lb = -j, j, 2
+                        do it = 0, basis_mask%nt_for_ib(ib) - 1
+                            do is = 0, basis_mask%ns_for_it_ib(it, ib) - 1
+                                suma = suma + psi1(is,it,ib,lb,d) & 
+                                    & * psi2(is,it,ib,lb,d)
+                            end do
                         end do
                     end do
                 end do
             end do
-        end do
+
+        else 
+            do d = 1, 3
+                do ib = 0, nb - 1
+                    j = lval(ib)
+                    do lb = -j, j, 2
+                        do it = 0, nt - 1
+                            do is = 0, ns - 1
+                                suma = suma + psi1(is,it,ib,lb,d) & 
+                                    & * psi2(is,it,ib,lb,d)
+                            end do
+                        end do
+                    end do
+                end do
+            end do
+        end if
     
         psi_sym_product = suma
 
@@ -340,26 +746,51 @@ module wf_tools
     ! return array with three elements
     !   1st element = ||psi_p+||, 2nd element = ||psi_s||,
     !     3rd element = ||psi_pz||
-    function psi_norm_sep_sym(psi, syms) result(norms)
+    function psi_norm_sep_sym(psi, syms, basis_mask) result(norms)
         real(rp) :: norms(3)
         complex(rp), intent(in) :: psi(0:,0:,0:,-2:,:)
         type(TPsiSym), intent(in) :: syms
+        type(TBasisMask), optional, intent(in) :: basis_mask
         complex(rp), allocatable :: psi_sym(:,:,:,:,:)
+        logical :: use_mask
 
         allocate(psi_sym, mold=psi)
 
         norms = 0.0_rp
-        if (syms%p) then
-            call extract_sym_part_of_wf('p', psi, psi_sym)
-            norms(1) = psi_norm(psi_sym)
+
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
         end if
-        if (syms%s) then
-            call extract_sym_part_of_wf('s', psi, psi_sym)
-            norms(2) = psi_norm(psi_sym)
-        end if
-        if (syms%pz) then
-            call extract_sym_part_of_wf('pz', psi, psi_sym)
-            norms(3) = psi_norm(psi_sym)
+
+        if (use_mask) then
+            if (syms%p) then
+                call extract_sym_part_of_wf('p', psi, psi_sym)
+                norms(1) = psi_norm(psi_sym, basis_mask)
+            end if
+            if (syms%s) then
+                call extract_sym_part_of_wf('s', psi, psi_sym)
+                norms(2) = psi_norm(psi_sym, basis_mask)
+            end if
+            if (syms%pz) then
+                call extract_sym_part_of_wf('pz', psi, psi_sym)
+                norms(3) = psi_norm(psi_sym, basis_mask)
+            end if
+
+        else
+            if (syms%p) then
+                call extract_sym_part_of_wf('p', psi, psi_sym)
+                norms(1) = psi_norm(psi_sym)
+            end if
+            if (syms%s) then
+                call extract_sym_part_of_wf('s', psi, psi_sym)
+                norms(2) = psi_norm(psi_sym)
+            end if
+            if (syms%pz) then
+                call extract_sym_part_of_wf('pz', psi, psi_sym)
+                norms(3) = psi_norm(psi_sym)
+            end if
         end if
  
         deallocate(psi_sym)
@@ -374,32 +805,133 @@ module wf_tools
     !   1st element = <psi1_p+|psi2_p+>
     !   2nd element = <psi1_s|psi2_s>
     !   3rd element = <psi1_pz|psi2_pz>
-    function psi_sym_product_sep_sym(psi1, psi2, syms) result(products)
+    function psi_dot_product_sep_sym(psi1, psi2, syms, basis_mask) &
+            & result(products)
         complex(rp) :: products(3)
         complex(rp), intent(in) :: psi1(0:,0:,0:,-2:,:)
         complex(rp), intent(in) :: psi2(0:,0:,0:,-2:,:)
         type(TPsiSym), intent(in) :: syms
+        type(TBasisMask), optional, intent(in) :: basis_mask
         complex(rp), allocatable :: psi1_sym(:,:,:,:,:)
         complex(rp), allocatable :: psi2_sym(:,:,:,:,:)
+        logical :: use_mask
 
         allocate(psi1_sym, mold=psi1)
         allocate(psi2_sym, mold=psi2)
 
         products = 0.0_rp
-        if (syms%p) then
-            call extract_sym_part_of_wf('p', psi1, psi1_sym)
-            call extract_sym_part_of_wf('p', psi2, psi2_sym)
-            products(1) = psi_sym_product(psi1_sym, psi2_sym)
+
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
         end if
-        if (syms%s) then
-            call extract_sym_part_of_wf('s', psi1, psi1_sym)
-            call extract_sym_part_of_wf('s', psi2, psi2_sym)
-            products(2) = psi_sym_product(psi1_sym, psi2_sym)
+
+        if (use_mask) then
+            if (syms%p) then
+                call extract_sym_part_of_wf('p', psi1, psi1_sym)
+                call extract_sym_part_of_wf('p', psi2, psi2_sym)
+                products(1) = psi_dot_product(psi1_sym, psi2_sym, basis_mask)
+            end if
+            if (syms%s) then
+                call extract_sym_part_of_wf('s', psi1, psi1_sym)
+                call extract_sym_part_of_wf('s', psi2, psi2_sym)
+                products(2) = psi_dot_product(psi1_sym, psi2_sym, basis_mask)
+            end if
+            if (syms%pz) then
+                call extract_sym_part_of_wf('pz', psi1, psi1_sym)
+                call extract_sym_part_of_wf('pz', psi2, psi2_sym)
+                products(3) = psi_dot_product(psi1_sym, psi2_sym, basis_mask)
+            end if
+
+        else
+            if (syms%p) then
+                call extract_sym_part_of_wf('p', psi1, psi1_sym)
+                call extract_sym_part_of_wf('p', psi2, psi2_sym)
+                products(1) = psi_dot_product(psi1_sym, psi2_sym)
+            end if
+            if (syms%s) then
+                call extract_sym_part_of_wf('s', psi1, psi1_sym)
+                call extract_sym_part_of_wf('s', psi2, psi2_sym)
+                products(2) = psi_dot_product(psi1_sym, psi2_sym)
+            end if
+            if (syms%pz) then
+                call extract_sym_part_of_wf('pz', psi1, psi1_sym)
+                call extract_sym_part_of_wf('pz', psi2, psi2_sym)
+                products(3) = psi_dot_product(psi1_sym, psi2_sym)
+            end if
+
         end if
-        if (syms%pz) then
-            call extract_sym_part_of_wf('pz', psi1, psi1_sym)
-            call extract_sym_part_of_wf('pz', psi2, psi2_sym)
-            products(3) = psi_sym_product(psi1_sym, psi2_sym)
+
+        deallocate(psi1_sym)
+        deallocate(psi2_sym)
+
+    end function psi_dot_product_sep_sym
+
+    ! return sym products for symmetry components of wfs psi1 amd psi2
+    ! syms - symmetries that are contained in psi1 or psi2
+    ! psi1 = psi1_p+ + psi1_s + psi1_pz
+    ! psi2 = psi2_p+ + psi2_s + psi2_pz
+    ! return array with three elements
+    !   1st element = [psi1_p+,psi2_p+]
+    !   2nd element = [psi1_s,psi2_s]
+    !   3rd element = [psi1_pz,psi2_pz]
+    function psi_sym_product_sep_sym(psi1, psi2, syms, basis_mask) &
+            & result(products)
+        complex(rp) :: products(3)
+        complex(rp), intent(in) :: psi1(0:,0:,0:,-2:,:)
+        complex(rp), intent(in) :: psi2(0:,0:,0:,-2:,:)
+        type(TPsiSym), intent(in) :: syms
+        type(TBasisMask), optional, intent(in) :: basis_mask
+        complex(rp), allocatable :: psi1_sym(:,:,:,:,:)
+        complex(rp), allocatable :: psi2_sym(:,:,:,:,:)
+        logical :: use_mask
+
+        allocate(psi1_sym, mold=psi1)
+        allocate(psi2_sym, mold=psi2)
+
+        products = 0.0_rp
+
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
+
+        if (use_mask) then
+            if (syms%p) then
+                call extract_sym_part_of_wf('p', psi1, psi1_sym)
+                call extract_sym_part_of_wf('p', psi2, psi2_sym)
+                products(1) = psi_sym_product(psi1_sym, psi2_sym, basis_mask)
+            end if
+            if (syms%s) then
+                call extract_sym_part_of_wf('s', psi1, psi1_sym)
+                call extract_sym_part_of_wf('s', psi2, psi2_sym)
+                products(2) = psi_sym_product(psi1_sym, psi2_sym, basis_mask)
+            end if
+            if (syms%pz) then
+                call extract_sym_part_of_wf('pz', psi1, psi1_sym)
+                call extract_sym_part_of_wf('pz', psi2, psi2_sym)
+                products(3) = psi_sym_product(psi1_sym, psi2_sym, basis_mask)
+            end if
+
+        else
+            if (syms%p) then
+                call extract_sym_part_of_wf('p', psi1, psi1_sym)
+                call extract_sym_part_of_wf('p', psi2, psi2_sym)
+                products(1) = psi_sym_product(psi1_sym, psi2_sym)
+            end if
+            if (syms%s) then
+                call extract_sym_part_of_wf('s', psi1, psi1_sym)
+                call extract_sym_part_of_wf('s', psi2, psi2_sym)
+                products(2) = psi_sym_product(psi1_sym, psi2_sym)
+            end if
+            if (syms%pz) then
+                call extract_sym_part_of_wf('pz', psi1, psi1_sym)
+                call extract_sym_part_of_wf('pz', psi2, psi2_sym)
+                products(3) = psi_sym_product(psi1_sym, psi2_sym)
+            end if
+
         end if
 
         deallocate(psi1_sym)
