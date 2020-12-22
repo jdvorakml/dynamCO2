@@ -102,7 +102,7 @@ module config_def
         write(id, '(A)') '# reduce basis by omitting high mixed states (T or F):'
         write(id, '(L)') self%reduce_basis
         write(id, '(A)') '# symmetry of the incoming electron &
-            &(p+, s, p-, pz, p, all):'
+            &(p+, s, p-, pz, p, sp, all):'
         write(id, '(A)') self%sym
 
         write(id, '(2A)') '#', repeat('-', 70)
