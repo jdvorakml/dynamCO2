@@ -358,6 +358,25 @@ module wf
 
     end function vib_fn_expansion_x_repr
 
+    ! load wave function basis size from file 
+    subroutine load_wf_basis_size_from_file(filename, ns, nt, nb)
+        character(*), intent(in) :: filename
+        integer, intent(out) :: ns, nt, nb
+        integer :: lb_max, nd, id
+        character(500) :: c
+
+        open(newunit=id, file=filename)
+        read(id, *) c
+        read(id, *) c
+        read(id, *) c
+        read(id, *) c
+        read(id, *) c
+        read(id, *) ns, nt, nb, lb_max, nd
+        close(id)
+        
+    end subroutine load_wf_basis_size_from_file
+
+
     ! load wave function coefficients from file 
     subroutine load_wf_from_file(filename, ele_in, psi, ns, nt, nb)
         character(*), intent(in) :: filename

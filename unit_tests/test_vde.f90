@@ -8,6 +8,7 @@ module test_vde
     use vde
     use vde_x_repr
     use wf_tools
+    use hamiltonian
     use zofu
     implicit none
 
@@ -873,8 +874,6 @@ module test_vde
         call test%assert(real(f), real(g), tol=tol)
         call test%assert(aimag(f), aimag(g), tol=tol)
 
-       
     end subroutine test_vde_out_one_e_sym
 
- 
 end module test_vde
