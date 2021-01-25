@@ -37,6 +37,8 @@ module dynam
         ! symmetry of incoming electron
         ! options - 'p+', 's', 'p-', 'pz', 'p', 'all'
         character(3) :: sym = 'all'
+        ! iterative method
+        character(80) :: iter_method = 'cocg'
         ! stopping tolerance of iteration method
         ! stop when ||r||/||b|| < tol
         real(rp) :: tol = 1.0e-6_rp
@@ -171,6 +173,8 @@ module dynam
         integer, intent(out) :: stat
         type(TDynamSettings), intent(in) :: settings
         complex(rp), allocatable :: psi_in(:,:,:,:,:)
+        complex(rp), allocatable :: psi_in2(:,:,:,:,:)
+        complex(rp), allocatable :: psi2(:,:,:,:,:)
         real(rp) :: tot_energy
         type(THamiltonian) :: model
         type(TIterSettings) :: iter_settings
@@ -202,8 +206,42 @@ module dynam
         iter_settings%tol = settings%tol
         iter_settings%niter_max = settings%niter_max
         iter_settings%info = settings%info
-        call cocg_solve_sep_sym(model, psi_in, psi, tot_energy, stat, &
-            & iter_settings)
+
+        ! solve linear system Ax = b
+        if (trim(settings%iter_method) == 'cocg') then
+
+            call cocg_solve_sep_sym(model, psi_in, psi, tot_energy, stat, &
+                & iter_settings)
+
+        else if (trim(settings%iter_method) == 'bicg') then
+
+            allocate(psi_in2, mold=psi)
+            allocate(psi2, mold=psi)
+
+            ! BiCG simultaneoustly solves A^T* y = c
+            ! c
+            psi_in2 = psi_in
+            ! y 
+            psi2 = (0.0_rp, 0.0_rp)
+
+            call bicg_solve_sep_sym(model, psi_in, psi, psi_in2, psi2, &
+                & tot_energy, stat, iter_settings)
+
+            deallocate(psi_in2, psi2)
+
+        else if (trim(settings%iter_method) == 'bicgstab') then
+
+            allocate(psi_in2, mold=psi)
+            ! auxiliary vector w
+            psi_in2 = psi_in
+
+            call bicgstab_solve_sep_sym(model, psi_in, psi, psi_in2, &
+                & tot_energy, stat, iter_settings)
+
+            deallocate(psi_in2)
+        else
+            stop 'dynamics: Unknown iteration method! STOP'
+        end if
 
         ! save wave function coefficients to file
         if (settings%save_wf) then

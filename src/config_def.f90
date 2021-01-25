@@ -29,6 +29,8 @@ module config_def
         ! symmetry of incoming electron
         ! options - 'p+', 's', 'p-', 'pz', 'p', 'all'
         character(3) :: sym = 'all'
+        ! iterative method
+        character(80) :: iter_method = 'cocg'
         ! stopping tolerance of iteration method
         ! stop when ||r||/||b|| < tol
         real(rp) :: tol = 1.0e-6_rp
@@ -108,6 +110,8 @@ module config_def
         write(id, '(2A)') '#', repeat('-', 70)
         write(id, '(A)') '# Iterations'
         write(id, '(2A)') '#', repeat('-', 70)
+        write(id, '(A)') '# iterative method (cocg, bicg, bicgstab):'
+        write(id, '(A)') trim(self%iter_method)
         write(id, '(A)') '# tolerance:'
         write(id, '(G0.8)') self%tol
         write(id, '(A)') '# maximum number of iterations:'
@@ -173,6 +177,9 @@ module config_def
         do i = 1, 4
             read(id, *) c
         end do
+        read(id, *) c
+        self%iter_method = trim(c)
+        read(id, *) c
         read(id, *) self%tol
         read(id, *) c
         read(id, *) self%niter_max
