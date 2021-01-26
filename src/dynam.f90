@@ -217,6 +217,11 @@ module dynam
             call cocg_solve_sep_sym(model, psi_in, psi, tot_energy, stat, &
                 & iter_settings)
 
+        else if (trim(settings%iter_method) == 'cocr') then
+
+            call cocr_solve_sep_sym(model, psi_in, psi, tot_energy, stat, &
+                & iter_settings)
+
         else if (trim(settings%iter_method) == 'bicg') then
 
             allocate(psi_in2, mold=psi)

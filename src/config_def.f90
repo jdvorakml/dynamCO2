@@ -110,7 +110,8 @@ module config_def
         write(id, '(2A)') '#', repeat('-', 70)
         write(id, '(A)') '# Iterations'
         write(id, '(2A)') '#', repeat('-', 70)
-        write(id, '(A)') '# iterative method (cocg, bicg, bicgstab):'
+        write(id, '(A)') '# iterative method (cocg, cocr, bicg, bicgstab, &
+            &bicgstab2):'
         write(id, '(A)') trim(self%iter_method)
         write(id, '(A)') '# tolerance:'
         write(id, '(G0.8)') self%tol
