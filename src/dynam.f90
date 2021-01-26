@@ -42,6 +42,8 @@ module dynam
         ! stopping tolerance of iteration method
         ! stop when ||r||/||b|| < tol
         real(rp) :: tol = 1.0e-6_rp
+        ! restart tolerance for some iterative methods
+        real(rp) :: restart_tol = 1.0e-20_rp
         ! maximum number of iterations for iteration method
         integer :: niter_max = 200 * 1000
         ! print additional info about iteration process
@@ -94,6 +96,7 @@ module dynam
         write(id, '(2A)') 'model name = ', trim(settings%model_name)
         write(id, '(2A)') 'model variant = ', trim(settings%model_variant)
         write(id, '(2A)') 'symmetry = ', settings%sym
+        write(id, '(2A)') 'iterative method = ', settings%iter_method
         write(id, '(A, G0.6)') 'tol = ', settings%tol
         write(id, '(A, I0)') 'niter_max = ', settings%niter_max
         write(id, '(A, L)') 'info = ', settings%info
@@ -206,6 +209,7 @@ module dynam
         iter_settings%tol = settings%tol
         iter_settings%niter_max = settings%niter_max
         iter_settings%info = settings%info
+        iter_settings%restart_tol = settings%restart_tol
 
         ! solve linear system Ax = b
         if (trim(settings%iter_method) == 'cocg') then
@@ -239,7 +243,18 @@ module dynam
                 & tot_energy, stat, iter_settings)
 
             deallocate(psi_in2)
-        else
+
+        else if (trim(settings%iter_method) == 'bicgstab2') then
+
+            allocate(psi_in2, mold=psi)
+            ! auxiliary vector w
+            psi_in2 = psi_in
+
+            call bicgstab2_solve_sep_sym(model, psi_in, psi, psi_in2, &
+                & tot_energy, stat, iter_settings)
+
+            deallocate(psi_in2)
+         else
             stop 'dynamics: Unknown iteration method! STOP'
         end if
 

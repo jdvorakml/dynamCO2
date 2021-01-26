@@ -1191,7 +1191,82 @@ module test_iter_methods
 !    end subroutine test_bicg_solve_sep_sym
 
 
-    subroutine test_bicgstab_solve_sep_sym(test)
+!    subroutine test_bicgstab_solve_sep_sym(test)
+!        class(unit_test_type), intent(inout) :: test
+!        type(THamiltonian) :: model
+!        type(TModel) :: model_params
+!        type(TIterSettings) :: settings
+!        real(rp) :: tot_energy, ele_in, norm, tol
+!        integer :: stat
+!
+!        tol = 1.0e-4_rp
+!        ele_in = 0.1_rp / phys_h0
+!
+!        settings%tol = 1.0e-4_rp
+!        !settings%niter_max = 10
+!        settings%info = .true.
+!
+!        call get_model_parameters('model1', 'full', model_params)
+!        tot_energy = ele_in + neutral_energy(0,0,0, model_params%omg_sym, &
+!            & model_params%omg_bend, model_params%omg_asym)
+!
+!        call model%init(ns, nt, nb, model_params)
+!
+!        psi = (0.0_rp, 0.0_rp)
+!        call model%get_initial_state(ele_in, 'all', psi_in)
+!
+!        ! COCG
+!        call cocg_solve_sep_sym(model, psi_in, psi, &
+!            & tot_energy, stat, settings)
+!
+!        call model%apply_op(psi, psi2, tot_energy)
+!        norm = psi_norm(psi2 - psi_in)
+!        print *, '||b - Ax|| = ', norm
+!        call test%assert(0.0_rp, norm, tol=tol)
+!
+!        ! BiCG
+!        psi = (0.0_rp, 0.0_rp)
+!        call model%get_initial_state(ele_in, 'all', psi_in)
+!        ! c 
+!        !call model%apply_op(psi_in, psi3, tot_energy)
+!        psi3 = psi_in
+!        ! y = 0
+!        psi4 = (0.0_rp, 0.0_rp)
+!
+!        call bicg_solve_sep_sym(model, psi_in, psi, psi3, psi4, &
+!            & tot_energy, stat, settings)
+!
+!        call model%apply_op(psi, psi2, tot_energy)
+!        norm = psi_norm(psi2 - psi_in)
+!        print *, '||b - Ax|| = ', norm
+!        call test%assert(0.0_rp, norm, tol=tol)
+!
+!        call model%apply_op(psi4, psi2, tot_energy, herm_conjg=.true.)
+!        norm = psi_norm(psi2 - psi3)
+!        print *, '||c - A^T*y|| = ', norm
+!        call test%assert(0.0_rp, norm, tol=tol)
+!
+!        ! BiCGStab
+!        psi = (0.0_rp, 0.0_rp)
+!        call model%get_initial_state(ele_in, 'all', psi_in)
+!        ! w
+!        !call model%apply_op(psi_in, psi3, tot_energy)
+!        psi3 = psi_in
+!
+!        call bicgstab_solve_sep_sym(model, psi_in, psi, psi3, &
+!            & tot_energy, stat, settings)
+!
+!        call model%apply_op(psi, psi2, tot_energy)
+!        norm = psi_norm(psi2 - psi_in)
+!        print *, '||b - Ax|| = ', norm
+!
+!        !call test%assert(0.0_rp, norm, tol=tol)
+!        !call save_wf_to_file(psi, ele_in, 'psi1.0eV_all.dt')
+!
+!    end subroutine test_bicgstab_solve_sep_sym
+
+
+    subroutine test_bicgstab2_solve_sep_sym(test)
         class(unit_test_type), intent(inout) :: test
         type(THamiltonian) :: model
         type(TModel) :: model_params
@@ -1215,38 +1290,38 @@ module test_iter_methods
         psi = (0.0_rp, 0.0_rp)
         call model%get_initial_state(ele_in, 'all', psi_in)
 
-        ! COCG
-        call cocg_solve_sep_sym(model, psi_in, psi, &
-            & tot_energy, stat, settings)
+    !    ! COCG
+    !    call cocg_solve_sep_sym(model, psi_in, psi, &
+    !        & tot_energy, stat, settings)
 
-        call model%apply_op(psi, psi2, tot_energy)
-        norm = psi_norm(psi2 - psi_in)
-        print *, '||b - Ax|| = ', norm
-        call test%assert(0.0_rp, norm, tol=tol)
+    !    call model%apply_op(psi, psi2, tot_energy)
+    !    norm = psi_norm(psi2 - psi_in)
+    !    print *, '||b - Ax|| = ', norm
+    !    call test%assert(0.0_rp, norm, tol=tol)
 
-        ! BiCG
-        psi = (0.0_rp, 0.0_rp)
-        call model%get_initial_state(ele_in, 'all', psi_in)
-        ! c 
-        !call model%apply_op(psi_in, psi3, tot_energy)
-        psi3 = psi_in
-        ! y = 0
-        psi4 = (0.0_rp, 0.0_rp)
+    !    ! BiCG
+    !    psi = (0.0_rp, 0.0_rp)
+    !    call model%get_initial_state(ele_in, 'all', psi_in)
+    !    ! c 
+    !    !call model%apply_op(psi_in, psi3, tot_energy)
+    !    psi3 = psi_in
+    !    ! y = 0
+    !    psi4 = (0.0_rp, 0.0_rp)
 
-        call bicg_solve_sep_sym(model, psi_in, psi, psi3, psi4, &
-            & tot_energy, stat, settings)
+    !    call bicg_solve_sep_sym(model, psi_in, psi, psi3, psi4, &
+    !        & tot_energy, stat, settings)
 
-        call model%apply_op(psi, psi2, tot_energy)
-        norm = psi_norm(psi2 - psi_in)
-        print *, '||b - Ax|| = ', norm
-        call test%assert(0.0_rp, norm, tol=tol)
+    !    call model%apply_op(psi, psi2, tot_energy)
+    !    norm = psi_norm(psi2 - psi_in)
+    !    print *, '||b - Ax|| = ', norm
+    !    call test%assert(0.0_rp, norm, tol=tol)
 
-        call model%apply_op(psi4, psi2, tot_energy, herm_conjg=.true.)
-        norm = psi_norm(psi2 - psi3)
-        print *, '||c - A^T*y|| = ', norm
-        call test%assert(0.0_rp, norm, tol=tol)
+    !    call model%apply_op(psi4, psi2, tot_energy, herm_conjg=.true.)
+    !    norm = psi_norm(psi2 - psi3)
+    !    print *, '||c - A^T*y|| = ', norm
+    !    call test%assert(0.0_rp, norm, tol=tol)
 
-        ! BiCGStab
+        ! BiCGStab with restart
         psi = (0.0_rp, 0.0_rp)
         call model%get_initial_state(ele_in, 'all', psi_in)
         ! w
@@ -1263,8 +1338,7 @@ module test_iter_methods
         !call test%assert(0.0_rp, norm, tol=tol)
         !call save_wf_to_file(psi, ele_in, 'psi1.0eV_all.dt')
 
-    end subroutine test_bicgstab_solve_sep_sym
-
+    end subroutine test_bicgstab2_solve_sep_sym
 
 
 
