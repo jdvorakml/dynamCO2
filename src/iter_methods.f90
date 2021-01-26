@@ -733,9 +733,16 @@ module iter_methods
             call A%apply_op(p, Ap, tot_energy)
 
             lambda = psi_dot_product_sep_sym(w, Ap, syms, A%basis_mask)
+
+            write(id, *) 'lambda'
+            write(id,*)  niter, lambda(1), lambda(2), lambda(3)
+
             if (syms%p) alpha(1) = kappa(1) / lambda(1)
             if (syms%s) alpha(2) = kappa(2) / lambda(2)
             if (syms%pz) alpha(3) = kappa(3) / lambda(3)
+
+            write(id, *) 'alpha'
+            write(id, *) niter, alpha(1), alpha(2), alpha(3)
 
             ! s = r - alpha * Ap
             pp2 = (0.0_rp, 0.0_rp)
@@ -758,7 +765,14 @@ module iter_methods
             if (syms%p) omega(1) = omega1(1) / omega2(1)
             if (syms%s) omega(2) = omega1(2) / omega2(2)
             if (syms%pz) omega(3) = omega1(3) / omega2(3)
-            
+           
+            write(id, *) 'omega1'
+            write(id, *) niter, omega1(1), omega1(2), omega1(3)
+            write(id, *) 'omega2'
+            write(id, *) niter, omega2(1), omega2(2), omega2(3)
+            write(id, *) 'omega'
+            write(id, *) niter, omega(1), omega(2), omega(3)
+
             ! x = x + alpha * p + omega * s
             do i = 1, 3
                 if (use_sym(i)) then
@@ -790,9 +804,16 @@ module iter_methods
             beta = kappa
             kappa = psi_dot_product_sep_sym(w, r, syms, A%basis_mask)
 
+            write(id, *) 'kappa'
+            write(id, *) niter, kappa(1), kappa(2), kappa(3)
+
             if (syms%p) beta(1) = alpha(1) / omega(1) * kappa(1) / beta(1)
             if (syms%s) beta(2) = alpha(2) / omega(2) * kappa(2) / beta(2)
             if (syms%pz) beta(3) = alpha(3) / omega(3) * kappa(3) / beta(3)
+
+            write(id, *) 'beta'
+            write(id, *) niter, beta(1), beta(2), beta(3)
+
 
             ! p = r + beta * p - beta * omega * Ap
             pp2 = (0.0_rp, 0.0_rp)
@@ -847,7 +868,8 @@ module iter_methods
                 write(id, '(A,A,G0.5,A)') repeat(' ', len(trim(c1))), &
                     & ' iteration time = ', tock(iter_time), ' s'
 
-                if (mod(niter, 10) == 0) flush(id)
+                !if (mod(niter, 10) == 0) flush(id)
+                if (mod(niter, 1) == 0) flush(id)
 
             end if
 
