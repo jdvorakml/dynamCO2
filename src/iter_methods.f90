@@ -3,7 +3,8 @@ module iter_methods
     ! =========================================================================
     ! Solve (E-H)|psi> = |psi_in> using iterative methods
     ! =========================================================================
-    ! implemented methods: COCG
+    ! implemented methods: COCG, COCR, BiCG, BiCGStab, BiCGStab with
+    !  restart (bicgstab2)
 
     use envir
     use lho_operators, only: lval
@@ -736,15 +737,9 @@ module iter_methods
 
             lambda = psi_dot_product_sep_sym(w, Ap, syms, A%basis_mask)
 
-            write(id, *) 'lambda'
-            write(id,*)  niter, lambda(1), lambda(2), lambda(3)
-
             if (syms%p) alpha(1) = kappa(1) / lambda(1)
             if (syms%s) alpha(2) = kappa(2) / lambda(2)
             if (syms%pz) alpha(3) = kappa(3) / lambda(3)
-
-            write(id, *) 'alpha'
-            write(id, *) niter, alpha(1), alpha(2), alpha(3)
 
             ! s = r - alpha * Ap
             pp2 = (0.0_rp, 0.0_rp)
@@ -768,13 +763,6 @@ module iter_methods
             if (syms%s) omega(2) = omega1(2) / omega2(2)
             if (syms%pz) omega(3) = omega1(3) / omega2(3)
            
-            write(id, *) 'omega1'
-            write(id, *) niter, omega1(1), omega1(2), omega1(3)
-            write(id, *) 'omega2'
-            write(id, *) niter, omega2(1), omega2(2), omega2(3)
-            write(id, *) 'omega'
-            write(id, *) niter, omega(1), omega(2), omega(3)
-
             ! x = x + alpha * p + omega * s
             do i = 1, 3
                 if (use_sym(i)) then
@@ -806,16 +794,9 @@ module iter_methods
             beta = kappa
             kappa = psi_dot_product_sep_sym(w, r, syms, A%basis_mask)
 
-            write(id, *) 'kappa'
-            write(id, *) niter, kappa(1), kappa(2), kappa(3)
-
             if (syms%p) beta(1) = alpha(1) / omega(1) * kappa(1) / beta(1)
             if (syms%s) beta(2) = alpha(2) / omega(2) * kappa(2) / beta(2)
             if (syms%pz) beta(3) = alpha(3) / omega(3) * kappa(3) / beta(3)
-
-            write(id, *) 'beta'
-            write(id, *) niter, beta(1), beta(2), beta(3)
-
 
             ! p = r + beta * p - beta * omega * Ap
             pp2 = (0.0_rp, 0.0_rp)
@@ -1059,15 +1040,9 @@ module iter_methods
 
             lambda = psi_dot_product_sep_sym(w, Ap, syms, A%basis_mask)
 
-            write(id, *) 'lambda'
-            write(id,*)  niter, lambda(1), lambda(2), lambda(3)
-
             if (syms%p) alpha(1) = kappa(1) / lambda(1)
             if (syms%s) alpha(2) = kappa(2) / lambda(2)
             if (syms%pz) alpha(3) = kappa(3) / lambda(3)
-
-            write(id, *) 'alpha'
-            write(id, *) niter, alpha(1), alpha(2), alpha(3)
 
             ! s = r - alpha * Ap
             pp2 = (0.0_rp, 0.0_rp)
@@ -1111,13 +1086,6 @@ module iter_methods
             if (syms%s) omega(2) = omega1(2) / omega2(2)
             if (syms%pz) omega(3) = omega1(3) / omega2(3)
            
-            write(id, *) 'omega1'
-            write(id, *) niter, omega1(1), omega1(2), omega1(3)
-            write(id, *) 'omega2'
-            write(id, *) niter, omega2(1), omega2(2), omega2(3)
-            write(id, *) 'omega'
-            write(id, *) niter, omega(1), omega(2), omega(3)
-
             ! x = x + alpha * p + omega * s
             do i = 1, 3
                 if (use_sym(i)) then
@@ -1149,16 +1117,9 @@ module iter_methods
             beta = kappa
             kappa = psi_dot_product_sep_sym(w, r, syms, A%basis_mask)
 
-            write(id, *) 'kappa'
-            write(id, *) niter, kappa(1), kappa(2), kappa(3)
-
             if (syms%p) beta(1) = alpha(1) / omega(1) * kappa(1) / beta(1)
             if (syms%s) beta(2) = alpha(2) / omega(2) * kappa(2) / beta(2)
             if (syms%pz) beta(3) = alpha(3) / omega(3) * kappa(3) / beta(3)
-
-            write(id, *) 'beta'
-            write(id, *) niter, beta(1), beta(2), beta(3)
-
 
             ! p = r + beta * p - beta * omega * Ap
             pp2 = (0.0_rp, 0.0_rp)
@@ -1187,17 +1148,10 @@ module iter_methods
             end do
 
             if (restart) then
-                write(id, *) 'bicgstab2: restarting...'
+                write(id, *) 'bicgstab2_solve_sep_sym: restarting iterations...'
                 w = r
                 p = r
                 kappa = psi_dot_product_sep_sym(w, r, syms, A%basis_mask)
-
-                write(id, *) 'RESTART'
-                write(id, *) 'kappa'
-                write(id, *) kappa(1)
-                write(id, *) kappa(2)
-                write(id, *) kappa(3)
-
                 restart = .false.
             end if
 
@@ -1504,6 +1458,7 @@ module iter_methods
         deallocate(r, p, Ar, Ap, pp, pp2)
 
     end subroutine cocr_solve_sep_sym
+    ! #########################################################################
 
 
 
@@ -1928,6 +1883,5 @@ module iter_methods
 !        deallocate(y, r, s, p, q, Ap, Aq)
 !
 !    end subroutine bicg_solve
-    ! #########################################################################
 
 end module iter_methods
