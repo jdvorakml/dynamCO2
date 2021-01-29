@@ -396,4 +396,60 @@ module test_basis
     end subroutine test_vib_fn_expansion_x_repr
 
 
+    subroutine test_get_number_of_bend_states(test)
+        class(unit_test_type), intent(inout) :: test
+        integer :: n, nb, nbmax, j, lb, n2
+
+        nbmax = 30
+        n = 0
+        do nb = 0, nbmax
+            j = lval(nb)
+            do lb = -j, j, 2
+                n = n + 1
+            end do
+        end do
+
+        n2 = get_number_of_bend_states(nbmax)
+
+        !print *, n
+        !print *, n2
+
+        call test%assert(n, n2)
+
+        nbmax = 79
+        n = 0
+        do nb = 0, nbmax
+            j = lval(nb)
+            do lb = -j, j, 2
+                n = n + 1
+            end do
+        end do
+
+        n2 = get_number_of_bend_states(nbmax)
+
+        !print *, n
+        !print *, n2
+
+        call test%assert(n, n2)
+
+        nbmax = 0
+        n = 0
+        do nb = 0, nbmax
+            j = lval(nb)
+            do lb = -j, j, 2
+                n = n + 1
+            end do
+        end do
+
+        n2 = get_number_of_bend_states(nbmax)
+
+        !print *, n
+        !print *, n2
+
+        call test%assert(n, n2)
+
+    end subroutine test_get_number_of_bend_states
+
+
+
 end module test_basis

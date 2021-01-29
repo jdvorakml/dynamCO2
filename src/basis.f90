@@ -435,6 +435,23 @@ module basis
 
     end subroutine add_multiple_of_psi1_to_psi2_cmplx
 
+    ! return number of bending states (n,l) for n=0,..., nmax
+    !  for n = 0, l = 0
+    !  for n even (>0), l = -2, 0, 2
+    !  for n odd, l = -1, 1
+    integer function get_number_of_bend_states(nmax)
+        integer, intent(in) :: nmax
+        integer :: s
+
+        ! n = 0
+        s = 1
+        ! n odd
+        s = s + nmax + mod(nmax, 2)
+        ! n even >0
+        s = s + 3 * (nmax - mod(nmax, 2)) / 2
+        get_number_of_bend_states = s
+
+    end function get_number_of_bend_states
 
     ! vibrational basis wave function in x represantation
     ! |v> = |ns>|nt>|nb,lb>
