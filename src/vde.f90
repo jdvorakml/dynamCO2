@@ -233,6 +233,7 @@ module vde
         allocate(pp2, mold=vib_in)
 
         call spoly_on_psi(vib_in, pp, params%vpp0%a%coefs)
+
         psi(:,:,:,:,d) = psi(:,:,:,:,d) + params%vpp0%eval_epart(energy) * pp
 
         call rho2_on_psi(vib_in, pp)

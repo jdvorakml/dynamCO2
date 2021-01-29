@@ -89,9 +89,10 @@ module psi_operators
         complex(rp) :: pa(0:size(psi,1)-1), pa2(0:size(psi,1)-1), &
             & phi(0:size(psi,1)-1)
         real(rp) :: s00
-        integer :: nt, nb, it, ib, lb, j, npoly, i, n
+        integer :: ns, nt, nb, it, ib, lb, j, npoly, i, n
         logical :: use_mask
 
+        ns = size(psi, 1)
         nt = size(psi, 2)
         nb = size(psi, 3)
     
@@ -103,7 +104,6 @@ module psi_operators
         psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
         psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
         psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
-
 
         if (present(s0)) then
             s00 = s0
@@ -190,7 +190,10 @@ module psi_operators
         psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
 
         ! if basis size in asymmetric stretch is 1, just return 0
-        if (nt == 1) return
+        if (nt == 1) then 
+            psi_out = (0.0_rp, 0.0_rp)
+            return
+        end if
 
         if (present(t0)) then
             t00 = t0
@@ -258,7 +261,10 @@ module psi_operators
         psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
 
         ! if basis size in asymmetric stretch is 1, just return 0
-        if (nt == 1) return
+        if (nt == 1) then 
+            psi_out = (0.0_rp, 0.0_rp)
+            return
+        end if
 
         if (present(t0)) then
             t00 = t0

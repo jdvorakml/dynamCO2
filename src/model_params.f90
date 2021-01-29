@@ -44,7 +44,7 @@ module model_params
 
     end function neutral_energy
 
-
+    ! return model parameters of of given model and its variant
     subroutine get_model_parameters(model_name, model_variant, model)
         character(*), intent(in) :: model_name, model_variant
         type(TModel), intent(out) :: model
