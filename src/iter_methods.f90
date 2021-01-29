@@ -851,8 +851,7 @@ module iter_methods
                 write(id, '(A,A,G0.5,A)') repeat(' ', len(trim(c1))), &
                     & ' iteration time = ', tock(iter_time), ' s'
 
-                !if (mod(niter, 10) == 0) flush(id)
-                if (mod(niter, 1) == 0) flush(id)
+                if (mod(niter, 10) == 0) flush(id)
 
             end if
 
@@ -1189,8 +1188,7 @@ module iter_methods
                 write(id, '(A,A,G0.5,A)') repeat(' ', len(trim(c1))), &
                     & ' iteration time = ', tock(iter_time), ' s'
 
-                !if (mod(niter, 10) == 0) flush(id)
-                if (mod(niter, 1) == 0) flush(id)
+                if (mod(niter, 10) == 0) flush(id)
 
             end if
 

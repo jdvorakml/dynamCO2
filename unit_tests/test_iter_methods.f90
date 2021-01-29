@@ -15,7 +15,7 @@ module test_iter_methods
     complex(rp), allocatable, private :: psi4(:,:,:,:,:)
     complex(rp), allocatable, private :: matrix_a(:,:)
     complex(rp), allocatable, private :: matrix_b(:,:)
-    integer, parameter, private :: ns = 30, nt = 20, nb = 80
+    integer, parameter, private :: ns = 30, nt = 1, nb = 80
 
     contains
 
@@ -1341,86 +1341,86 @@ module test_iter_methods
 !    end subroutine test_bicgstab2_solve_sep_sym
 
 
-!    subroutine test_cocr_solve_sep_sym(test)
+    subroutine test_cocr_solve_sep_sym(test)
+        class(unit_test_type), intent(inout) :: test
+        type(THamiltonian) :: model
+        type(TModel) :: model_params
+        type(TIterSettings) :: settings
+        real(rp) :: tot_energy, ele_in, norm, tol
+        integer :: stat
+
+        tol = 1.0e-4_rp
+        ele_in = 2.0_rp / phys_h0
+
+        settings%tol = 1.0e-4_rp
+        !settings%niter_max = 10
+        settings%info = .true.
+
+        call get_model_parameters('model1', 'frozen_asym', model_params)
+        tot_energy = ele_in + neutral_energy(0,0,0, model_params%omg_sym, &
+            & model_params%omg_bend, model_params%omg_asym)
+
+        call model%init(ns, nt, nb, model_params)
+
+        call model%get_initial_state(ele_in, 'all', psi_in)
+
+     !   ! COCG
+     !   psi = (0.0_rp, 0.0_rp)
+     !   call cocg_solve_sep_sym(model, psi_in, psi, &
+     !       & tot_energy, stat, settings)
+
+     !   call model%apply_op(psi, psi2, tot_energy)
+     !   norm = psi_norm(psi2 - psi_in)
+     !   print *, '||b - Ax|| = ', norm
+     !   call test%assert(0.0_rp, norm, tol=tol)
+
+
+        ! COCR
+        psi = (0.0_rp, 0.0_rp)
+        call cocr_solve_sep_sym(model, psi_in, psi, &
+            & tot_energy, stat, settings)
+
+        call model%apply_op(psi, psi2, tot_energy)
+        norm = psi_norm(psi2 - psi_in)
+        print *, '||b - Ax|| = ', norm
+        call test%assert(0.0_rp, norm, tol=tol)
+
+
+        !call save_wf_to_file(psi, ele_in, 'psi1.0eV_all.dt')
+
+    end subroutine test_cocr_solve_sep_sym
+
+!    subroutine test_cocg_solve(test)
 !        class(unit_test_type), intent(inout) :: test
-!        type(THamiltonian) :: model
+!        type(THamiltonian) :: model, prec
 !        type(TModel) :: model_params
-!        type(TIterSettings) :: settings
 !        real(rp) :: tot_energy, ele_in, norm, tol
-!        integer :: stat
 !
-!        tol = 1.0e-4_rp
-!        ele_in = 0.01_rp / phys_h0
+!        tol = 1.0e-3_rp
 !
-!        settings%tol = 1.0e-4_rp
-!        !settings%niter_max = 10
-!        settings%info = .true.
-!
+!        ele_in = 3.0_rp / phys_h0
 !        call get_model_parameters('model1', 'full', model_params)
 !        tot_energy = ele_in + neutral_energy(0,0,0, model_params%omg_sym, &
 !            & model_params%omg_bend, model_params%omg_asym)
 !
 !        call model%init(ns, nt, nb, model_params)
+!        call model%get_initial_state(ele_in, 'p', psi_in)
 !
-!        call model%get_initial_state(ele_in, 'all', psi_in)
+!        !call prec%init(ns, nt, nb, 'freeze_bending')
 !
-!        ! COCG
 !        psi = (0.0_rp, 0.0_rp)
-!        call cocg_solve_sep_sym(model, psi_in, psi, &
-!            & tot_energy, stat, settings)
+!        call cocg_solve(model, psi_in, psi, tot_energy, info=.true.)
+!        !call cocg_solve(model, psi_in, psi, tot_energy, preconditioner=prec, &
+!        !    & info=.true.)
 !
 !        call model%apply_op(psi, psi2, tot_energy)
 !        norm = psi_norm(psi2 - psi_in)
 !        print *, '||b - Ax|| = ', norm
+!        !call save_wf_to_file(psi, ele_in, 'psi0.5eV_p.dt')
+!
 !        call test%assert(0.0_rp, norm, tol=tol)
 !
-!
-!        ! COCR
-!        psi = (0.0_rp, 0.0_rp)
-!        call cocr_solve_sep_sym(model, psi_in, psi, &
-!            & tot_energy, stat, settings)
-!
-!        call model%apply_op(psi, psi2, tot_energy)
-!        norm = psi_norm(psi2 - psi_in)
-!        print *, '||b - Ax|| = ', norm
-!        call test%assert(0.0_rp, norm, tol=tol)
-!
-!
-!        !call save_wf_to_file(psi, ele_in, 'psi1.0eV_all.dt')
-!
-!    end subroutine test_cocr_solve_sep_sym
-
-    subroutine test_cocg_solve(test)
-        class(unit_test_type), intent(inout) :: test
-        type(THamiltonian) :: model, prec
-        type(TModel) :: model_params
-        real(rp) :: tot_energy, ele_in, norm, tol
-
-        tol = 1.0e-3_rp
-
-        ele_in = 3.0_rp / phys_h0
-        call get_model_parameters('model1', 'full', model_params)
-        tot_energy = ele_in + neutral_energy(0,0,0, model_params%omg_sym, &
-            & model_params%omg_bend, model_params%omg_asym)
-
-        call model%init(ns, nt, nb, model_params)
-        call model%get_initial_state(ele_in, 'p', psi_in)
-
-        !call prec%init(ns, nt, nb, 'freeze_bending')
-
-        psi = (0.0_rp, 0.0_rp)
-        call cocg_solve(model, psi_in, psi, tot_energy, info=.true.)
-        !call cocg_solve(model, psi_in, psi, tot_energy, preconditioner=prec, &
-        !    & info=.true.)
-
-        call model%apply_op(psi, psi2, tot_energy)
-        norm = psi_norm(psi2 - psi_in)
-        print *, '||b - Ax|| = ', norm
-        !call save_wf_to_file(psi, ele_in, 'psi0.5eV_p.dt')
-
-        call test%assert(0.0_rp, norm, tol=tol)
-
-    end subroutine test_cocg_solve
+!    end subroutine test_cocg_solve
 
 
 end module test_iter_methods
