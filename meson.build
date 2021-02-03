@@ -115,6 +115,7 @@ test_modules = [
         'test_wf_tools',
         ]
 
+lapack = meson.get_compiler('fortran').find_library('lapack')
 
 # compile shared library
 mylib = shared_library(libname,
@@ -123,6 +124,7 @@ mylib = shared_library(libname,
         install_dir: lib_dir,
         fortran_args: extra_flags,
         link_args: link_flags,
+        dependencies: lapack,
        )
 
 # make executable
@@ -133,6 +135,7 @@ executable(projectexe,
         install_dir: bin_dir,
         fortran_args: extra_flags,
         link_args: link_flags,
+        dependencies: lapack,
         )
 
 # install fortran *.mod files to inc_dir
@@ -185,7 +188,7 @@ if zofu.found() and zofu_driver.found()
         test_exe = executable(exename,
                 [test_driver, test_src],
                 link_with: mylib,
-                dependencies: [zofu],
+                dependencies: [zofu, lapack],
                 include_directories: zofu_inc,
                 fortran_args: extra_flags,
                )

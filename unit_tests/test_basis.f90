@@ -451,5 +451,43 @@ module test_basis
     end subroutine test_get_number_of_bend_states
 
 
+    subroutine test_transform_multi_to_one_dim_bend_psi(test)
+        class(unit_test_type), intent(inout) :: test
+        complex(rp), allocatable :: psi_one(:)
+        complex(rp), allocatable :: psi_one2(:)
+        real(rp) :: s, tol
+        integer :: n, i 
+
+        tol = 1.0e-14_rp
+
+        n = 3 * get_number_of_bend_states(nb-1)
+        allocate(psi_one(n))
+        allocate(psi_one2(n))
+
+        call transform_multi_dim_bend_psi_to_one_dim(psi1(0,0,:,:,:), psi_one)
+
+        psi3 = (0.0_rp, 0.0_rp)
+
+        call transform_one_dim_bend_psi_to_multi_dim(psi_one, psi3(0,0,:,:,:))
+
+        print *
+        print *
+        s = abs(sum(psi1(0,0,:,:,:) - psi3(0,0,:,:,:)))
+        print *, s
+        call test%assert(0.0_rp, s, tol=tol)
+
+
+        do i = 1, n
+            psi_one(i) = (0.57_rp, -0.97_rp) * i * i * (-1)**i
+        end do
+
+        call transform_one_dim_bend_psi_to_multi_dim(psi_one, psi3(0,0,:,:,:))
+        call transform_multi_dim_bend_psi_to_one_dim(psi3(0,0,:,:,:), psi_one2)
+        s = abs(sum(psi_one - psi_one2))
+        print *, s
+        call test%assert(0.0_rp, s, tol=tol)
+
+    end subroutine test_transform_multi_to_one_dim_bend_psi
+
 
 end module test_basis

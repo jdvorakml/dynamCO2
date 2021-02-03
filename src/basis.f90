@@ -453,6 +453,53 @@ module basis
 
     end function get_number_of_bend_states
 
+
+    ! transform psi(0:nb-1, -2:2, 1:3) to one dim vector psi(i)
+    subroutine transform_multi_dim_bend_psi_to_one_dim(psi_multi, psi_one)
+        complex(rp), intent(in) :: psi_multi(0:, -2:,:)
+        complex(rp), intent(out) :: psi_one(:)
+        integer :: d, ib, j, lb, i, nb
+
+        nb = size(psi_multi, 1)
+
+        psi_one = (0.0_rp, 0.0_rp)
+
+        i = 1
+        do d = 1, 3
+            do ib = 0, nb - 1
+                j = lval(ib)
+                do lb = -j, j, 2
+                    psi_one(i) = psi_multi(ib, lb, d)
+                    i = i + 1
+                end do
+            end do
+        end do
+
+    end subroutine transform_multi_dim_bend_psi_to_one_dim
+
+    ! transform one dim vector psi(i) to psi(0:nb-1, -2:2, 1:3) 
+    subroutine transform_one_dim_bend_psi_to_multi_dim(psi_one, psi_multi)
+        complex(rp), intent(in) :: psi_one(:)
+        complex(rp), intent(out) :: psi_multi(0:, -2:,:)
+        integer :: d, ib, j, lb, i, nb
+
+        nb = size(psi_multi, 1)
+    
+        psi_multi = (0.0_rp, 0.0_rp)
+        i = 1
+        do d = 1, 3
+            do ib = 0, nb - 1
+                j = lval(ib)
+                do lb = -j, j, 2
+                    psi_multi(ib, lb, d) = psi_one(i)
+                    i = i + 1
+                end do
+            end do
+        end do
+
+    end subroutine transform_one_dim_bend_psi_to_multi_dim
+ 
+
     ! vibrational basis wave function in x represantation
     ! |v> = |ns>|nt>|nb,lb>
     ! in x repr. <x|v> = <xs|ns><xt|nt><r,phi|nb,lb> = 
