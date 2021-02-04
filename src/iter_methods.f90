@@ -1543,7 +1543,6 @@ module iter_methods
 
         ! solve Pw = r
         call prec%apply_prec(r, w)
-        w = r
         p = w
 
         kappa = psi_sym_product_sep_sym(w, r, syms, A%basis_mask)
