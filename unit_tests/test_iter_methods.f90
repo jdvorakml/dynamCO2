@@ -16,7 +16,7 @@ module test_iter_methods
     complex(rp), allocatable, private :: psi4(:,:,:,:,:)
     complex(rp), allocatable, private :: matrix_a(:,:)
     complex(rp), allocatable, private :: matrix_b(:,:)
-    integer, parameter, private :: ns = 40, nt = 1, nb = 150
+    integer, parameter, private :: ns = 30, nt = 1, nb = 60
 
     contains
 
@@ -1434,10 +1434,10 @@ module test_iter_methods
         integer :: stat
 
         tol = 1.0e-4_rp
-        ele_in = 5.0_rp / phys_h0
+        ele_in = 1.0_rp / phys_h0
 
         settings%tol = 1.0e-3_rp
-        !settings%niter_max = 10
+        settings%niter_max = 10000
         settings%info = .true.
 
         call get_model_parameters('model1', 'frozen_asym', model_params)
@@ -1445,7 +1445,7 @@ module test_iter_methods
             & model_params%omg_bend, model_params%omg_asym)
 
         call model%init(ns, nt, nb, model_params)
-        call model%get_initial_state(ele_in, 's', psi_in)
+        call model%get_initial_state(ele_in, 'all', psi_in)
 
         call prec%init(ns, nt, nb, model_params)
         call prec%evaluate_matrices(tot_energy)
@@ -1461,7 +1461,19 @@ module test_iter_methods
         print *, '||b - Ax|| = ', norm
         call test%assert(0.0_rp, norm, tol=tol)
 
-        !call save_wf_to_file(psi, ele_in, 'psi1.0eV_all.dt')
+        ! BiCGStab with restart
+        psi = (0.0_rp, 0.0_rp)
+        call model%get_initial_state(ele_in, 'all', psi_in)
+        ! w
+        psi3 = psi_in
+
+        call bicgstab2_solve_sep_sym_prec(model, psi_in, psi, psi3, &
+            & prec, tot_energy, stat, settings)
+
+        call model%apply_op(psi, psi2, tot_energy)
+        norm = psi_norm(psi2 - psi_in)
+        print *, '||b - Ax|| = ', norm
+
 
     end subroutine test_cocg_solve_sep_sym_prec
 

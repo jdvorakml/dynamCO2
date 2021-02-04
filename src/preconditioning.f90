@@ -23,10 +23,9 @@ module preconditioning
         integer, private :: nb
         integer, private :: lb_max = 2
         integer, private :: nd = 3
-        ! size of bend block
+        ! size of bend block (nb,lb,d)
         integer :: n
         type(TModel), private :: model_params
-        type(TBasisMask) :: basis_mask
         complex(rp), allocatable :: matrices(:,:,:,:)
         complex(rp), allocatable :: lu(:,:,:,:)
         integer, allocatable :: ipiv(:,:,:)
@@ -49,42 +48,23 @@ module preconditioning
     ! model_params - all necessary model parameters for dynamics
     ! print_unit_id - output unit, optional, default is stdout 
     subroutine init_direct_bend_inverse_prec(self, ns, nt, nb, model, &
-            & basis_mask, print_unit_id) 
+            & print_unit_id) 
         class(TDirectBendInversePrec), intent(inout) :: self
         integer, intent(in) :: ns, nt, nb
         type(TModel), intent(in) :: model
-        type(TBasisMask), optional, intent(in) :: basis_mask
         integer, optional, intent(in) :: print_unit_id
         integer :: id
+
+        if (present(print_unit_id)) self%print_unit_id = print_unit_id
+        id = self%print_unit_id
+
+        write(id, '(A)') 'Initializing Direct Bend Inverse Preconditioner'
 
         self%ns = ns
         self%nt = nt
         self%nb = nb
 
         self%model_params = model
-
-        if (present(basis_mask)) then
-            self%basis_mask = basis_mask
-        else
-            self%basis_mask%use_mask = .false.
-        end if
-
-        if (present(print_unit_id)) self%print_unit_id = print_unit_id
-
-        id = self%print_unit_id
-
-        write(id, '(A)') repeat('=', 79)
-        write(id, '(A)') 'Initializing Direct Bend Inverse Preconditioner'
-        write(id, '(A)') repeat('=', 79)
-
-        write(id, '(A)') 'Setting basis size...'
-        write(id, '(A, I0)') 'ns_size = ', self%ns
-        write(id, '(A, I0)') 'nt_size = ', self%nt
-        write(id, '(A, I0)') 'nb_size = ', self%nb
-        write(id, '(A, I0)') 'nd_size = ', self%nd
-        write(id, '(A, I0)') 'lb_max = ', self%lb_max
-
-        write(id, '(A)') repeat('#', 79)
 
     end subroutine init_direct_bend_inverse_prec
 
@@ -102,7 +82,7 @@ module preconditioning
         if (allocated(self%matrices)) deallocate(self%matrices)
         n = self%nd * get_number_of_bend_states(self%nb-1)
         self%n = n
-        write(id, '(A)') 'Allocating matrices...'
+        write(id, '(A)') 'TDirectBendInversePrec: Allocating matrices...'
         allocate(self%matrices(n, n, 0:self%ns-1, 0:self%nt-1))
 
         self%matrices = (0.0_rp, 0.0_rp)
@@ -116,11 +96,11 @@ module preconditioning
         call ham%init(self%ns, self%nt, self%nb, self%model_params, &
             & print_unit_id=self%print_unit_id)
 
-        write(id, '(A)') 'Evaluating matrices...'
+        write(id, '(A)') 'TDirectBendInversePrec: Evaluating matrices...'
         do it = 0, self%nt - 1
             do is = 0, self%ns- 1
                 ic = 1 
-                write(id, '(A, I0, A, I0)') 'evaluating for is = ', is, &
+                write(id, '(A, I0, A, I0)') '  evaluating for is = ', is, &
                     & ', it = ', it
                 do p = 1, 3
                     do jb = 0, self%nb- 1
@@ -149,7 +129,6 @@ module preconditioning
                 end do
             end do
         end do
-        write(id, '(A)') '...done evaluating matrices'
 
         deallocate(vector, column)
 
@@ -169,7 +148,7 @@ module preconditioning
         n = size(self%matrices, 1)
         allocate(self%ipiv(n, 0:self%ns-1, 0:self%nt-1))
 
-        write(id, *) 'Calculating LU decompositions...'
+        write(id, *) 'TDirectBendInversePrec: Calculating LU decompositions...'
         do it = 0, self%nt - 1
             do is = 0, self%ns - 1
                
@@ -181,7 +160,6 @@ module preconditioning
 
             end do
         end do
-        write(id, *) '...done'
 
     end subroutine lu_decomp
 
@@ -202,7 +180,7 @@ module preconditioning
         allocate(x(n))
         psi = (0.0_rp, 0.0_rp)
 
-        write(id, *) 'Applying preconditioner...'
+        write(id, *) 'TDirectBendInversePrec: Applying preconditioner...'
         do it = 0, self%nt - 1
             do is = 0, self%ns - 1
 
@@ -220,11 +198,8 @@ module preconditioning
 
             end do
         end do
-        write(id, *) '...done'
-
 
         deallocate(x)
-
                 
     end subroutine apply_prec
 
