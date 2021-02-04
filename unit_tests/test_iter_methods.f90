@@ -16,7 +16,7 @@ module test_iter_methods
     complex(rp), allocatable, private :: psi4(:,:,:,:,:)
     complex(rp), allocatable, private :: matrix_a(:,:)
     complex(rp), allocatable, private :: matrix_b(:,:)
-    integer, parameter, private :: ns = 30, nt = 1, nb = 60
+    integer, parameter, private :: ns = 20, nt = 1, nb = 40
 
     contains
 

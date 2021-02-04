@@ -75,8 +75,10 @@ module preconditioning
         type(THamiltonian) :: ham
         complex(rp), allocatable :: vector(:,:,:,:,:)
         complex(rp), allocatable :: column(:,:,:,:,:)
+        real(rp) :: time
         integer :: n, id, ic, ir, is, it, p, q, ib, jb, lb, kb, k, j
 
+        time = tick()
         id = self%print_unit_id
 
         if (allocated(self%matrices)) deallocate(self%matrices)
@@ -129,6 +131,8 @@ module preconditioning
                 end do
             end do
         end do
+        write(id, '(A, G0.6, A)') 'TDirectBendInversePrec: matrices &
+            &evaluated in ', tock(time), ' seconds'
 
         deallocate(vector, column)
 
@@ -137,8 +141,10 @@ module preconditioning
 
     subroutine lu_decomp(self)
         class(TDirectBendInversePrec), intent(inout) :: self
+        real(rp) :: time
         integer :: id, n, is, it, info
 
+        time = tick()
         id = self%print_unit_id
 
         if (allocated(self%lu)) deallocate(self%lu)
@@ -160,6 +166,8 @@ module preconditioning
 
             end do
         end do
+        write(id, '(A, G0.6, A)') 'TDirectBendInversePrec: LU decompositions &
+            &completed in ', tock(time), ' seconds'
 
     end subroutine lu_decomp
 
