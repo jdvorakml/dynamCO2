@@ -9,6 +9,25 @@ module preconditioning
     private 
     public :: TDirectBendInversePrec
 
+    ! Precondiitoner
+    ! Matrix A = E - H is approximated by block diagonal matrix K
+    !  K = \sum_{ns, nt} |ns, nt> K(ns,nt) <ns,nt|.
+    ! Blocks K(ns,nt) are given by
+    !  K(ns,nt) = \sum{nb,lb,p,mb,kb,q} |nb,lb,p> x
+    !   x <ns,nt,nb,lb,p|A|ns,nt,mb,kb,q> <mb,kb,q|
+    !
+    ! Applying the preconditioner on a vector c, i.e. z = K{^-1}c
+    ! is equivalent to solving Kz = c.
+    ! 1) Evaluate preconditioner matrix K
+    ! 2) Solving Kz = c
+    !  2a) Calculate LU decomposition of K 
+    !  2b) Find z using forward and backward substitutions
+    !
+    ! Ad 1) To find explicit elements of matrix K, we apply the operator
+    !        A to basis vectors. By applying A on i-th basis vector we get
+    !        i-th column of matrix A.
+    ! Ad 2) Since K is block diagonal, we can perform the LU decomposition 
+    !        for each block separately. 
     type :: TDirectBendInversePrec
         ! output unit id
         integer, private :: print_unit_id = stdout_unit
@@ -23,11 +42,16 @@ module preconditioning
         integer, private :: nb
         integer, private :: lb_max = 2
         integer, private :: nd = 3
-        ! size of bend block (nb,lb,d)
+        ! size of bend-discrete block (nb,lb,d)
         integer :: n
         type(TModel), private :: model_params
+        ! array to store diagonal blocks of preconditioner
+        ! K(ns,nt) = matrices(:,:,ns,nt)
         complex(rp), allocatable :: matrices(:,:,:,:)
+        ! store LU decompositions
         complex(rp), allocatable :: lu(:,:,:,:)
+        ! store permutation vectors of LU decomp
+        ! ipiv(:,ns,nt) is permutation vector belonging to block K(ns,nt)
         integer, allocatable :: ipiv(:,:,:)
 
         contains
@@ -35,6 +59,7 @@ module preconditioning
             procedure, pass :: evaluate_matrices
             procedure, pass :: lu_decomp
             procedure, pass :: apply_prec
+            procedure, pass :: apply_L_prec
 
     end type TDirectBendInversePrec
 
@@ -68,7 +93,8 @@ module preconditioning
 
     end subroutine init_direct_bend_inverse_prec
 
-
+    ! Find elements of the preconditioner matrix by applying the 
+    !  the operator A = E - H for given total energy E on basis vectors
     subroutine evaluate_matrices(self, total_energy)
         class(TDirectBendInversePrec), intent(inout) :: self
         real(rp), intent(in) :: total_energy
@@ -81,7 +107,9 @@ module preconditioning
         time = tick()
         id = self%print_unit_id
 
+        ! allocate array to store preconditioner blocks
         if (allocated(self%matrices)) deallocate(self%matrices)
+        ! size of blocks
         n = self%nd * get_number_of_bend_states(self%nb-1)
         self%n = n
         write(id, '(A)') 'TDirectBendInversePrec: Allocating matrices...'
@@ -91,10 +119,10 @@ module preconditioning
 
         allocate(vector(0:self%ns-1, 0:self%nt-1, 0:self%nb-1, -2:2, 1:3))
         allocate(column, mold=vector)
-
         vector = (0.0_rp, 0.0_rp)
         column = (0.0_rp, 0.0_rp)
 
+        ! initiate the operator A = E - H
         call ham%init(self%ns, self%nt, self%nb, self%model_params, &
             & print_unit_id=self%print_unit_id)
 
@@ -108,6 +136,7 @@ module preconditioning
                     do jb = 0, self%nb- 1
                         k = lval(jb)
                         do kb = -k, k, 2
+                            ! basis vector
                             vector = (0.0_rp, 0.0_rp)
                             vector(is, it, jb, kb, p) = 1.0_rp
 
@@ -138,7 +167,9 @@ module preconditioning
 
     end subroutine evaluate_matrices
 
-
+    ! calculate LU decomposition with partial pivoting of individual blocks
+    !  using LAPACK routine zgetrf
+    !  PK = LU, where permutation matrix is represented by vector ipiv
     subroutine lu_decomp(self)
         class(TDirectBendInversePrec), intent(inout) :: self
         real(rp) :: time
@@ -171,10 +202,12 @@ module preconditioning
 
     end subroutine lu_decomp
 
-
-    ! solve Pz = c
-    ! c = psi_in
-    ! z = psi
+    ! apply the preconditioner K on a full wave function psi_in by solving
+    !  K|psi> = |psi_in> using LAPACK routine zgetrs
+    ! 1) extract bend-discrete block of psi_in for ns, nt and
+    !     transform it to one-dim array
+    ! 2) solve linear system
+    ! 3) transform the solution vector to multi-dim psi
     subroutine apply_prec(self, psi_in, psi)
         class(TDirectBendInversePrec), intent(in) :: self
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
@@ -210,6 +243,46 @@ module preconditioning
         deallocate(x)
                 
     end subroutine apply_prec
+
+
+    subroutine apply_L_prec(self, psi_in, psi)
+        class(TDirectBendInversePrec), intent(in) :: self
+        complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
+        complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
+        complex(rp), allocatable :: x(:)
+        integer :: id, n, is, it, info
+
+        id = self%print_unit_id
+
+        n = size(self%matrices, 1)
+        allocate(x(n))
+        psi = (0.0_rp, 0.0_rp)
+
+        write(id, *) 'TDirectBendInversePrec: Applying L preconditioner...'
+        do it = 0, self%nt - 1
+            do is = 0, self%ns - 1
+
+                call transform_multi_dim_bend_psi_to_one_dim(&
+                    & psi_in(is,it,:,:,:), x)
+
+                !call ztrtrs('L', 'N', 'U', n, 1, self%lu(:,:,is,it), &
+                !    & n, 
+    
+                call zgetrs('N', n, 1, self%lu(:,:,is,it), n, &
+                    & self%ipiv(:,is,it), x, n, info)
+
+                call transform_one_dim_bend_psi_to_multi_dim(x, &
+                    & psi(is,it,:,:,:))
+
+                if (info /= 0) write(id, *) 'apply_L_prec: is = ', is, 'it = ', &
+                    & it, 'zgetrs info = ', info
+
+            end do
+        end do
+
+        deallocate(x)
+                
+    end subroutine apply_L_prec
 
 
 end module preconditioning
