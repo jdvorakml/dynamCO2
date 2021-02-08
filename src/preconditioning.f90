@@ -51,7 +51,7 @@ module preconditioning
         ! store LU decompositions
         complex(rp), allocatable :: lu(:,:,:,:)
         ! store permutation vectors of LU decomp
-        ! ipiv(:,ns,nt) is permutation vector belonging to block K(ns,nt)
+        ! ipiv(:,ns,nt) is vector of row swaps (belonging to block K(ns,nt)
         integer, allocatable :: ipiv(:,:,:)
 
         contains
@@ -169,7 +169,8 @@ module preconditioning
 
     ! calculate LU decomposition with partial pivoting of individual blocks
     !  using LAPACK routine zgetrf
-    !  PK = LU, where permutation matrix is represented by vector ipiv
+    !  PK = LU, where permutation matrix is represented by vector of
+    !  row swaps ipiv
     subroutine lu_decomp(self)
         class(TDirectBendInversePrec), intent(inout) :: self
         real(rp) :: time
@@ -231,12 +232,11 @@ module preconditioning
                 call zgetrs('N', n, 1, self%lu(:,:,is,it), n, &
                     & self%ipiv(:,is,it), x, n, info)
 
-                call transform_one_dim_bend_psi_to_multi_dim(x, &
-                    & psi(is,it,:,:,:))
-
                 if (info /= 0) write(id, *) 'apply_prec: is = ', is, 'it = ', &
                     & it, 'zgetrs info = ', info
 
+                call transform_one_dim_bend_psi_to_multi_dim(x, &
+                    & psi(is,it,:,:,:))
             end do
         end do
 
@@ -244,7 +244,18 @@ module preconditioning
                 
     end subroutine apply_prec
 
-
+    ! the preconditioner K = K1*K2 = LU
+    ! apply the preconditioner K1 on a full wave function psi_in by solving
+    !  triangular K1|psi> = |psi_in> using LAPACK routine ztrtrs
+    ! note that PK = LU where P is permutation matrix represented by 
+    !  vector of row swaps ipiv (LAPACK routine zlaswp)
+    ! applying the left preconditioner K1 = L is equivalent to solving
+    !    Lz = Pc, where Pc is rhs vector c with swapped rows
+    ! 1) extract bend-discrete block of psi_in for ns, nt and
+    !     transform it to one-dim array
+    ! 2) swap rows of psi_in
+    ! 3) solve linear system
+    ! 4) transform the solution vector to multi-dim psi
     subroutine apply_L_prec(self, psi_in, psi)
         class(TDirectBendInversePrec), intent(in) :: self
         complex(rp), intent(in) :: psi_in(0:,0:,0:,-2:,:)
@@ -265,18 +276,15 @@ module preconditioning
                 call transform_multi_dim_bend_psi_to_one_dim(&
                     & psi_in(is,it,:,:,:), x)
 
-                !call ztrtrs('L', 'N', 'U', n, 1, self%lu(:,:,is,it), &
-                !    & n, 
+                call zlaswp(1, x, n, 1, n, self%ipiv(:,is,it), 1)
+                call ztrtrs('L', 'N', 'U', n, 1, self%lu(:,:,is,it), &
+                    & n, x, n, info)
     
-                call zgetrs('N', n, 1, self%lu(:,:,is,it), n, &
-                    & self%ipiv(:,is,it), x, n, info)
+                if (info /= 0) write(id, *) 'apply_L_prec: is = ', is, 'it = ', &
+                    & it, 'ztrtrs info = ', info
 
                 call transform_one_dim_bend_psi_to_multi_dim(x, &
                     & psi(is,it,:,:,:))
-
-                if (info /= 0) write(id, *) 'apply_L_prec: is = ', is, 'it = ', &
-                    & it, 'zgetrs info = ', info
-
             end do
         end do
 

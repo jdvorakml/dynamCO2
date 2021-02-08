@@ -16,7 +16,7 @@ module test_iter_methods
     complex(rp), allocatable, private :: psi4(:,:,:,:,:)
     complex(rp), allocatable, private :: matrix_a(:,:)
     complex(rp), allocatable, private :: matrix_b(:,:)
-    integer, parameter, private :: ns = 20, nt = 1, nb = 40
+    integer, parameter, private :: ns = 30, nt = 1, nb = 120
 
     contains
 
@@ -1434,7 +1434,7 @@ module test_iter_methods
         integer :: stat
 
         tol = 1.0e-4_rp
-        ele_in = 1.0_rp / phys_h0
+        ele_in = 4.0_rp / phys_h0
 
         settings%tol = 1.0e-3_rp
         settings%niter_max = 10000

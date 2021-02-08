@@ -1737,6 +1737,8 @@ module iter_methods
         complex(rp), allocatable :: As(:,:,:,:,:)
         complex(rp), allocatable :: pp(:,:,:,:,:)
         complex(rp), allocatable :: pp2(:,:,:,:,:)
+        complex(rp), allocatable :: t(:,:,:,:,:)
+        complex(rp), allocatable :: u(:,:,:,:,:)
         complex(rp) :: alpha(3), beta(3), kappa(3), lambda(3), &
             & omega(3), omega1(3), omega2(3)
         character(80) :: c1, c2
@@ -1762,6 +1764,8 @@ module iter_methods
         allocate(As, mold=x)
         allocate(pp, mold=x)
         allocate(pp2, mold=x)
+        allocate(t, mold=x)
+        allocate(u, mold=x)
 
         r = (0.0_rp, 0.0_rp)
         s = (0.0_rp, 0.0_rp)
@@ -1772,6 +1776,8 @@ module iter_methods
         As = (0.0_rp, 0.0_rp)
         pp = (0.0_rp, 0.0_rp)
         pp2 = (0.0_rp, 0.0_rp)
+        t = (0.0_rp, 0.0_rp)
+        u = (0.0_rp, 0.0_rp)
 
         alpha = (0.0_rp, 0.0_rp)
         beta = (0.0_rp, 0.0_rp)
@@ -1919,9 +1925,14 @@ module iter_methods
             call prec%apply_prec(s, z)
             call A%apply_op(z, As, tot_energy)
 
-            ! omega = <As|s> / <As|As>
-            omega1 = psi_dot_product_sep_sym(As, s, syms, A%basis_mask)
-            omega2 = psi_dot_product_sep_sym(As, As, syms, A%basis_mask)
+            ! apply left prec
+            ! t = K1^{-1}As
+            ! u = K1^{-1}s
+            ! omega = <t|s> / <t|t>
+            call prec%apply_L_prec(As, t)
+            call prec%apply_L_prec(s, u)
+            omega1 = psi_dot_product_sep_sym(t, u, syms, A%basis_mask)
+            omega2 = psi_dot_product_sep_sym(t, t, syms, A%basis_mask)
             if (syms%p) omega(1) = omega1(1) / omega2(1)
             if (syms%s) omega(2) = omega1(2) / omega2(2)
             if (syms%pz) omega(3) = omega1(3) / omega2(3)
@@ -2043,7 +2054,7 @@ module iter_methods
         flush(id)
         if (info) write(id, '(A)') repeat('#', 79)
 
-        deallocate(r, s, p, Ap, As, pp, pp2)
+        deallocate(r, s, p, Ap, As, pp, pp2, z, v, t, u)
 
     end subroutine bicgstab2_solve_sep_sym_prec
 
