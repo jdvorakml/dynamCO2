@@ -106,6 +106,44 @@ module lho_operators
 
     end subroutine operator_q
 
+    ! coordinate operator q acting on states with n in (nmin, ..., nmax)
+    ! if x0 is given, then acting by operator x = x0 * q (x in bohrs)
+    subroutine restricted_operator_q(nmin, phi, psi, x0)
+        integer, intent(in) :: nmin
+        complex(rp), intent(in) :: phi(nmin:)
+        complex(rp), intent(out) :: psi(nmin:)
+        real(rp), optional, intent(in) :: x0
+        complex(rp) :: pp
+        real(rp) :: fc, x00
+        integer :: i, n, nmax
+
+        !psi = (0.0_rp, 0.0_rp)
+
+        if (present(x0)) then
+            x00 = x0
+        else
+            x00 = 1.0_rp
+        end if
+
+        fc = x00 / sqrt2
+        n = size(phi)
+        nmax = nmin + n - 1
+
+        if (n == 1) then 
+            psi = (0.0_rp, 0.0_rp)
+            return
+        end if
+
+        psi(nmin) = sqrt_for_lho_q_op(nmin+1) * fc * phi(nmin+1)
+        psi(nmax) = sqrt_for_lho_q_op(nmax) * fc * phi(nmax-1)
+        do i = nmin + 1, nmax - 1
+            pp = sqrt_for_lho_q_op(i+1) * phi(i+1) & 
+                & + sqrt_for_lho_q_op(i) * phi(i-1)
+            psi(i) =  fc * pp
+        end do 
+
+    end subroutine restricted_operator_q
+
     ! coordinate operator q^2
     ! if x0 is given, then acting by operator x^2 = (x0 * q)^2 (x in bohrs)
     subroutine operator_q2(phi, psi, x0)

@@ -10,7 +10,7 @@ module test_preconditioning
 
     complex(rp), allocatable, private :: psi_in(:,:,:,:,:), &
         & psi(:,:,:,:,:), psi2(:,:,:,:,:), psi_in2(:,:,:,:,:)
-    integer, parameter, private :: ns = 30, nt = 1, nb = 60
+    integer, parameter, private :: ns = 30, nt = 20, nb = 60
 
     contains
 
@@ -155,86 +155,86 @@ module test_preconditioning
  !   end subroutine test_TDirectBendInversePrec
 
 
-    subroutine test_apply_prec(test)
-        class(unit_test_type), intent(inout) :: test
-        type(TModel) :: params
-        type(TDirectBendInversePrec) :: prec
-        complex(rp), allocatable :: pa(:), pa2(:)
-        real(rp) :: energy, tol, time, xerror
-        integer :: is, it, ib, lb, d, j, n
-
-        tol = 1.0e-14_rp
-        energy = 1.0_rp / phys_h0
-
-        call get_model_parameters('model1', 'frozen_asym', params)
-        call prec%init(ns, nt, nb, params)
-
-        time = tick()
-        call prec%evaluate_matrices(energy)
-        print *, 'time eval = ', tock(time)
-        time = tick()
-        call prec%lu_decomp()
-        print *, 'time lu = ', tock(time)
-
-        ! test apply_prec by solving Pz=c with z = 1 + i and c = Pz
-        n = prec%n
-        allocate(pa(n), pa2(n))
-        pa = (0.0_rp, 0.0_rp)
-
-        ! correct solution
-        psi = (0.0_rp, 0.0_rp)
-        do d = 1, 3
-            do ib = 0, nb - 1
-                j = lval(ib)
-                do lb = -j, j, 2
-                    do it = 0, nt - 1
-                        do is = 0, ns - 1
-                            psi(is,it,ib,lb,d) = (1.0_rp, 1.0_rp)
-                        end do
-                    end do
-                end do
-            end do
-        end do
-
-        ! rhs c = Pz
-        psi_in = (0.0_rp, 0.0_rp)
-        do it = 0, nt - 1
-            do is = 0, ns - 1
-                call transform_multi_dim_bend_psi_to_one_dim(psi(is,it,:,:,:),&
-                    & pa)
-                pa2 = matmul(prec%matrices(:,:,is,it), pa)
-                call transform_one_dim_bend_psi_to_multi_dim(pa2, &
-                    & psi_in(is,it,:,:,:))
-            end do
-        end do
-
-        ! solve Pz = c and compare the numeric solution with the precise one
-        time = tick()
-        call prec%apply_prec(psi_in, psi2)
-        print *, 'time apply = ', tock(time)
-
-        xerror = 0.0_rp
-        do d = 1, 3
-            do ib = 0, nb - 1
-                j = lval(ib)
-                do lb = -j, j, 2
-                    do it = 0, nt - 1
-                        do is = 0, ns - 1
-                            xerror = xerror + abs(&
-                                & (psi2(is,it,ib,lb,d) - psi(is,it,ib,lb,d))* &
-                                & conjg(psi2(is,it,ib,lb,d) - psi(is,it,ib,lb,d)))
-                        end do
-                    end do
-                end do
-            end do
-        end do
-        print *, 'xerror = ', sqrt(xerror)
-        print *
-        call test%assert(0.0_rp, xerror, tol=tol)
-
-        
-
-    end subroutine  test_apply_prec
+!    subroutine test_apply_prec(test)
+!        class(unit_test_type), intent(inout) :: test
+!        type(TModel) :: params
+!        type(TDirectBendInversePrec) :: prec
+!        complex(rp), allocatable :: pa(:), pa2(:)
+!        real(rp) :: energy, tol, time, xerror
+!        integer :: is, it, ib, lb, d, j, n
+!
+!        tol = 1.0e-14_rp
+!        energy = 1.0_rp / phys_h0
+!
+!        call get_model_parameters('model1', 'frozen_asym', params)
+!        call prec%init(ns, nt, nb, params)
+!
+!        time = tick()
+!        call prec%evaluate_matrices(energy)
+!        print *, 'time eval = ', tock(time)
+!        time = tick()
+!        call prec%lu_decomp()
+!        print *, 'time lu = ', tock(time)
+!
+!        ! test apply_prec by solving Pz=c with z = 1 + i and c = Pz
+!        n = prec%n
+!        allocate(pa(n), pa2(n))
+!        pa = (0.0_rp, 0.0_rp)
+!
+!        ! correct solution
+!        psi = (0.0_rp, 0.0_rp)
+!        do d = 1, 3
+!            do ib = 0, nb - 1
+!                j = lval(ib)
+!                do lb = -j, j, 2
+!                    do it = 0, nt - 1
+!                        do is = 0, ns - 1
+!                            psi(is,it,ib,lb,d) = (1.0_rp, 1.0_rp)
+!                        end do
+!                    end do
+!                end do
+!            end do
+!        end do
+!
+!        ! rhs c = Pz
+!        psi_in = (0.0_rp, 0.0_rp)
+!        do it = 0, nt - 1
+!            do is = 0, ns - 1
+!                call transform_multi_dim_bend_psi_to_one_dim(psi(is,it,:,:,:),&
+!                    & pa)
+!                pa2 = matmul(prec%matrices(:,:,is,it), pa)
+!                call transform_one_dim_bend_psi_to_multi_dim(pa2, &
+!                    & psi_in(is,it,:,:,:))
+!            end do
+!        end do
+!
+!        ! solve Pz = c and compare the numeric solution with the precise one
+!        time = tick()
+!        call prec%apply_prec(psi_in, psi2)
+!        print *, 'time apply = ', tock(time)
+!
+!        xerror = 0.0_rp
+!        do d = 1, 3
+!            do ib = 0, nb - 1
+!                j = lval(ib)
+!                do lb = -j, j, 2
+!                    do it = 0, nt - 1
+!                        do is = 0, ns - 1
+!                            xerror = xerror + abs(&
+!                                & (psi2(is,it,ib,lb,d) - psi(is,it,ib,lb,d))* &
+!                                & conjg(psi2(is,it,ib,lb,d) - psi(is,it,ib,lb,d)))
+!                        end do
+!                    end do
+!                end do
+!            end do
+!        end do
+!        print *, 'xerror = ', sqrt(xerror)
+!        print *
+!        call test%assert(0.0_rp, xerror, tol=tol)
+!
+!        
+!
+!    end subroutine  test_apply_prec
 
  
 
@@ -314,6 +314,69 @@ module test_preconditioning
 !
 !    end subroutine test_lu_decomp
 
+    subroutine test_eval(test)
+        class(unit_test_type), intent(inout) :: test
+        type(TModel) :: params
+        type(TDirectBendInversePrec) :: prec
+        type(THamiltonian) :: ham, reduced_ham
+        complex(rp), allocatable :: phi1(:,:,:,:,:), phi2(:,:,:,:,:)
+        real(rp) :: energy, tol, time, error
+        integer :: is, it, ib, lb, d, j, n
+
+        tol = 1.0e-14_rp
+        energy = 1.2_rp / phys_h0
+
+        n = 10
+        allocate(phi1(0:n-1,0:nt-1,0:nb-1,-2:2,3))
+        allocate(phi2(0:n-1,0:nt-1,0:nb-1,-2:2,3))
+        phi1 = (0.0_rp, 0.0_rp)
+        phi2 = (0.0_rp, 0.0_rp)
+
+        call get_model_parameters('model1', 'frozen_asym', params)
+
+        call ham%init(ns, nt, nb, params)
+        call reduced_ham%init(n, nt, nb, params)
+
+        psi = (0.0_rp, 0.0_rp)
+
+        is = 6
+        it = 4
+
+        psi(is,it,0,0,1) = 1.0_rp
+        phi1(is,it,0,0,1) = 1.0_rp
+
+        call ham%apply_op(psi, psi2, energy)
+        call reduced_ham%apply_op(phi1, phi2, energy)
+
+        error = 0.0_rp
+        do d = 1, 3
+            do ib = 0, nb - 1
+                j = lval(ib)
+                do lb = -j, j, 2
+                    !do it = 0, nt - 1
+                    !    do is = 0, n - 1
+                            print *, real(psi2(is,it,ib,lb,d)), &
+                                & real(phi2(is,it,ib,lb,d))
+                        error = error + abs(psi2(is,it,ib,lb,d) - phi2(is,it,ib,lb,d))**2
+                    !    end do
+                    !end do
+                end do
+            end do
+        end do
+        print *, 'error = ', error
+
+
+
+       ! call prec%init(ns, nt, nb, params)
+
+       ! time = tick()
+       ! call prec%evaluate_matrices(energy)
+       ! print *, 'time eval = ', tock(time)
+       ! time = tick()
+       ! call prec%lu_decomp()
+       ! print *, 'time lu = ', tock(time)
+
+    end subroutine test_eval
 
 
 end module test_preconditioning
