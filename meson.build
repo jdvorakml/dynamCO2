@@ -83,6 +83,7 @@ fsrcs = [
         'model_typedef.f90',
         'preconditioning.f90',
         'psi_operators.f90',
+        'restricted_hd_operator.f90',
         'typedef.f90',
         'vde.f90',
         'vde_x_repr.f90',
@@ -111,6 +112,7 @@ test_modules = [
         'test_lho_operators',
         'test_preconditioning',
         'test_psi_operators',
+        'test_restricted_hd_operator',
         'test_vde',
         'test_wf_tools',
         ]

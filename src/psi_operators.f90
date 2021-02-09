@@ -159,6 +159,72 @@ module psi_operators
         end if
 
     end subroutine spoly_on_psi
+
+    ! restricted operator p(s) given by polynomial in symmetric stretch
+    !  coordinate, basis in symmetric and asymmetric stretch is restricted
+    !  to states (nsmin, ..., nsmax) and (ntmin, ..., ntmax) where nsmin, 
+    !  ntmin are not necessary 0
+    ! p(s) = poly_coefs(1) + poly_coefs(2) * s + poly_coefs(3) * s^2 + ...
+    ! if s0 is given, then acting by polynomial in xs = x0 * s (xs in bohrs)
+    subroutine restricted_spoly_on_psi(nsmin, ntmin, psi, psi_out, &
+            & poly_coefs, basis_mask, s0)
+        integer, intent(in) :: nsmin, ntmin
+        complex(rp), intent(in) :: psi(nsmin:,ntmin:,0:,-2:)
+        complex(rp), intent(out) :: psi_out(nsmin:,ntmin:,0:,-2:)
+        real(rp), intent(in) :: poly_coefs(:)
+        type(TBasisMask), optional, intent(in) :: basis_mask
+        real(rp), optional, intent(in) :: s0
+        complex(rp) :: pa(nsmin:nsmin+size(psi,1)-1)
+        complex(rp) :: pa2(nsmin:nsmin+size(psi,1)-1)
+        complex(rp) :: phi(nsmin:nsmin+size(psi,1)-1)
+        real(rp) :: s00
+        integer :: nt, nb, it, ib, lb, j, npoly, i, ntmax
+        logical :: use_mask
+
+        nt = size(psi, 2)
+        nb = size(psi, 3)
+        ntmax = ntmin + nt - 1
+    
+        !psi_out = (0.0_rp, 0.0_rp)
+        ! only initiate elements that are not set
+        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
+
+        if (present(s0)) then
+            s00 = s0
+        else
+            s00 = 1.0_rp
+        end if
+
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
+
+        npoly = size(poly_coefs)
+   
+        do ib = 0, nb - 1
+            j = lval(ib)
+            do lb = -j, j, 2
+                do it = ntmin, ntmax
+                    pa = psi(:,it,ib,lb)
+                    phi = poly_coefs(1) * pa
+                    do i = 2, npoly
+                        call restricted_operator_q(nsmin, pa, pa2, s00)
+                        phi = phi + poly_coefs(i) * pa2
+                        pa = pa2
+                    end do
+                    psi_out(:,it,ib,lb) =  phi(:)
+                end do
+            end do
+        end do
+
+    end subroutine restricted_spoly_on_psi
     ! #########################################################################
 
     ! -------------------------------------------------------------------------
@@ -235,6 +301,68 @@ module psi_operators
 
     end subroutine t_on_psi
 
+    ! restricted coordinate operator t of asymmetric stretch
+    !  basis in symmetric and asymmetric stretch is restricted
+    !  to states (nsmin, ..., nsmax) and (ntmin, ..., ntmax) where nsmin, 
+    !  ntmin are not necessary 0
+    ! if t0 is given, then acting by operator xt = t0 * t (xt in bohrs)
+    subroutine restricted_t_on_psi(nsmin, ntmin, psi, psi_out, basis_mask, t0)
+        integer, intent(in) :: nsmin, ntmin
+        complex(rp), intent(in) :: psi(nsmin:,ntmin:,0:,-2:)
+        complex(rp), intent(out) :: psi_out(nsmin:,ntmin:,0:,-2:)
+        type(TBasisMask), optional, intent(in) :: basis_mask
+        real(rp), optional, intent(in) :: t0
+        complex(rp) :: pa(ntmin:ntmin+size(psi,2)-1)
+        complex(rp) :: pa2(ntmin:ntmin+size(psi,2)-1)
+        real(rp) :: t00
+        integer :: ns, nt, nb, is, ib, lb, j, nsmax
+        logical :: use_mask
+
+        ns = size(psi, 1)
+        nt = size(psi, 2)
+        nb = size(psi, 3)
+        nsmax = nsmin + ns - 1
+
+        !psi_out = (0.0_rp, 0.0_rp)
+        ! only initiate elements that are not set
+        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
+
+        ! if basis size in asymmetric stretch is 1, just return 0
+        if (nt == 1) then 
+            psi_out = (0.0_rp, 0.0_rp)
+            return
+        end if
+
+        if (present(t0)) then
+            t00 = t0
+        else
+            t00 = 1.0_rp
+        end if
+
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
+
+        do ib = 0, nb - 1
+            j = lval(ib)
+            do lb = -j, j, 2
+                do is = nsmin, nsmax
+                    pa = psi(is,:,ib,lb)
+                    call restricted_operator_q(ntmin, pa, pa2, t00)
+                    psi_out(is,:,ib,lb) =  pa2(:)
+                end do
+            end do
+        end do
+
+    end subroutine restricted_t_on_psi
+
     ! coordinate operator t^2 of asymmetric stretch
     ! if t0 is given, then acting by operator xt^2 = (t0 * t)^2 (xt in bohrs)
     subroutine t2_on_psi(psi, psi_out, basis_mask, t0)
@@ -305,6 +433,70 @@ module psi_operators
         end if
 
     end subroutine t2_on_psi
+
+    ! restricted coordinate operator t^2 of asymmetric stretch
+    !  basis in symmetric and asymmetric stretch is restricted
+    !  to states (nsmin, ..., nsmax) and (ntmin, ..., ntmax) where nsmin, 
+    !  ntmin are not necessary 0
+    ! if t0 is given, then acting by operator xt = t0 * t (xt in bohrs)
+    subroutine restricted_t2_on_psi(nsmin, ntmin, psi, psi_out, basis_mask, t0)
+        integer, intent(in) :: nsmin, ntmin
+        complex(rp), intent(in) :: psi(nsmin:,ntmin:,0:,-2:)
+        complex(rp), intent(out) :: psi_out(nsmin:,ntmin:,0:,-2:)
+        type(TBasisMask), optional, intent(in) :: basis_mask
+        real(rp), optional, intent(in) :: t0
+        complex(rp) :: pa(ntmin:ntmin+size(psi,2)-1)
+        complex(rp) :: pa2(ntmin:ntmin+size(psi,2)-1)
+        real(rp) :: t00
+        integer :: ns, nt, nb, is, ib, lb, j, nsmax
+        logical :: use_mask
+
+        ns = size(psi, 1)
+        nt = size(psi, 2)
+        nb = size(psi, 3)
+        nsmax = nsmin + ns - 1
+
+        !psi_out = (0.0_rp, 0.0_rp)
+        ! only initiate elements that are not set
+        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
+
+        ! if basis size in asymmetric stretch is 1, just return 0
+        if (nt == 1) then 
+            psi_out = (0.0_rp, 0.0_rp)
+            return
+        end if
+
+        if (present(t0)) then
+            t00 = t0
+        else
+            t00 = 1.0_rp
+        end if
+
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
+
+        do ib = 0, nb - 1
+            j = lval(ib)
+            do lb = -j, j, 2
+                do is = nsmin, nsmax
+                    pa = psi(is,:,ib,lb)
+                    call restricted_operator_q2(ntmin, pa, pa2, t00)
+                    psi_out(is,:,ib,lb) =  pa2(:)
+                end do
+            end do
+        end do
+
+    end subroutine restricted_t2_on_psi
+
+
 
     ! coordinate operator t^4 of asymmetric stretch
     ! if t0 is given, then acting by operator xt^4 = (t0 * t)^4 (xt in bohrs)
