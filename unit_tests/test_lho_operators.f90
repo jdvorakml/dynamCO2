@@ -687,7 +687,7 @@ module test_lho_operators
         complex(rp) :: coefs(0:20), f, qf, qcoefs(0:20), rcoefs(10:12), &
             & qrcoefs(10:12), qrf
         real(rp) :: x, x0, tol
-        integer :: i, n, nmin, nmax
+        integer :: n, nmin, nmax
 
         tol = 1.0e-10_rp
         x0 = 0.213_rp
@@ -723,22 +723,51 @@ module test_lho_operators
         call test%assert(aimag(f), aimag(qf), tol=tol)
         call test%assert(aimag(f), aimag(qrf), tol=tol)
 
-        tol = 1.0e-6_rp
-        coefs = (0.0_rp, 0.0_rp)
-        do i = 0, n-1
-            coefs(i) = 0.172_rp * (-1)**i * exp(-0.8_rp * i) &
-                & + imag_i * 0.362_rp * (-1)**(i+1) * exp(-0.9_rp * i)
-        end do
-
-        f = x * fn_expansion_in_lho_basis(coefs, x, x0) 
-        call operator_q(coefs, qcoefs, x0=x0)
-        qf = fn_expansion_in_lho_basis(qcoefs, x, x0)
-        
-        call test%assert(real(f), real(qf), tol=tol)
-        call test%assert(aimag(f), aimag(qf), tol=tol)
-
     end subroutine test_restricted_operator_q
 
+
+    subroutine test_restricted_operator_q2(test)
+        class(unit_test_type), intent(inout) :: test
+        complex(rp) :: coefs(0:20), f, qf, qcoefs(0:20), rcoefs(9:13), &
+            & qrcoefs(9:13), qrf
+        real(rp) :: x, x0, tol
+        integer :: n, nmin, nmax
+
+        tol = 1.0e-10_rp
+        x0 = 0.213_rp
+        x = 0.402_rp
+        n = size(coefs)
+
+        coefs = 0.0_rp
+        coefs(11) = (-1.57_rp, 7.219_rp)
+
+        rcoefs = (0.0_rp, 0.0_rp)
+        rcoefs(11) = (-1.57_rp, 7.219_rp)
+        qrcoefs = (0.0_rp, 0.0_rp)
+
+        f = x**2 * fn_expansion_in_lho_basis(coefs, x, x0) 
+        call operator_q2(coefs, qcoefs, x0=x0)
+        qf = fn_expansion_in_lho_basis(qcoefs, x, x0)
+
+        nmin = 9
+        nmax = nmin + size(rcoefs) - 1
+        call restricted_operator_q2(nmin, rcoefs, qrcoefs, x0)
+        coefs = (0.0_rp, 0.0_rp) 
+        coefs(nmin:nmax) = qrcoefs
+        qrf = fn_expansion_in_lho_basis(coefs, x, x0)
+
+       ! do i = nmin, nmax
+       !     print *, i, qcoefs(i), qrcoefs(i)
+       ! end do
+
+        print *
+        print *, qf
+        print *, qrf
+        call test%assert(real(f), real(qf), tol=tol)
+        call test%assert(aimag(f), aimag(qf), tol=tol)
+        call test%assert(aimag(f), aimag(qrf), tol=tol)
+
+    end subroutine test_restricted_operator_q2
 
 
 end module test_lho_operators

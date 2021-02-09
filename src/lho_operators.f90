@@ -210,6 +210,71 @@ module lho_operators
 
     end subroutine operator_q2
 
+    ! coordinate operator q^2 acting on states with n in (nmin, ..., nmax)
+    ! if x0 is given, then acting by operator x^2 = (x0 * q)^2 (x in bohrs)
+    subroutine restricted_operator_q2(nmin, phi, psi, x0)
+        integer, intent(in) :: nmin
+        complex(rp), intent(in) :: phi(nmin:)
+        complex(rp), intent(out) :: psi(nmin:)
+        real(rp), optional, intent(in) :: x0
+        complex(rp) :: pp
+        real(rp) :: x00, fc
+        integer :: i, n, nmax
+
+        !psi = (0.0_rp, 0.0_rp)
+
+        if (present(x0)) then
+            x00 = x0
+        else
+            x00 = 1.0_rp
+        end if
+
+        fc = 0.5_rp * x00 * x00
+        n = size(phi)
+        nmax = nmin + n - 1
+
+        if (n == 1) then 
+            psi(nmin) = fc * phi(nmin)
+            return
+        end if
+
+        if (n == 2) then 
+            psi(nmin) = fc * phi(nmin)
+            psi(nmin+1) = 3.0_rp * fc * phi(nmin+1)
+            return
+        end if
+
+        if (n == 3) then 
+            psi(nmin) = fc * phi(nmin)
+            psi(nmin+1) = 3.0_rp * fc * phi(nmin+1)
+            pp = sqrt2 * phi(nmin) + 5.0_rp * phi(nmin+2)
+            psi(nmin+2) = fc * pp
+            return
+        end if
+
+        pp = (2.0_rp*nmin + 1) * phi(nmin) + &
+            & sqrt_for_lho_q2_op(nmin) * phi(nmin+2)
+        psi(nmin) = fc * pp
+        pp = (2.0_rp*(nmin+1) + 1) * phi(nmin+1) + &
+            & sqrt_for_lho_q2_op(nmin+1) * phi(nmin+3)
+        psi(nmin+1) = fc * pp
+
+        pp = sqrt_for_lho_q2_op(nmax-3) * phi(nmax-3) &
+            & + (2.0_rp*(nmax-1)+1) * phi(nmax-1)
+        psi(nmax-1) = fc * pp
+        pp = sqrt_for_lho_q2_op(nmax-2) * phi(nmax-2) &
+            & + (2.0_rp*(nmax)+1) * phi(nmax)
+        psi(nmax) = fc * pp
+
+        do i = nmin + 2, nmax - 2
+            pp = sqrt_for_lho_q2_op(i-2) * phi(i-2) + (2.0_rp*i+1) * phi(i) &
+                & + sqrt_for_lho_q2_op(i) * phi(i+2)
+            psi(i) = fc * pp
+        end do
+
+    end subroutine restricted_operator_q2
+
+
     ! coordinate operator q^4
     ! if x0 is given, then acting by operator x^4 = (x0 * q)^4 (x in bohrs)
     subroutine operator_q4(phi, psi, x0)
