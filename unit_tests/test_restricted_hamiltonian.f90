@@ -1,0 +1,104 @@
+module test_restricted_hamiltonian
+    use envir
+    use basis
+    use lho_operators
+    use model_params
+    use hamiltonian
+    use restricted_hamiltonian
+    use zofu
+
+    implicit none
+
+    complex(rp), allocatable, private :: psi(:,:,:,:,:), psi2(:,:,:,:,:)
+    integer, parameter, private :: ns = 30, nt = 20, nb = 60
+
+    contains
+
+    subroutine setup()
+
+        call precalc_sqrt_for_lho_ops(max(ns,nt,nb)+10)
+
+        allocate(psi(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
+        allocate(psi2(0:ns-1,0:nt-1,0:nb-1,-2:2,3))
+        psi = (0.0_rp, 0.0_rp)
+        psi2 = (0.0_rp, 0.0_rp)
+
+    end subroutine setup
+
+
+    subroutine teardown()
+
+        deallocate(psi, psi2)
+
+    end subroutine teardown
+
+
+    subroutine test_TRestrictedHamiltonian(test)
+        class(unit_test_type), intent(inout) :: test
+        type(TModel) :: model
+        type(THamiltonian) :: ham
+        type(TRestrictedHamiltonian) :: restricted_ham
+        complex(rp), allocatable :: rpsi(:,:,:,:,:), rpsi2(:,:,:,:,:)
+        complex(rp) :: g, f
+        real(rp) :: tol, energy, time
+        integer :: d, nsmin, nsmax, ntmin, ntmax, dns, dnt, is, it, nb2
+
+        tol = 1.0e-14
+        energy = 0.134_rp
+
+        call get_model_parameters('model1', 'full', model)
+
+        is = 20
+        dns = 7
+        nsmin = is - dns
+        nsmax = is + dns 
+        it = 7
+        dnt = 4
+        ntmin = it - dnt
+        ntmax = it + dnt
+        d = 1
+        nb2 = 8
+
+        allocate(rpsi(nsmin:nsmax, ntmin:ntmax,0:nb2-1,-2:2,3))
+        allocate(rpsi2(nsmin:nsmax, ntmin:ntmax,0:nb2-1,-2:2,3))
+        rpsi = (0.0_rp, 0.0_rp)
+        rpsi2 = (0.0_rp, 0.0_rp)
+    
+        psi = (0.0_rp, 0.0_rp)
+        psi(is,it,0,0,d) = (0.347_rp, -8.24_rp)
+        rpsi(is,it,0,0,d) = (0.347_rp, -8.24_rp)
+
+        call ham%init(ns, nt, nb, model)
+        call ham%apply_op(psi, psi2, energy)
+        time = tick()
+        call ham%apply_op(psi, psi2, energy)
+        print *, 'time full = ', tock(time)
+        g = sum(psi2)
+
+        time = tick()
+        call restricted_ham%init(nsmin, ntmin, size(rpsi,1), size(rpsi,2), &
+            & nb2, model)
+        call restricted_ham%apply_op(rpsi, rpsi2, energy)
+        time = tick()
+        call restricted_ham%apply_op(rpsi, rpsi2, energy)
+        print *, 'time restricted = ', tock(time)
+        f= sum(rpsi2)
+
+        print *, g
+        print *, f
+
+        call test%assert(real(g), real(f), tol=tol)
+        call test%assert(aimag(g), aimag(f), tol=tol)
+
+     !   do is = nsmin, nsmax
+     !       print *, real(psi2(is,it,0,0,d)), real(rpsi2(is,it,0,0,d))
+     !   end do
+
+     !   print *
+     !   do is = nsmin, nsmax
+     !       print *, aimag(psi2(is,it,0,0,d)), aimag(rpsi2(is,it,0,0,d))
+     !   end do
+              
+    end subroutine test_TRestrictedHamiltonian
+
+end module test_restricted_hamiltonian

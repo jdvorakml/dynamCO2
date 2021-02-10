@@ -32,8 +32,8 @@ module lho_operators
         end if
 
         if (nmax <= n) then
-            print '(A)', 'precalc_sqrt_for_lho_ops: square roots already&
-                & calculated...'
+            !print '(A)', 'precalc_sqrt_for_lho_ops: square roots already&
+            !    & calculated...'
             return
         end if
 

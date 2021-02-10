@@ -4,6 +4,7 @@ module preconditioning
     use basis
     use model_params
     use hamiltonian
+    use restricted_hamiltonian
     implicit none
 
     private 
@@ -57,6 +58,7 @@ module preconditioning
         contains
             procedure, pass :: init => init_direct_bend_inverse_prec
             procedure, pass :: evaluate_matrices
+            procedure, pass :: opt_evaluate_matrices
             procedure, pass :: lu_decomp
             procedure, pass :: apply_prec
             procedure, pass :: apply_L_prec
@@ -127,8 +129,8 @@ module preconditioning
             & print_unit_id=self%print_unit_id)
 
         write(id, '(A)') 'TDirectBendInversePrec: Evaluating matrices...'
-        do it = 0, self%nt - 1
-            do is = 0, self%ns- 1
+        do it = 0, 0 !self%nt - 1
+            do is = 0, 0 !self%ns- 1
                 ic = 1 
                 write(id, '(A, I0, A, I0)') '  evaluating for is = ', is, &
                     & ', it = ', it
@@ -155,7 +157,7 @@ module preconditioning
                             end do
                             ic = ic + 1
 
-                            end do
+                        end do
                     end do
                 end do
             end do
@@ -166,6 +168,116 @@ module preconditioning
         deallocate(vector, column)
 
     end subroutine evaluate_matrices
+
+
+    subroutine opt_evaluate_matrices(self, total_energy)
+        class(TDirectBendInversePrec), intent(inout) :: self
+        real(rp), intent(in) :: total_energy
+        type(TRestrictedHamiltonian) :: rham
+        complex(rp), allocatable :: vector(:,:,:,:,:)
+        complex(rp), allocatable :: column(:,:,:,:,:)
+        real(rp) :: time
+        integer :: n, id, ic, ir, is, it, p, q, ib, jb, lb, kb, k, j, &
+            & nsmin, nsmax, ntmin, ntmax, nbmin, nbmax, dns, dnb, dnt, &
+            & ns2, nt2, nb2
+
+        time = tick()
+        id = self%print_unit_id
+
+        ! allocate array to store preconditioner blocks
+        if (allocated(self%matrices)) deallocate(self%matrices)
+        ! size of blocks
+        n = self%nd * get_number_of_bend_states(self%nb-1)
+        self%n = n
+        write(id, '(A)') 'TDirectBendInversePrec: Allocating matrices...'
+        allocate(self%matrices(n, n, 0:self%ns-1, 0:self%nt-1))
+
+        self%matrices = (0.0_rp, 0.0_rp)
+
+        allocate(vector(0:self%ns-1, 0:self%nt-1, 0:self%nb-1, -2:2, 1:3))
+        allocate(column, mold=vector)
+        vector = (0.0_rp, 0.0_rp)
+        column = (0.0_rp, 0.0_rp)
+
+        write(id, '(A)') 'TDirectBendInversePrec: Evaluating matrices in &
+            &optimized way...'
+
+        nbmin = 0
+        dns = 4
+        dnb = 6
+        dnt = 2
+
+        open(11, status='scratch')
+        do it = 0, self%nt - 1
+            ntmin = it - dnt
+            if (ntmin < 0) ntmin = 0
+            ntmax = it + dnt
+            if (ntmax > self%nt - 1) ntmax = self%nt - 1
+            nt2 = ntmax - ntmin + 1
+
+            do is = 0, self%ns - 1
+                nsmin = is - dns
+                if (nsmin < 0) nsmin = 0
+                nsmax = is + dns
+                if (nsmax > self%ns - 1) nsmax = self%ns - 1
+                ns2 = nsmax - nsmin + 1
+
+                write(id, '(A, I0, A, I0)') '  evaluating for is = ', is, &
+                    & ', it = ', it
+
+                ic = 1
+                do p = 1, 3
+                    do jb = 0, self%nb - 1
+                        nbmax = jb + dnb
+                        if (nbmax > self%nb - 1) nbmax = self%nb - 1
+
+                        nb2 = nbmax - nbmin + 1
+
+                        call rham%init(nsmin, ntmin, ns2, nt2, nb2, &
+                            & self%model_params, &
+                            & print_unit_id=11)!self%print_unit_id)
+
+                        k = lval(jb)
+                        do kb = -k, k, 2
+
+                            vector(is, it, jb, kb, p) = 1.0_rp
+                            call rham%apply_op(vector(nsmin:nsmax, ntmin:ntmax, nbmin:nbmax,:,:), &
+                                & column(nsmin:nsmax, ntmin:ntmax, nbmin:nbmax,:,:), &
+                                & total_energy)
+
+                            ir = 1
+                            do q = 1, 3
+                                do ib = 0, self%nb - 1
+                                    j = lval(ib)
+                                    do lb = -j, j, 2
+                                        self%matrices(ir, ic, is, it) = &
+                                            & column(is, it, ib, lb, q)
+                                        ir = ir + 1
+
+                                    end do
+                                end do
+                            end do
+                            ic = ic + 1
+
+                            vector(is, it, jb, kb, p) = 0.0_rp
+                            column(nsmin:nsmax, ntmin:ntmax, nbmin:nbmax,:,:) &
+                                & = (0.0_rp, 0.0_rp)
+                        end do
+                        call rham%reset_current_energy()
+
+                    end do
+                end do
+            end do
+        end do
+        close(11)
+
+        write(id, '(A, G0.6, A)') 'TDirectBendInversePrec: matrices &
+            &evaluated in ', tock(time), ' seconds'
+
+        deallocate(vector, column)
+
+    end subroutine opt_evaluate_matrices
+
 
     ! calculate LU decomposition with partial pivoting of individual blocks
     !  using LAPACK routine zgetrf
