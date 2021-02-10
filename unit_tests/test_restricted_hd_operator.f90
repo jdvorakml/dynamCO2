@@ -45,7 +45,7 @@ module test_restricted_hd_operator
 
         call get_model_parameters('model1', 'full', model)
         params = model%hd_params
-        is = 10
+        is = 20
         dns = 3
         nsmin = is - dns
         nsmax = is + dns 

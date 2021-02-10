@@ -16,7 +16,7 @@ module test_iter_methods
     complex(rp), allocatable, private :: psi4(:,:,:,:,:)
     complex(rp), allocatable, private :: matrix_a(:,:)
     complex(rp), allocatable, private :: matrix_b(:,:)
-    integer, parameter, private :: ns = 30, nt = 1, nb = 120
+    integer, parameter, private :: ns = 30, nt = 20, nb = 60
 
     contains
 
@@ -1434,13 +1434,13 @@ module test_iter_methods
         integer :: stat
 
         tol = 1.0e-4_rp
-        ele_in = 4.0_rp / phys_h0
+        ele_in = 1.0_rp / phys_h0
 
         settings%tol = 1.0e-3_rp
-        settings%niter_max = 10000
+        !settings%niter_max = 10000
         settings%info = .true.
 
-        call get_model_parameters('model1', 'frozen_asym', model_params)
+        call get_model_parameters('model1', 'full', model_params)
         tot_energy = ele_in + neutral_energy(0,0,0, model_params%omg_sym, &
             & model_params%omg_bend, model_params%omg_asym)
 
@@ -1448,7 +1448,7 @@ module test_iter_methods
         call model%get_initial_state(ele_in, 'all', psi_in)
 
         call prec%init(ns, nt, nb, model_params)
-        call prec%evaluate_matrices(tot_energy)
+        call prec%opt_evaluate_matrices(tot_energy)
         call prec%lu_decomp()
 
         ! COCG
@@ -1461,18 +1461,18 @@ module test_iter_methods
         print *, '||b - Ax|| = ', norm
         call test%assert(0.0_rp, norm, tol=tol)
 
-        ! BiCGStab with restart
-        psi = (0.0_rp, 0.0_rp)
-        call model%get_initial_state(ele_in, 'all', psi_in)
-        ! w
-        psi3 = psi_in
+      !  ! BiCGStab with restart
+      !  psi = (0.0_rp, 0.0_rp)
+      !  call model%get_initial_state(ele_in, 'all', psi_in)
+      !  ! w
+      !  psi3 = psi_in
 
-        call bicgstab2_solve_sep_sym_prec(model, psi_in, psi, psi3, &
-            & prec, tot_energy, stat, settings)
+      !  call bicgstab2_solve_sep_sym_prec(model, psi_in, psi, psi3, &
+      !      & prec, tot_energy, stat, settings)
 
-        call model%apply_op(psi, psi2, tot_energy)
-        norm = psi_norm(psi2 - psi_in)
-        print *, '||b - Ax|| = ', norm
+      !  call model%apply_op(psi, psi2, tot_energy)
+      !  norm = psi_norm(psi2 - psi_in)
+      !  print *, '||b - Ax|| = ', norm
 
 
     end subroutine test_cocg_solve_sep_sym_prec

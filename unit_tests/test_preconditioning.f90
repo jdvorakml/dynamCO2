@@ -6,6 +6,7 @@ module test_preconditioning
     use hamiltonian
     use preconditioning
     use zofu
+    use psi_operators
     implicit none
 
     complex(rp), allocatable, private :: psi_in(:,:,:,:,:), &
@@ -318,63 +319,30 @@ module test_preconditioning
         class(unit_test_type), intent(inout) :: test
         type(TModel) :: params
         type(TDirectBendInversePrec) :: prec
-        type(THamiltonian) :: ham, reduced_ham
-        complex(rp), allocatable :: phi1(:,:,:,:,:), phi2(:,:,:,:,:)
-        real(rp) :: energy, tol, time, error
-        integer :: is, it, ib, lb, d, j, n
+        complex(rp) :: f, g
+        real(rp) :: energy, tol, time
 
         tol = 1.0e-14_rp
-        energy = 1.2_rp / phys_h0
-
-        n = 10
-        allocate(phi1(0:n-1,0:nt-1,0:nb-1,-2:2,3))
-        allocate(phi2(0:n-1,0:nt-1,0:nb-1,-2:2,3))
-        phi1 = (0.0_rp, 0.0_rp)
-        phi2 = (0.0_rp, 0.0_rp)
+        energy = 5.0_rp / phys_h0
 
         call get_model_parameters('model1', 'frozen_asym', params)
+        call prec%init(ns, nt, nb, params)
+        !call prec%evaluate_matrices(energy)
 
-        call ham%init(ns, nt, nb, params)
-        call reduced_ham%init(n, nt, nb, params)
+        !f = sum(prec%matrices)
+        call prec%opt_evaluate_matrices(energy)
+       ! g = sum(prec%matrices)
 
-        psi = (0.0_rp, 0.0_rp)
+       ! print *, f
+       ! print *, g
 
-        is = 6
-        it = 4
+       ! call test%assert(real(f), real(g), tol=tol)
+       ! call test%assert(aimag(f), aimag(g), tol=tol)
 
-        psi(is,it,0,0,1) = 1.0_rp
-        phi1(is,it,0,0,1) = 1.0_rp
-
-        call ham%apply_op(psi, psi2, energy)
-        call reduced_ham%apply_op(phi1, phi2, energy)
-
-        error = 0.0_rp
-        do d = 1, 3
-            do ib = 0, nb - 1
-                j = lval(ib)
-                do lb = -j, j, 2
-                    !do it = 0, nt - 1
-                    !    do is = 0, n - 1
-                            print *, real(psi2(is,it,ib,lb,d)), &
-                                & real(phi2(is,it,ib,lb,d))
-                        error = error + abs(psi2(is,it,ib,lb,d) - phi2(is,it,ib,lb,d))**2
-                    !    end do
-                    !end do
-                end do
-            end do
-        end do
-        print *, 'error = ', error
-
-
-
-       ! call prec%init(ns, nt, nb, params)
-
-       ! time = tick()
-       ! call prec%evaluate_matrices(energy)
-       ! print *, 'time eval = ', tock(time)
-       ! time = tick()
-       ! call prec%lu_decomp()
-       ! print *, 'time lu = ', tock(time)
+        call prec%lu_decomp()
+        time = tick()
+        call prec%apply_prec(psi, psi2)
+        print *, 'time = ', tock(time)
 
     end subroutine test_eval
 

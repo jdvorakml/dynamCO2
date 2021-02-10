@@ -3,6 +3,10 @@ module restricted_hd_operator
     ! =========================================================================
     ! Resonant energy operator Hd
     ! =========================================================================
+    ! basis in symmetric and asymmetric stretches is restricted to states
+    !  (nsmin, nsmax), (ntmin, ntmax), where nsmin or ntmin are not in
+    !  general 0
+    !
     ! resonant energy matrix Hd
     ! ___Hd____|__________ Pi+_________|____Sigma_____|_______Pi-____________
     ! ___Pi+___|           EPi             lbd*Q-        (g+kappa*rho^2)*Q-^2

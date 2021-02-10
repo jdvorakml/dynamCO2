@@ -29,7 +29,7 @@ if meson.get_compiler('fortran').get_id() == 'gcc'
         ]
     release_flags = [
 #        '-O3',
-        '-g',
+#        '-g',
         '-Ofast',
         '-ffast-math',
         '-march=native',
@@ -83,6 +83,9 @@ fsrcs = [
         'model_typedef.f90',
         'preconditioning.f90',
         'psi_operators.f90',
+        'restricted_emh0_operator.f90',
+        'restricted_f_operator.f90',
+        'restricted_hamiltonian.f90',
         'restricted_hd_operator.f90',
         'typedef.f90',
         'vde.f90',
@@ -112,6 +115,9 @@ test_modules = [
         'test_lho_operators',
         'test_preconditioning',
         'test_psi_operators',
+        'test_restricted_emh0_operator',
+        'test_restricted_f_operator',
+        'test_restricted_hamiltonian',
         'test_restricted_hd_operator',
         'test_vde',
         'test_wf_tools',
