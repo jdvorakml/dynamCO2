@@ -846,5 +846,320 @@ module test_psi_operators
     end subroutine test_restricted_t2_on_psi
 
 
+    subroutine test_restricted_Qp_on_psi(test)
+        class(unit_test_type), intent(inout) :: test
+        complex(rp), allocatable :: rpsi(:,:,:,:,:), rpsi2(:,:,:,:,:)
+        complex(rp) :: g, f, q, f2
+        real(rp) :: s0, t0, r0, tol, xs, xt, r, phi
+        integer :: d, nbmin, nbmax, dnb, is, it, ib, lb
+
+        tol = 1e-5_rp
+        xs = -0.71_rp
+        xt = 0.43_rp
+        r = 0.13_rp
+        phi = -9.12_rp
+        q = r * exp(imag_i * phi)
+
+        s0 = 0.29_rp
+        t0 = 1.27_rp
+        r0 = 0.875_rp
+
+        is = 0
+        it = 0
+        ib = 9
+        lb = 1
+        dnb = 4
+        nbmin = ib - dnb
+        nbmax = ib + dnb
+
+        allocate(rpsi(0:ns-1, 0:nt-1, nbmin:nbmax, -2:2, 3))
+        allocate(rpsi2(0:ns-1, 0:nt-1, nbmin:nbmax, -2:2, 3))
+
+        do d = 1, 3
+            rpsi = (0.0_rp, 0.0_rp)
+            rpsi2 = (0.0_rp, 0.0_rp)
+    
+            psi3 = (0.0_rp, 0.0_rp)
+            psi3(is,it,ib,lb,d) = (0.347_rp, -8.24_rp)
+            rpsi(is,it,ib,lb,d) = (0.347_rp, -8.24_rp)
+
+            g = q * vib_fn_expansion_x_repr(psi3(:,:,:,:,d), xs, xt, r, &
+                phi, s0=s0, t0=t0, r0=r0)
+                
+            call Qp_on_psi(psi3(:,:,:,:,d), psi2(:,:,:,:,d), r0=r0)
+            f = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
+                & s0=s0, t0=t0, r0=r0)
+
+            call restricted_Qp_on_psi(nbmin, rpsi(:,:,:,:,d), rpsi2(:,:,:,:,d), r0=r0)
+            psi2 = (0.0_rp, 0.0_rp)
+            psi2(:,:,nbmin:nbmax,:,:) = rpsi2
+            f2 = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
+                & s0=s0, t0=t0, r0=r0)
+
+           ! print *
+           ! print *, g
+           ! print *, f
+           ! print *, f2
+            call test%assert(real(g), real(f), tol=tol)
+            call test%assert(aimag(g), aimag(f), tol=tol)
+            call test%assert(real(g), real(f2), tol=tol)
+            call test%assert(aimag(g), aimag(f2), tol=tol)
+        end do
+
+    end subroutine test_restricted_Qp_on_psi
+
+
+    subroutine test_restricted_Qm_on_psi(test)
+        class(unit_test_type), intent(inout) :: test
+        complex(rp), allocatable :: rpsi(:,:,:,:,:), rpsi2(:,:,:,:,:)
+        complex(rp) :: g, f, q, f2
+        real(rp) :: s0, t0, r0, tol, xs, xt, r, phi
+        integer :: d, nbmin, nbmax, dnb, is, it, ib, lb
+
+        tol = 1e-5_rp
+        xs = -0.71_rp
+        xt = 0.43_rp
+        r = 0.13_rp
+        phi = -9.12_rp
+        q = r * exp(-imag_i * phi)
+
+        s0 = 0.29_rp
+        t0 = 1.27_rp
+        r0 = 0.875_rp
+
+        is = 0
+        it = 0
+        ib = 9
+        lb = 1
+        dnb = 4
+        nbmin = ib - dnb
+        nbmax = ib + dnb
+
+        allocate(rpsi(0:ns-1, 0:nt-1, nbmin:nbmax, -2:2, 3))
+        allocate(rpsi2(0:ns-1, 0:nt-1, nbmin:nbmax, -2:2, 3))
+
+        do d = 1, 3
+            rpsi = (0.0_rp, 0.0_rp)
+            rpsi2 = (0.0_rp, 0.0_rp)
+    
+            psi3 = (0.0_rp, 0.0_rp)
+            psi3(is,it,ib,lb,d) = (0.347_rp, -8.24_rp)
+            rpsi(is,it,ib,lb,d) = (0.347_rp, -8.24_rp)
+
+            g = q * vib_fn_expansion_x_repr(psi3(:,:,:,:,d), xs, xt, r, &
+                phi, s0=s0, t0=t0, r0=r0)
+                
+            call Qm_on_psi(psi3(:,:,:,:,d), psi2(:,:,:,:,d), r0=r0)
+            f = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
+                & s0=s0, t0=t0, r0=r0)
+
+            call restricted_Qm_on_psi(nbmin, rpsi(:,:,:,:,d), rpsi2(:,:,:,:,d), r0=r0)
+            psi2 = (0.0_rp, 0.0_rp)
+            psi2(:,:,nbmin:nbmax,:,:) = rpsi2
+            f2 = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
+                & s0=s0, t0=t0, r0=r0)
+
+          !  print *
+          !  print *, g
+          !  print *, f
+          !  print *, f2
+            call test%assert(real(g), real(f), tol=tol)
+            call test%assert(aimag(g), aimag(f), tol=tol)
+            call test%assert(real(g), real(f2), tol=tol)
+            call test%assert(aimag(g), aimag(f2), tol=tol)
+        end do
+
+    end subroutine test_restricted_Qm_on_psi
+
+
+    subroutine test_restricted_Qp2_on_psi(test)
+        class(unit_test_type), intent(inout) :: test
+        complex(rp), allocatable :: rpsi(:,:,:,:,:), rpsi2(:,:,:,:,:)
+        complex(rp) :: g, f, q, f2
+        real(rp) :: s0, t0, r0, tol, xs, xt, r, phi
+        integer :: d, nbmin, nbmax, dnb, is, it, ib, lb
+
+        tol = 1e-5_rp
+        xs = -0.71_rp
+        xt = 0.43_rp
+        r = 0.13_rp
+        phi = -9.12_rp
+        q = r * exp(imag_i * phi)
+        q = q**2
+
+        s0 = 0.29_rp
+        t0 = 1.27_rp
+        r0 = 0.875_rp
+
+        is = 0
+        it = 0
+        ib = 9
+        lb = -1
+        dnb = 4
+        nbmin = ib - dnb
+        nbmax = ib + dnb
+
+        allocate(rpsi(0:ns-1, 0:nt-1, nbmin:nbmax, -2:2, 3))
+        allocate(rpsi2(0:ns-1, 0:nt-1, nbmin:nbmax, -2:2, 3))
+
+        do d = 1, 3
+            rpsi = (0.0_rp, 0.0_rp)
+            rpsi2 = (0.0_rp, 0.0_rp)
+    
+            psi3 = (0.0_rp, 0.0_rp)
+            psi3(is,it,ib,lb,d) = (0.347_rp, -8.24_rp)
+            rpsi(is,it,ib,lb,d) = (0.347_rp, -8.24_rp)
+
+            g = q * vib_fn_expansion_x_repr(psi3(:,:,:,:,d), xs, xt, r, &
+                phi, s0=s0, t0=t0, r0=r0)
+                
+            call Qp2_on_psi(psi3(:,:,:,:,d), psi2(:,:,:,:,d), r0=r0)
+            f = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
+                & s0=s0, t0=t0, r0=r0)
+
+            call restricted_Qp2_on_psi(nbmin, rpsi(:,:,:,:,d), rpsi2(:,:,:,:,d), r0=r0)
+            psi2 = (0.0_rp, 0.0_rp)
+            psi2(:,:,nbmin:nbmax,:,:) = rpsi2
+            f2 = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
+                & s0=s0, t0=t0, r0=r0)
+
+           ! print *
+           ! print *, g
+           ! print *, f
+           ! print *, f2
+            call test%assert(real(g), real(f), tol=tol)
+            call test%assert(aimag(g), aimag(f), tol=tol)
+            call test%assert(real(g), real(f2), tol=tol)
+            call test%assert(aimag(g), aimag(f2), tol=tol)
+        end do
+
+    end subroutine test_restricted_Qp2_on_psi
+
+
+    subroutine test_restricted_Qm2_on_psi(test)
+        class(unit_test_type), intent(inout) :: test
+        complex(rp), allocatable :: rpsi(:,:,:,:,:), rpsi2(:,:,:,:,:)
+        complex(rp) :: g, f, q, f2
+        real(rp) :: s0, t0, r0, tol, xs, xt, r, phi
+        integer :: d, nbmin, nbmax, dnb, is, it, ib, lb
+
+        tol = 1e-5_rp
+        xs = -0.71_rp
+        xt = 0.43_rp
+        r = 0.13_rp
+        phi = -9.12_rp
+        q = r * exp(-imag_i * phi)
+        q = q**2
+
+        s0 = 0.29_rp
+        t0 = 1.27_rp
+        r0 = 0.875_rp
+
+        is = 0
+        it = 0
+        ib = 9
+        lb = 1
+        dnb = 4
+        nbmin = ib - dnb
+        nbmax = ib + dnb
+
+        allocate(rpsi(0:ns-1, 0:nt-1, nbmin:nbmax, -2:2, 3))
+        allocate(rpsi2(0:ns-1, 0:nt-1, nbmin:nbmax, -2:2, 3))
+
+        do d = 1, 3
+            rpsi = (0.0_rp, 0.0_rp)
+            rpsi2 = (0.0_rp, 0.0_rp)
+    
+            psi3 = (0.0_rp, 0.0_rp)
+            psi3(is,it,ib,lb,d) = (0.347_rp, -8.24_rp)
+            rpsi(is,it,ib,lb,d) = (0.347_rp, -8.24_rp)
+
+            g = q * vib_fn_expansion_x_repr(psi3(:,:,:,:,d), xs, xt, r, &
+                phi, s0=s0, t0=t0, r0=r0)
+                
+            call Qm2_on_psi(psi3(:,:,:,:,d), psi2(:,:,:,:,d), r0=r0)
+            f = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
+                & s0=s0, t0=t0, r0=r0)
+
+            call restricted_Qm2_on_psi(nbmin, rpsi(:,:,:,:,d), rpsi2(:,:,:,:,d), r0=r0)
+            psi2 = (0.0_rp, 0.0_rp)
+            psi2(:,:,nbmin:nbmax,:,:) = rpsi2
+            f2 = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
+                & s0=s0, t0=t0, r0=r0)
+
+           ! print *
+           ! print *, g
+           ! print *, f
+           ! print *, f2
+            call test%assert(real(g), real(f), tol=tol)
+            call test%assert(aimag(g), aimag(f), tol=tol)
+            call test%assert(real(g), real(f2), tol=tol)
+            call test%assert(aimag(g), aimag(f2), tol=tol)
+        end do
+
+    end subroutine test_restricted_Qm2_on_psi
+
+
+    subroutine test_restricted_rho2_on_psi(test)
+        class(unit_test_type), intent(inout) :: test
+        complex(rp), allocatable :: rpsi(:,:,:,:,:), rpsi2(:,:,:,:,:)
+        complex(rp) :: g, f, q, f2
+        real(rp) :: s0, t0, r0, tol, xs, xt, r, phi
+        integer :: d, nbmin, nbmax, dnb, is, it, ib, lb
+
+        tol = 1e-5_rp
+        xs = -0.71_rp
+        xt = 0.43_rp
+        r = 0.13_rp
+        phi = -9.12_rp
+        q = r**2
+
+        s0 = 0.29_rp
+        t0 = 1.27_rp
+        r0 = 0.875_rp
+
+        is = 0
+        it = 0
+        ib = 9
+        lb = 1
+        dnb = 4
+        nbmin = ib - dnb
+        nbmax = ib + dnb
+
+        allocate(rpsi(0:ns-1, 0:nt-1, nbmin:nbmax, -2:2, 3))
+        allocate(rpsi2(0:ns-1, 0:nt-1, nbmin:nbmax, -2:2, 3))
+
+        do d = 1, 3
+            rpsi = (0.0_rp, 0.0_rp)
+            rpsi2 = (0.0_rp, 0.0_rp)
+    
+            psi3 = (0.0_rp, 0.0_rp)
+            psi3(is,it,ib,lb,d) = (0.347_rp, -8.24_rp)
+            rpsi(is,it,ib,lb,d) = (0.347_rp, -8.24_rp)
+
+            g = q * vib_fn_expansion_x_repr(psi3(:,:,:,:,d), xs, xt, r, &
+                phi, s0=s0, t0=t0, r0=r0)
+                
+            call rho2_on_psi(psi3(:,:,:,:,d), psi2(:,:,:,:,d), r0=r0)
+            f = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
+                & s0=s0, t0=t0, r0=r0)
+
+            call restricted_rho2_on_psi(nbmin, rpsi(:,:,:,:,d), rpsi2(:,:,:,:,d), r0=r0)
+            psi2 = (0.0_rp, 0.0_rp)
+            psi2(:,:,nbmin:nbmax,:,:) = rpsi2
+            f2 = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
+                & s0=s0, t0=t0, r0=r0)
+
+          !  print *
+          !  print *, g
+          !  print *, f
+          !  print *, f2
+            call test%assert(real(g), real(f), tol=tol)
+            call test%assert(aimag(g), aimag(f), tol=tol)
+            call test%assert(real(g), real(f2), tol=tol)
+            call test%assert(aimag(g), aimag(f2), tol=tol)
+        end do
+
+    end subroutine test_restricted_rho2_on_psi
 
 end module test_psi_operators

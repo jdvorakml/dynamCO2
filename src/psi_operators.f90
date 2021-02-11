@@ -604,6 +604,68 @@ module psi_operators
 
     end subroutine Qp_on_psi
 
+    ! coordinate operator Q+ = rho * exp(i*phi) of bending
+    ! if r0 is given, then acting by operator r+ = r0 * Q+ (r+ in bohrs)
+    subroutine restricted_Qp_on_psi(nbmin, psi, psi_out, basis_mask, r0)
+        integer, intent(in) :: nbmin
+        complex(rp), intent(in) :: psi(0:,0:,nbmin:,-2:)
+        complex(rp), intent(out) :: psi_out(0:,0:,nbmin:,-2:)
+        type(TBasisMask), optional, intent(in) :: basis_mask
+        real(rp), optional, intent(in) :: r0
+        complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
+        real(rp) :: r00
+        integer :: ns, nt, nb, is, it, n
+        logical :: use_mask
+
+        ns = size(psi, 1)
+        nt = size(psi, 2)
+        nb = size(psi, 3)
+
+        !psi_out = (0.0_rp, 0.0_rp)
+        ! only initiate elements that are not set
+        !psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+        !psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+        !psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+        !psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+        !psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+        !psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
+
+        if (nb == 1) return
+
+        if (present(r0)) then
+            r00 = r0
+        else
+            r00 = 1.0_rp
+        end if
+
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
+
+        if (use_mask) then
+            do it = 0, nt - 1
+                do is = 0, basis_mask%ns_for_it(it) - 1
+                    n = basis_mask%nb_for_is_it(is, it)
+                    pa(0:n-1,:) = psi(is,it,0:n-1,:)
+                    call operator_Qp(pa(0:n-1,:), pa2(0:n-1,:), r00)
+                    psi_out(is,it,0:n-1,:) = pa2(0:n-1,:)
+                end do
+            end do
+
+        else
+            do it = 0, nt - 1
+                do is = 0, ns - 1
+                    pa = psi(is,it,:,:)
+                    call restricted_operator_Qp(nbmin, pa, pa2, r00)
+                    psi_out(is,it,:,:) = pa2(:,:)
+                end do
+            end do
+        end if
+
+    end subroutine restricted_Qp_on_psi
+
     ! coordinate operator Q- = rho * exp(-i*phi) of bending
     ! if r0 is given, then acting by operator r- = r0 * Q- (r- in bohrs)
     subroutine Qm_on_psi(psi, psi_out, basis_mask, r0)
@@ -665,6 +727,68 @@ module psi_operators
 
     end subroutine Qm_on_psi
 
+    ! coordinate operator Q- = rho * exp(-i*phi) of bending
+    ! if r0 is given, then acting by operator r- = r0 * Q- (r- in bohrs)
+    subroutine restricted_Qm_on_psi(nbmin, psi, psi_out, basis_mask, r0)
+        integer, intent(in) :: nbmin
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
+        type(TBasisMask), optional, intent(in) :: basis_mask
+        real(rp), optional, intent(in) :: r0
+        complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
+        real(rp) :: r00
+        integer :: ns, nt, nb, is, it, n
+        logical :: use_mask
+
+        ns = size(psi, 1)
+        nt = size(psi, 2)
+        nb = size(psi, 3)
+
+        !psi_out = (0.0_rp, 0.0_rp)
+        ! only initiate elements that are not set
+        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
+
+        if (nb == 1) return
+
+        if (present(r0)) then
+            r00 = r0
+        else
+            r00 = 1.0_rp
+        end if
+
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
+
+        if (use_mask) then
+            do it = 0, nt - 1
+                do is = 0, basis_mask%ns_for_it(it) - 1
+                    n = basis_mask%nb_for_is_it(is, it)
+                    pa(0:n-1,:) = psi(is,it,0:n-1,:)
+                    call operator_Qm(pa(0:n-1,:), pa2(0:n-1,:), r00)
+                    psi_out(is,it,0:n-1,:) = pa2(0:n-1,:)
+                end do
+            end do
+
+        else
+            do it = 0, nt - 1
+                do is = 0, ns - 1
+                    pa = psi(is,it,:,:)
+                    call restricted_operator_Qm(nbmin, pa, pa2, r00)
+                    psi_out(is,it,:,:) = pa2(:,:)
+                end do
+            end do
+        end if
+
+    end subroutine restricted_Qm_on_psi
+
     ! coordinate operator Q+^2 = rho^2 * exp(2*i*phi) of bending
     ! if r0 is given, then acting by operator r+^2 = (r0 * Q+)^2 (r+ in bohrs)
     subroutine Qp2_on_psi(psi, psi_out, basis_mask, r0)
@@ -725,6 +849,68 @@ module psi_operators
         end if
 
     end subroutine Qp2_on_psi
+
+    ! coordinate operator Q+^2 = rho^2 * exp(2*i*phi) of bending
+    ! if r0 is given, then acting by operator r+^2 = (r0 * Q+)^2 (r+ in bohrs)
+    subroutine restricted_Qp2_on_psi(nbmin, psi, psi_out, basis_mask, r0)
+        integer, intent(in) :: nbmin
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
+        type(TBasisMask), optional, intent(in) :: basis_mask
+        real(rp), optional, intent(in) :: r0
+        complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
+        real(rp) :: r00
+        integer :: ns, nt, nb, is, it, n
+        logical :: use_mask
+
+        ns = size(psi, 1)
+        nt = size(psi, 2)
+        nb = size(psi, 3)
+
+        !psi_out = (0.0_rp, 0.0_rp)
+        ! only initiate elements that are not set
+        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
+
+        if (nb == 1) return
+
+        if (present(r0)) then
+            r00 = r0
+        else
+            r00 = 1.0_rp
+        end if
+
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
+
+        if (use_mask) then
+            do it = 0, nt - 1
+                do is = 0, basis_mask%ns_for_it(it) - 1
+                    n = basis_mask%nb_for_is_it(is, it)
+                    pa(0:n-1,:) = psi(is,it,0:n-1,:)
+                    call operator_Qp2(pa(0:n-1,:), pa2(0:n-1,:), r00)
+                    psi_out(is,it,0:n-1,:) = pa2(0:n-1,:)
+                end do
+            end do
+
+        else
+            do it = 0, nt - 1
+                do is = 0, ns - 1
+                    pa = psi(is,it,:,:)
+                    call restricted_operator_Qp2(nbmin, pa, pa2, r00)
+                    psi_out(is,it,:,:) = pa2(:,:)
+                end do
+            end do
+        end if
+
+    end subroutine restricted_Qp2_on_psi
 
     ! coordinate operator Q-^2 = rho^2 * exp(-2*i*phi) of bending
     ! if r0 is given, then acting by operator r-^2 = (r0 * Q-)^2 (r- in bohrs)
@@ -788,6 +974,69 @@ module psi_operators
 
     end subroutine Qm2_on_psi
 
+    ! coordinate operator Q-^2 = rho^2 * exp(-2*i*phi) of bending
+    ! if r0 is given, then acting by operator r-^2 = (r0 * Q-)^2 (r- in bohrs)
+    subroutine restricted_Qm2_on_psi(nbmin, psi, psi_out, basis_mask, r0)
+        integer, intent(in) :: nbmin
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
+        type(TBasisMask), optional, intent(in) :: basis_mask
+        real(rp), optional, intent(in) :: r0
+        complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
+        real(rp) :: r00
+        integer :: ns, nt, nb, is, it, n
+        logical :: use_mask
+
+        ns = size(psi, 1)
+        nt = size(psi, 2)
+        nb = size(psi, 3)
+
+        !psi_out = (0.0_rp, 0.0_rp)
+        ! only initiate elements that are not set
+        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
+
+        if (nb == 1) return
+
+        if (present(r0)) then
+            r00 = r0
+        else
+            r00 = 1.0_rp
+        end if
+
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
+
+        if (use_mask) then
+            do it = 0, nt - 1
+                do is = 0, basis_mask%ns_for_it(it) - 1
+                    n = basis_mask%nb_for_is_it(is, it)
+                    pa(0:n-1,:) = psi(is,it,0:n-1,:)
+                    call operator_Qm2(pa(0:n-1,:), pa2(0:n-1,:), r00)
+                    psi_out(is,it,0:n-1,:) = pa2(0:n-1,:)
+                end do
+            end do
+
+        else
+            do it = 0, nt - 1
+                do is = 0, ns - 1
+                    pa = psi(is,it,:,:)
+                    call restricted_operator_Qm2(nbmin, pa, pa2, r00)
+                    psi_out(is,it,:,:) = pa2(:,:)
+                end do
+            end do
+        end if
+
+
+    end subroutine restricted_Qm2_on_psi
+
     ! coordinate operator rho^2 = Q+Q- of bending
     ! if r0 is given, then acting by operator r^2 = (r0 * rho)^2 (r in bohrs)
     subroutine rho2_on_psi(psi, psi_out, basis_mask, r0)
@@ -848,6 +1097,68 @@ module psi_operators
         end if
 
     end subroutine rho2_on_psi
+
+    ! coordinate operator rho^2 = Q+Q- of bending
+    ! if r0 is given, then acting by operator r^2 = (r0 * rho)^2 (r in bohrs)
+    subroutine restricted_rho2_on_psi(nbmin, psi, psi_out, basis_mask, r0)
+        integer, intent(in) :: nbmin
+        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
+        complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
+        type(TBasisMask), optional, intent(in) :: basis_mask
+        real(rp), optional, intent(in) :: r0
+        complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
+        real(rp) :: r00
+        integer :: ns, nt, nb, is, it, n
+        logical :: use_mask
+
+        ns = size(psi, 1)
+        nt = size(psi, 2)
+        nb = size(psi, 3)
+
+        !psi_out = (0.0_rp, 0.0_rp)
+        ! only initiate elements that are not set
+        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
+
+        if (nb == 1) return
+
+        if (present(r0)) then
+            r00 = r0
+        else
+            r00 = 1.0_rp
+        end if
+
+        if (present(basis_mask)) then
+            use_mask = basis_mask%use_mask
+        else
+            use_mask = .false.
+        end if
+
+        if (use_mask) then
+            do it = 0, nt - 1
+                do is = 0, basis_mask%ns_for_it(it) - 1
+                    n = basis_mask%nb_for_is_it(is, it)
+                    pa(0:n-1,:) = psi(is,it,0:n-1,:)
+                    call operator_rho2(pa(0:n-1,:), pa2(0:n-1,:), r00)
+                    psi_out(is,it,0:n-1,:) = pa2(0:n-1,:)
+                end do
+            end do
+
+        else
+            do it = 0, nt - 1
+                do is = 0, ns - 1
+                    pa = psi(is,it,:,:)
+                    call restricted_operator_rho2(nbmin, pa, pa2, r00)
+                    psi_out(is,it,:,:) = pa2(:,:)
+                end do
+            end do
+        end if
+
+    end subroutine restricted_rho2_on_psi
 
     ! coordinate operator rho^4 = (Q+Q-)^2 of bending
     ! if r0 is given, then acting by operator r^4 = (r0 * rho)^4 (r in bohrs)
