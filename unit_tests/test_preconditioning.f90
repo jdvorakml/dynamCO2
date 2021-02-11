@@ -321,23 +321,42 @@ module test_preconditioning
         type(TDirectBendInversePrec) :: prec
         complex(rp) :: f, g
         real(rp) :: energy, tol, time
+        type(THamiltonian) :: ham
 
         tol = 1.0e-14_rp
         energy = 5.0_rp / phys_h0
 
         call get_model_parameters('model1', 'frozen_asym', params)
+        call ham%init(ns, nt, nb, params)
+
+        psi = (0.0_rp, 0.0_rp)
+        psi2 = (0.0_rp, 0.0_rp)
+
+        psi(0,0,2,2,1) = 1.0_rp
+        call ham%apply_op(psi, psi2, energy)
+        print *, sum(psi2)
+
+        psi = (0.0_rp, 0.0_rp)
+        psi2 = (0.0_rp, 0.0_rp)
+
+        psi(0,0,2,-2,1) = 1.0_rp
+        call ham%apply_op(psi, psi2, energy)
+        print *, sum(psi2)
+
+        stop
+
         call prec%init(ns, nt, nb, params)
-        !call prec%evaluate_matrices(energy)
+        call prec%evaluate_matrices(energy)
 
-        !f = sum(prec%matrices)
+        f = sum(prec%matrices)
         call prec%opt_evaluate_matrices(energy)
-       ! g = sum(prec%matrices)
+        g = sum(prec%matrices)
 
-       ! print *, f
-       ! print *, g
+        print *, f
+        print *, g
 
-       ! call test%assert(real(f), real(g), tol=tol)
-       ! call test%assert(aimag(f), aimag(g), tol=tol)
+        call test%assert(real(f), real(g), tol=tol)
+        call test%assert(aimag(f), aimag(g), tol=tol)
 
         call prec%lu_decomp()
         time = tick()
