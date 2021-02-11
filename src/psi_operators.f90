@@ -1152,6 +1152,7 @@ module psi_operators
             do it = 0, nt - 1
                 do is = 0, ns - 1
                     pa = psi(is,it,:,:)
+                    !call operator_rho2(pa, pa2, r00)
                     call restricted_operator_rho2(nbmin, pa, pa2, r00)
                     psi_out(is,it,:,:) = pa2(:,:)
                 end do

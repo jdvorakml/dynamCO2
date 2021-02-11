@@ -49,6 +49,7 @@ module restricted_emh0_operator
         ! lowest states for sym and asym stretches
         integer, private :: nsmin
         integer, private :: ntmin
+        integer, private :: nbmin
         ! vibrational frequencies
         real(rp), private :: omg_sym
         real(rp), private :: omg_bend
@@ -73,14 +74,15 @@ module restricted_emh0_operator
     ! nt = number of asymmetric stretch basis states
     ! nb = number of bending basis states
     ! omegas = [omg_sym, omg_bend, omg_asym] - vib freqs
-    subroutine init_emh0(self, nsmin, ntmin, ns, nt, nb, omegas, basis_mask)
+    subroutine init_emh0(self, nsmin, ntmin, nbmin, ns, nt, nb, omegas, basis_mask)
         class(TRestrictedOperatorEmH0), intent(inout) :: self
-        integer, intent(in) :: nsmin, ntmin, ns, nt, nb
+        integer, intent(in) :: nsmin, ntmin, nbmin, ns, nt, nb
         real(rp), intent(in) :: omegas(3)
         type(TBasisMask), optional, intent(in) :: basis_mask
 
         self%nsmin = nsmin
         self%ntmin = ntmin
+        self%nbmin = nbmin
         self%ns = ns
         self%nt = nt
         self%nb = nb
@@ -110,16 +112,17 @@ module restricted_emh0_operator
         class(TRestrictedOperatorEmH0), intent(inout) :: self
         real(rp), intent(in) :: tot_energy
         real(rp) :: en
-        integer :: is, it, ib, nsmax, ntmax
+        integer :: is, it, ib, nsmax, ntmax, nbmax
 
         nsmax = self%nsmin + self%ns - 1
         ntmax = self%ntmin + self%nt - 1
+        nbmax = self%nbmin + self%nb - 1
 
         if (allocated(self%aux_energies)) deallocate(self%aux_energies)
         allocate(self%aux_energies(self%nsmin:nsmax, self%ntmin:ntmax, & 
-            & 0:self%nb-1))
+            & self%nbmin:nbmax))
 
-        do ib = 0, self%nb - 1
+        do ib = self%nbmin, nbmax
             do it = self%ntmin, ntmax
                 do is = self%nsmin, nsmax
                     en = neutral_energy(is, it, ib, self%omg_sym, &
@@ -134,15 +137,16 @@ module restricted_emh0_operator
     ! apply operator (E - H0) to a vector, i.e return |psi> = (E-H0)|psi_in>
     subroutine apply_op_emh0(self, psi_in, psi)
         class(TRestrictedOperatorEmH0), intent(in) :: self
-        complex(rp), intent(in) :: psi_in(self%nsmin:,self%ntmin:,0:,-2:,:)
-        complex(rp), intent(out) :: psi(self%nsmin:,self%ntmin:,0:,-2:,:)
-        integer :: ns, nt, nb, is, it, ib, lb, j, d, nsmax, ntmax
+        complex(rp), intent(in) :: psi_in(self%nsmin:,self%ntmin:,self%nbmin:,-2:,:)
+        complex(rp), intent(out) :: psi(self%nsmin:,self%ntmin:,self%nbmin:,-2:,:)
+        integer :: ns, nt, nb, is, it, ib, lb, j, d, nsmax, ntmax, nbmax
 
         ns = size(psi, 1)
         nt = size(psi, 2)
         nb = size(psi, 3)
         nsmax = self%nsmin + ns - 1
         ntmax = self%ntmin + nt - 1
+        nbmax = self%nbmin + nb - 1
 
         if (ns /= self%ns) then
             stop 'TRestrictedOperatorEmH0%apply_op: Bad ns size! STOP'
@@ -157,7 +161,7 @@ module restricted_emh0_operator
         psi = (0.0_rp, 0.0_rp)
         
         do d = 1, 3
-            do ib = 0, nb - 1
+            do ib = self%nbmin, nbmax
                 j = lval(ib)
                 do lb = -j, j, 2
                     do it = self%ntmin, ntmax

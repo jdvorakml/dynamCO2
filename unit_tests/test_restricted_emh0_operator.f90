@@ -41,7 +41,8 @@ module test_restricted_emh0_operator
         complex(rp), allocatable :: rpsi(:,:,:,:,:), rpsi2(:,:,:,:,:)
         complex(rp) :: g, f
         real(rp) :: omg_sym, omg_bend, omg_asym, tol, energy
-        integer :: d, nsmin, nsmax, ntmin, ntmax, dns, dnt, is, it
+        integer :: d, nsmin, nsmax, ntmin, ntmax, dns, dnt, is, it, &
+            & ib, lb, nbmin, nbmax, dnb
 
         tol = 1.0e-14
         energy = 0.134_rp
@@ -61,22 +62,28 @@ module test_restricted_emh0_operator
         ntmax = it + dnt
         d = 1
 
-        allocate(rpsi(nsmin:nsmax, ntmin:ntmax,0:nb-1,-2:2,3))
-        allocate(rpsi2(nsmin:nsmax, ntmin:ntmax,0:nb-1,-2:2,3))
+        ib = 9
+        lb = 1
+        dnb = 6
+        nbmin = ib - dnb
+        nbmax = ib + dnb
+
+        allocate(rpsi(nsmin:nsmax, ntmin:ntmax,nbmin:nbmax,-2:2,3))
+        allocate(rpsi2(nsmin:nsmax, ntmin:ntmax,nbmin:nbmax,-2:2,3))
         rpsi = (0.0_rp, 0.0_rp)
         rpsi2 = (0.0_rp, 0.0_rp)
     
         psi = (0.0_rp, 0.0_rp)
-        psi(is,it,10,0,d) = (0.347_rp, -8.24_rp)
-        rpsi(is,it,10,0,d) = (0.347_rp, -8.24_rp)
+        psi(is,it,ib,lb,d) = (0.347_rp, -8.24_rp)
+        rpsi(is,it,ib,lb,d) = (0.347_rp, -8.24_rp)
 
         call emh0%init(ns, nt, nb, [omg_sym, omg_bend, omg_asym])
         call emh0%precalc_energies(energy)
         call emh0%apply_op(psi, psi2)
         g = sum(psi2)
 
-        call restricted_emh0%init(nsmin, ntmin, size(rpsi,1), size(rpsi,2), &
-            & nb, [omg_sym, omg_bend, omg_asym])
+        call restricted_emh0%init(nsmin, ntmin, nbmin, size(rpsi,1), size(rpsi,2), &
+            & size(rpsi,3), [omg_sym, omg_bend, omg_asym])
         call restricted_emh0%precalc_energies(energy)
         call restricted_emh0%apply_op(rpsi, rpsi2)
          f= sum(rpsi2)

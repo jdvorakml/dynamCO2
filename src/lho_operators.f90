@@ -1185,7 +1185,7 @@ module lho_operators
         ! (nmin, l)
         i = lval(nmin)
         do lb = -i, i, 2
-            pp = 2.0_rp * (nmin + 1) * phi(nmin+1,lb) &
+            pp = 2.0_rp * (nmin + 1) * phi(nmin,lb) &
                 & - sqrt(1.0_rp*(nmin+2)*(nmin+2)-lb*lb) * phi(nmin+2,lb)
             psi(nmin,lb) = fc * pp
         end do
@@ -1193,7 +1193,7 @@ module lho_operators
         ! (nmin+1, l)
         i = lval(nmin+1)
         do lb = -i, i, 2
-            pp = 2.0_rp * (nmin+1 + 1) * phi(nmin+1+1,lb) &
+            pp = 2.0_rp * (nmin+1 + 1) * phi(nmin+1,lb) &
                 & - sqrt(1.0_rp*(nmin+1+2)*(nmin+1+2)-lb*lb) * phi(nmin+1+2,lb)
             psi(nmin+1,lb) = fc * pp
         end do

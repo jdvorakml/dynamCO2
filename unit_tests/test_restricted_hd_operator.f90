@@ -39,35 +39,42 @@ module test_restricted_hd_operator
         complex(rp), allocatable :: rpsi(:,:,:,:,:), rpsi2(:,:,:,:,:)
         complex(rp) :: g, f
         real(rp) :: tol
-        integer :: d, nsmin, nsmax, ntmin, ntmax, dns, dnt, is, it
+        integer :: d, nsmin, nsmax, ntmin, ntmax, dns, dnt, is, it, nbmin, &
+            & nbmax, dnb, ib, lb
 
         tol = 1.0e-14
 
         call get_model_parameters('model1', 'full', model)
         params = model%hd_params
         is = 20
-        dns = 3
+        dns = 4
         nsmin = is - dns
         nsmax = is + dns 
         it = 7
-        dnt = 2
+        dnt = 4
         ntmin = it - dnt
         ntmax = it + dnt
         d = 1
 
-        allocate(rpsi(nsmin:nsmax, ntmin:ntmax,0:nb-1,-2:2,3))
-        allocate(rpsi2(nsmin:nsmax, ntmin:ntmax,0:nb-1,-2:2,3))
+        ib = 6
+        lb = 0
+        dnb = 6
+        nbmin = ib - dnb
+        nbmax = ib + dnb
+
+        allocate(rpsi(nsmin:nsmax, ntmin:ntmax,nbmin:nbmax,-2:2,3))
+        allocate(rpsi2(nsmin:nsmax, ntmin:ntmax,nbmin:nbmax,-2:2,3))
         rpsi = (0.0_rp, 0.0_rp)
         rpsi2 = (0.0_rp, 0.0_rp)
     
         psi = (0.0_rp, 0.0_rp)
-        psi(is,it,0,0,d) = (0.347_rp, -8.24_rp)
-        rpsi(is,it,0,0,d) = (0.347_rp, -8.24_rp)
+        psi(is,it,ib,lb,d) = (0.347_rp, -8.24_rp)
+        rpsi(is,it,ib,lb,d) = (0.347_rp, -8.24_rp)
 
         call hd_op(psi, psi2, params)
         g = sum(psi2)
 
-        call restricted_hd_op(nsmin, ntmin, rpsi, rpsi2, params)
+        call restricted_hd_op(nsmin, ntmin, nbmin, rpsi, rpsi2, params)
         f= sum(rpsi2)
 
         print *, g

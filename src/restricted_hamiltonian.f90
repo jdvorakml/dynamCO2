@@ -68,6 +68,7 @@ module restricted_hamiltonian
         ! lowest states for sym and asym stretches
         integer, private :: nsmin
         integer, private :: ntmin
+        integer, private :: nbmin
         character(:), allocatable, private :: model_name
         character(:), allocatable, private :: model_variant
         type(TBasisMask) :: basis_mask
@@ -98,10 +99,10 @@ module restricted_hamiltonian
     ! nb = number of bending basis states
     ! model_params - all necessary model parameters for dynamics
     ! print_unit_id - output unit, optional, default is stdout 
-    subroutine init_ham(self, nsmin, ntmin, ns, nt, nb, model, basis_mask, &
+    subroutine init_ham(self, nsmin, ntmin, nbmin, ns, nt, nb, model, basis_mask, &
             & print_unit_id) 
         class(TRestrictedHamiltonian), intent(inout) :: self
-        integer, intent(in) :: nsmin, ntmin, ns, nt, nb
+        integer, intent(in) :: nsmin, ntmin, nbmin, ns, nt, nb
         type(TModel), intent(in) :: model
         type(TBasisMask), optional, intent(in) :: basis_mask
         integer, optional, intent(in) :: print_unit_id
@@ -110,6 +111,7 @@ module restricted_hamiltonian
 
         self%nsmin = nsmin
         self%ntmin = ntmin
+        self%nbmin = nbmin
         self%ns = ns
         self%nt = nt
         self%nb = nb
@@ -136,6 +138,7 @@ module restricted_hamiltonian
         write(id, '(A)') 'Setting basis size...'
         write(id, '(A, I0)') 'nsmin = ', self%nsmin
         write(id, '(A, I0)') 'ntmin = ', self%ntmin
+        write(id, '(A, I0)') 'nbmin = ', self%nbmin
         write(id, '(A, I0)') 'ns_size = ', self%ns
         write(id, '(A, I0)') 'nt_size = ', self%nt
         write(id, '(A, I0)') 'nb_size = ', self%nb
@@ -147,10 +150,10 @@ module restricted_hamiltonian
 
         omegas = [model%omg_sym, model%omg_bend, model%omg_asym]
         write(id, '(A)') 'Initializing restricted E-H0 operator...'
-        call self%emh0%init(nsmin, ntmin, self%ns, self%nt, self%nb, omegas, &
+        call self%emh0%init(nsmin, ntmin, nbmin, self%ns, self%nt, self%nb, omegas, &
             & self%basis_mask)
         write(id, '(A)') 'Initializing restricted F(E) operator...'
-        call self%f_op%init(nsmin, ntmin, self%ns, self%nt, self%nb, omegas, &
+        call self%f_op%init(nsmin, ntmin, nbmin, self%ns, self%nt, self%nb, omegas, &
             & self%vde_parameters, self%basis_mask)
 
         write(id, '(A)') repeat('#', 79)
@@ -276,7 +279,7 @@ module restricted_hamiltonian
         !psi = psi + pp
         call add_psi1_to_psi2(pp, psi, self%basis_mask)
         ! Hd
-        call restricted_hd_op(self%nsmin, self%ntmin, psi_in, pp, &
+        call restricted_hd_op(self%nsmin, self%ntmin, self%nbmin, psi_in, pp, &
             & self%hd_parameters, self%basis_mask)
         !psi = psi - pp
         call add_multiple_of_psi1_to_psi2(-1.0_rp, pp, psi)

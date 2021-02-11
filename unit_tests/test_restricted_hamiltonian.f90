@@ -41,10 +41,11 @@ module test_restricted_hamiltonian
         complex(rp), allocatable :: rpsi(:,:,:,:,:), rpsi2(:,:,:,:,:)
         complex(rp) :: g, f
         real(rp) :: tol, energy, time
-        integer :: d, nsmin, nsmax, ntmin, ntmax, dns, dnt, is, it, nb2
+        integer :: d, nsmin, nsmax, ntmin, ntmax, dns, dnt, is, it, &
+            & nbmin, nbmax, ib, lb, dnb
 
         tol = 1.0e-14
-        energy = 0.134_rp
+        energy = 5.0_rp / phys_h0
 
         call get_model_parameters('model1', 'full', model)
 
@@ -52,21 +53,26 @@ module test_restricted_hamiltonian
         dns = 7
         nsmin = is - dns
         nsmax = is + dns 
-        it = 7
+        it = 6
         dnt = 4
         ntmin = it - dnt
         ntmax = it + dnt
         d = 1
-        nb2 = 8
 
-        allocate(rpsi(nsmin:nsmax, ntmin:ntmax,0:nb2-1,-2:2,3))
-        allocate(rpsi2(nsmin:nsmax, ntmin:ntmax,0:nb2-1,-2:2,3))
+        ib = 13
+        lb = 1
+        dnb = 7
+        nbmin = ib - dnb
+        nbmax = ib + dnb
+
+        allocate(rpsi(nsmin:nsmax, ntmin:ntmax,nbmin:nbmax,-2:2,3))
+        allocate(rpsi2(nsmin:nsmax, ntmin:ntmax,nbmin:nbmax,-2:2,3))
         rpsi = (0.0_rp, 0.0_rp)
         rpsi2 = (0.0_rp, 0.0_rp)
     
         psi = (0.0_rp, 0.0_rp)
-        psi(is,it,0,0,d) = (0.347_rp, -8.24_rp)
-        rpsi(is,it,0,0,d) = (0.347_rp, -8.24_rp)
+        psi(is,it,ib,lb,d) = (0.347_rp, -8.24_rp)
+        rpsi(is,it,ib,lb,d) = (0.347_rp, -8.24_rp)
 
         call ham%init(ns, nt, nb, model)
         call ham%apply_op(psi, psi2, energy)
@@ -76,8 +82,8 @@ module test_restricted_hamiltonian
         g = sum(psi2)
 
         time = tick()
-        call restricted_ham%init(nsmin, ntmin, size(rpsi,1), size(rpsi,2), &
-            & nb2, model)
+        call restricted_ham%init(nsmin, ntmin, nbmin, size(rpsi,1), size(rpsi,2), &
+            & size(rpsi,3), model)
         call restricted_ham%apply_op(rpsi, rpsi2, energy)
         time = tick()
         call restricted_ham%apply_op(rpsi, rpsi2, energy)
