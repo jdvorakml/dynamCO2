@@ -28,7 +28,7 @@ module wf_tools
     subroutine print_TPsiSym(self)
         class(TPsiSym), intent(in) :: self
 
-        print *,
+        print *
         print '(A)', 'Wave function - symmetry components:'
         print '(A, L)', '    p symmetry: ', self%p
         print '(A, L)', '    s symmetry: ', self%s
