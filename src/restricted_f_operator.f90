@@ -1152,8 +1152,8 @@ module restricted_f_operator
     ! herm_conjg - optional, default is False
     subroutine apply_op_f(self, psi_in, psi, herm_conjg)
         class(TRestrictedOperatorF), intent(inout) :: self    
-        complex(rp), intent(in) :: psi_in(self%nsmin:,self%ntmin:,0:,-2:,:)
-        complex(rp), intent(out) :: psi(self%nsmin:,self%ntmin:,0:,-2:,:)
+        complex(rp), intent(in) :: psi_in(self%nsmin:,self%ntmin:,self%nbmin:,-2:,:)
+        complex(rp), intent(out) :: psi(self%nsmin:,self%ntmin:,self%nbmin:,-2:,:)
         logical, optional, intent(in) :: herm_conjg
         complex(rp), allocatable :: psi1(:,:,:,:)
         complex(rp), allocatable :: psi2(:,:,:,:)
@@ -1195,27 +1195,27 @@ module restricted_f_operator
 
         call f_column1_op(self, psi_in(:,:,:,:,1), psi1, psi2, psi3, hconjg)
         !psi(:,:,:,:,1) = psi1
-        call add_vib1_to_vib2(psi1, psi(:,:,:,:,1), self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, psi1, psi(:,:,:,:,1), self%basis_mask)
         !psi(:,:,:,:,2) = psi2
-        call add_vib1_to_vib2(psi2, psi(:,:,:,:,2), self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, psi2, psi(:,:,:,:,2), self%basis_mask)
         !psi(:,:,:,:,3) = psi3
-        call add_vib1_to_vib2(psi3, psi(:,:,:,:,3), self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, psi3, psi(:,:,:,:,3), self%basis_mask)
 
         call f_column2_op(self, psi_in(:,:,:,:,2), psi1, psi2, psi3, hconjg)
         !psi(:,:,:,:,1) = psi(:,:,:,:,1) + psi1
-        call add_vib1_to_vib2(psi1, psi(:,:,:,:,1), self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, psi1, psi(:,:,:,:,1), self%basis_mask)
         !psi(:,:,:,:,2) = psi(:,:,:,:,2) + psi2
-        call add_vib1_to_vib2(psi2, psi(:,:,:,:,2), self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, psi2, psi(:,:,:,:,2), self%basis_mask)
         !psi(:,:,:,:,3) = psi(:,:,:,:,3) + psi3
-        call add_vib1_to_vib2(psi3, psi(:,:,:,:,3), self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, psi3, psi(:,:,:,:,3), self%basis_mask)
 
         call f_column3_op(self, psi_in(:,:,:,:,3), psi1, psi2, psi3, hconjg)
         !psi(:,:,:,:,1) = psi(:,:,:,:,1) + psi1
-        call add_vib1_to_vib2(psi1, psi(:,:,:,:,1), self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, psi1, psi(:,:,:,:,1), self%basis_mask)
         !psi(:,:,:,:,2) = psi(:,:,:,:,2) + psi2
-        call add_vib1_to_vib2(psi2, psi(:,:,:,:,2), self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, psi2, psi(:,:,:,:,2), self%basis_mask)
         !psi(:,:,:,:,3) = psi(:,:,:,:,3) + psi3
-        call add_vib1_to_vib2(psi3, psi(:,:,:,:,3), self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, psi3, psi(:,:,:,:,3), self%basis_mask)
 
         deallocate(psi1, psi2, psi3)
 
@@ -1258,35 +1258,35 @@ module restricted_f_operator
 
         ! precalculate right-hand side parts of Vpe_a * f(E-H0) * Vqe_a^*
         call restricted_rho2_on_psi(nbmin, psi_in, self%rho2in1, self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, psi_in, self%t2in1, self%basis_mask)
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, psi_in, self%t2in1, self%basis_mask)
         call restricted_Qp_on_psi(nbmin, psi_in, self%Qpin1, self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%Qpin1, self%Qp2in1, self%basis_mask)
-        call restricted_t_on_psi(nsmin, ntmin, self%Qpin1, self%tQpin1, self%basis_mask)
-        call restricted_t_on_psi(nsmin, ntmin, self%tQpin1, self%t2Qpin1, self%basis_mask)
+        call restricted_t_on_psi(nsmin, ntmin, nbmin, self%Qpin1, self%tQpin1, self%basis_mask)
+        call restricted_t_on_psi(nsmin, ntmin, nbmin, self%tQpin1, self%t2Qpin1, self%basis_mask)
 
-        call restricted_spoly_on_psi(nsmin, ntmin, psi_in, self%vpp0_in1, params%vpp0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, psi_in, self%vpp0_in1, params%vpp0%a%coefs, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%rho2in1, self%vpp2b1_rho2in1, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%rho2in1, self%vpp2b1_rho2in1, &
             & params%vpp2b%a1%coefs, self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%rho2in1, self%vpp2b2_rho2in1, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%rho2in1, self%vpp2b2_rho2in1, &
             & params%vpp2b%a2%coefs, self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%t2in1, self%vpp2u_t2in1, params%vpp2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%t2in1, self%vpp2u_t2in1, params%vpp2u%a%coefs, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%Qpin1, self%vps_Qpin1, params%vps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%Qpin1, self%vps_Qpin1, params%vps%a%coefs, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%t2Qpin1, self%wps_t2Qpin1, params%wps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%t2Qpin1, self%wps_t2Qpin1, params%wps%a%coefs, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%Qp2in1, self%wpp1_Qp2in1, params%wpp%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%Qp2in1, self%wpp1_Qp2in1, params%wpp%a1%coefs, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%Qp2in1, self%wpp2_Qp2in1, params%wpp%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%Qp2in1, self%wpp2_Qp2in1, params%wpp%a2%coefs, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%tQpin1, self%vpz_tQpin1, params%vpz%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%tQpin1, self%vpz_tQpin1, params%vpz%a%coefs, &
             & self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpz_tQpin1, self%pp2, self%f_e_vpz_vpz, hconjg, &
             & self%basis_mask)
-        call restricted_t_on_psi(nsmin, ntmin, self%pp2, self%pp, self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%vpz_t_vpz_tQpin1, params%vpz%a%coefs, &
+        call restricted_t_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, self%basis_mask)
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%vpz_t_vpz_tQpin1, params%vpz%a%coefs, &
             & self%basis_mask)
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1297,143 +1297,142 @@ module restricted_f_operator
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp0|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp0_in1, self%pp, self%f_e_vpp0_vpp0, hconjg, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%vpp0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%vpp0%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp0_in1, self%pp, self%f_e_vpp0_vpp2b1, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp0_in1, self%pp, self%f_e_vpp0_vpp2b2, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp0_in1, self%pp, self%f_e_vpp0_vpp2u, hconjg, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         ! (vpp0+vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp2b1*rho^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b1_rho2in1, self%pp, self%f_e_vpp0_vpp2b1, hconjg, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%vpp0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%vpp0%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_vpp2b1, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_vpp2b2, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_vpp2u, hconjg, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         ! (vpp0+vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp2b2*rho^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b2_rho2in1, self%pp, self%f_e_vpp0_vpp2b2, hconjg, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%vpp0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%vpp0%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b1_vpp2b2, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b2_vpp2b2, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b2_vpp2u, hconjg, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         ! (vpp0+vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp2u*t^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2u_t2in1, self%pp, self%f_e_vpp0_vpp2u, hconjg, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%vpp0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%vpp0%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2u_t2in1, self%pp, self%f_e_vpp2b1_vpp2u, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2u_t2in1, self%pp, self%f_e_vpp2b2_vpp2u, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2u_t2in1, self%pp, self%f_e_vpp2u_vpp2u, hconjg, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
-
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         ! F++_s |psi_in>
         ! (vps*Q- + wps*t^2*Q-) x vps*Q+|psi_in>
@@ -1441,42 +1440,42 @@ module restricted_f_operator
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vps%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vps_Qpin1, self%pp, self%f_e_vps_wps, hconjg, &
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp2, self%pp, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%wps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%wps%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi1, self%basis_mask)
 
         ! (vps*Q- + wps*t^2*Q-) x wps*t^2*Q+|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%wps_t2Qpin1, self%pp, self%f_e_vps_wps, hconjg, &
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vps%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wps_t2Qpin1, self%pp, self%f_e_wps_wps, hconjg, &
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp2, self%pp, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%wps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%wps%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi1, self%basis_mask)
 
         ! F++_p- |psi_in>
         ! (wpp1*Q-^2 + wpp2*Q-^2) x wpp1*Q+^2|psi_in>
@@ -1484,45 +1483,45 @@ module restricted_f_operator
             & self%basis_mask)
         call restricted_Qm2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a1%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp1_Qp2in1, self%pp, self%f_e_wpp1_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_Qm2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a2%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         ! (wpp1*Q-^2 + wpp2*Q-^2) x wpp2*Q+^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp2_Qp2in1, self%pp, self%f_e_wpp1_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_Qm2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a1%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp2_Qp2in1, self%pp, self%f_e_wpp2_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_Qm2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a2%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         ! F++_pz |psi_in>
         ! vpz*t*Q- x vpz*t*Q+
         call restricted_Qm_on_psi(nbmin, self%vpz_t_vpz_tQpin1, self%pp, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! FS+ element of F(E)
@@ -1534,93 +1533,93 @@ module restricted_f_operator
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vsp%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vsp%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         ! vsp*Q+ x vpp2b1*rho^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_vsp, hconjg, &
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vsp%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vsp%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         ! vsp*Q+ x vpp2b2*rho^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b2_vsp, hconjg, &
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vsp%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vsp%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         ! vsp*Q+ x vpp2u*t^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2u_t2in1, self%pp, self%f_e_vpp2u_vsp, hconjg, &
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vsp%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vsp%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         ! FS+_s |psi_in>
         ! (vss0 + vss2b*rho^2 + vss2u*t^2) x vps*Q+|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vps_Qpin1, self%pp, self%f_e_vps_vss0, hconjg, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%vss0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%vss0%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi2, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vps_Qpin1, self%pp, self%f_e_vps_vss2b, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vss2b%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vss2b%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vps_Qpin1, self%pp, self%f_e_vps_vss2u, hconjg, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vss2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vss2u%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         ! (vss0 + vss2b*rho^2 + vss2u*t^2) x wps*t^2*Q+|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%wps_t2Qpin1, self%pp, self%f_e_wps_vss0, hconjg, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%vss0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%vss0%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi2, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wps_t2Qpin1, self%pp, self%f_e_wps_vss2b, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vss2b%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vss2b%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wps_t2Qpin1, self%pp, self%f_e_wps_vss2u, hconjg, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vss2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vss2u%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         ! FS+_p- |psi_in>
         ! vsp*Q- x wpp1*Q+^2|psi_in>
@@ -1628,31 +1627,31 @@ module restricted_f_operator
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vsp%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vsp%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         ! vsp*Q- x wpp2*Q+^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp2_Qp2in1, self%pp, self%f_e_vsp_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vsp%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vsp%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         ! FS+_pz |psi_in>
         ! vsz*t x vpz*t*Q+|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpz_tQpin1, self%pp, self%f_e_vpz_vsz, hconjg, &
             & self%basis_mask)
-        call restricted_t_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vsz%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vsz%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! F-+ element of F(E)
@@ -1664,76 +1663,76 @@ module restricted_f_operator
             & self%basis_mask)
         call restricted_Qp2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a1%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp0_in1, self%pp, self%f_e_vpp0_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_Qp2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a2%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         ! (wpp1*Q+^2 + wpp2*Q+^2) x vpp2b1*rho^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_wpp1, hconjg, &
             & self%basis_mask)
         call restricted_Qp2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a1%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b1_rho2in1, self%pp, self%f_e_vpp2b1_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_Qp2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a2%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         ! (wpp1*Q+^2 + wpp2*Q+^2) x vpp2b2*rho^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b2_wpp1, hconjg, &
             & self%basis_mask)
         call restricted_Qp2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a1%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b2_rho2in1, self%pp, self%f_e_vpp2b2_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_Qp2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a2%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         ! (wpp1*Q+^2 + wpp2*Q+^2) x vpp2u*t^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2u_t2in1, self%pp, self%f_e_vpp2u_wpp1, hconjg, &
             & self%basis_mask)
         call restricted_Qp2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a1%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2u_t2in1, self%pp, self%f_e_vpp2u_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_Qp2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a2%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         ! F-+_s |psi_in>
         ! (vps*Q+ + wps*t^2*Q+) x vps*Q+|psi_in>
@@ -1741,120 +1740,120 @@ module restricted_f_operator
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vps%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vps_Qpin1, self%pp, self%f_e_vps_wps, hconjg, &
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp2, self%pp, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%wps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%wps%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi3, self%basis_mask)
 
         ! (vps*Q+ + wps*t^2*Q+) x wps*t^2*Q+|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%wps_t2Qpin1, self%pp, self%f_e_vps_wps, hconjg, &
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vps%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wps_t2Qpin1, self%pp, self%f_e_wps_wps, hconjg, &
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp2, self%pp, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%wps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%wps%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi3, self%basis_mask)
 
         ! F-+_p- |psi_in>
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x wpp1*Q+^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp1_Qp2in1, self%pp, self%f_e_vpp0_wpp1, hconjg, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%vpp0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%vpp0%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp1_Qp2in1, self%pp, self%f_e_vpp2b1_wpp1, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp1_Qp2in1, self%pp, self%f_e_vpp2b2_wpp1, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp1_Qp2in1, self%pp, self%f_e_vpp2u_wpp1, hconjg, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x wpp2*Q+^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp2_Qp2in1, self%pp, self%f_e_vpp0_wpp2, hconjg, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%vpp0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%vpp0%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp2_Qp2in1, self%pp, self%f_e_vpp2b1_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp2_Qp2in1, self%pp, self%f_e_vpp2b2_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp2_Qp2in1, self%pp, self%f_e_vpp2u_wpp2, hconjg, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         ! F-+_pz |psi_in>
         ! vpz*t*Q+ x vpz*t*Q+|psi_in>
         call restricted_Qp_on_psi(nbmin, self%vpz_t_vpz_tQpin1, self%pp, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
     end subroutine f_column1_op
     ! #########################################################################
@@ -1894,34 +1893,34 @@ module restricted_f_operator
         psi3 = (0.0_rp, 0.0_rp)
 
         ! precalculate right-hand side parts of Vpe_a * f(E-H0) * Vqe_a^*
-        call restricted_t_on_psi(nsmin, ntmin, psi_in, self%tin2, &
+        call restricted_t_on_psi(nsmin, ntmin, nbmin, psi_in, self%tin2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, psi_in, self%vsp_in2, params%vsp%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, psi_in, self%vsp_in2, params%vsp%a%coefs, &
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%vsp_in2, self%vsp_Qmin2, &
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%vsp_in2, self%vsp_Qpin2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, psi_in, self%vss0_in2, params%vss0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, psi_in, self%vss0_in2, params%vss0%a%coefs, &
             & self%basis_mask)
         
         call restricted_rho2_on_psi(nbmin, psi_in, self%pp, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%vss2b_rho2in2, params%vss2b%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%vss2b_rho2in2, params%vss2b%a%coefs, &
             & self%basis_mask)
-        call restricted_t_on_psi(nsmin, ntmin, self%tin2, self%pp, &
+        call restricted_t_on_psi(nsmin, ntmin, nbmin, self%tin2, self%pp, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%vss2u_t2in2, params%vss2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%vss2u_t2in2, params%vss2u%a%coefs, &
             & self%basis_mask)
 
-        call restricted_spoly_on_psi(nsmin, ntmin, self%tin2, self%vsz_tin2, params%vsz%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%tin2, self%vsz_tin2, params%vsz%a%coefs, &
             & self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vsz_tin2, self%pp, self%f_e_vpz_vsz, hconjg, &
             & self%basis_mask)
-        call restricted_t_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%vpz_t_vsz_tin2, params%vpz%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%vpz_t_vsz_tin2, params%vpz%a%coefs, &
             & self%basis_mask)
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -1932,37 +1931,37 @@ module restricted_f_operator
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vsp*Q-|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vsp_Qmin2, self%pp, self%f_e_vpp0_vsp, hconjg, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%vpp0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%vpp0%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vsp_Qmin2, self%pp, self%f_e_vpp2b1_vsp, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vsp_Qmin2, self%pp, self%f_e_vpp2b2_vsp, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vsp_Qmin2, self%pp, self%f_e_vpp2u_vsp, hconjg, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         ! F+S_s |psi_in>
         ! (vps*Q- + wps*t^2*Q-) x vss0|psi_in>
@@ -1970,63 +1969,63 @@ module restricted_f_operator
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vps%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vss0_in2, self%pp, self%f_e_wps_vss0, hconjg, &
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp2, self%pp, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%wps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%wps%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi1, self%basis_mask)
 
         ! (vps*Q- + wps*t^2*Q-) x vss2b*rho^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vss2b_rho2in2, self%pp, self%f_e_vps_vss2b, hconjg, &
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vps%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vss2b_rho2in2, self%pp, self%f_e_wps_vss2b, hconjg, &
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp2, self%pp, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%wps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%wps%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi1, self%basis_mask)
 
         ! (vps*Q- + wps*t^2*Q-) x vss2u*t^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vss2u_t2in2, self%pp, self%f_e_vps_vss2u, hconjg, &
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vps%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vss2u_t2in2, self%pp, self%f_e_wps_vss2u, hconjg, &
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp2, self%pp, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%wps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%wps%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi1, self%basis_mask)
 
         ! F+S_p- |psi_in>
         ! (wpp1*Q-^2 + wpp2*Q-^2) x vsp*Q+|psi_in>
@@ -2034,26 +2033,26 @@ module restricted_f_operator
             & self%basis_mask)
         call restricted_Qm2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a1%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vsp_Qpin2, self%pp, self%f_e_vsp_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_Qm2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a2%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         ! F+S_pz |psi_in>
         ! vpz*t*Q- x vsz*t|psi_in>
         call restricted_Qm_on_psi(nbmin, self%vpz_t_vsz_tin2, self%pp, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! FSS element of F(E)
@@ -2065,89 +2064,89 @@ module restricted_f_operator
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vsp%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vsp%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         ! FSS_s |psi_in>
         ! (vss0 + vss2b*rho^2 + vss2u*t^2) x vss0|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vss0_in2, self%pp, self%f_e_vss0_vss0, hconjg, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%vss0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%vss0%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi2, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vss0_in2, self%pp, self%f_e_vss0_vss2b, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vss2b%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vss2b%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vss0_in2, self%pp, self%f_e_vss0_vss2u, hconjg, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vss2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vss2u%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         ! (vss0 + vss2b*rho^2 + vss2u*t^2) x vss2b*rho^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vss2b_rho2in2, self%pp, self%f_e_vss0_vss2b, hconjg, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%vss0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%vss0%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi2, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vss2b_rho2in2, self%pp, self%f_e_vss2b_vss2b, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vss2b%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vss2b%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vss2b_rho2in2, self%pp, self%f_e_vss2b_vss2u, hconjg, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vss2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vss2u%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         ! (vss0 + vss2b*rho^2 + vss2u*t^2) x vss2u*t^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vss2u_t2in2, self%pp, self%f_e_vss0_vss2u, hconjg, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%vss0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%vss0%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi2, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vss2u_t2in2, self%pp, self%f_e_vss2b_vss2u, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vss2b%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vss2b%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vss2u_t2in2, self%pp, self%f_e_vss2u_vss2u, hconjg, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vss2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vss2u%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         ! FSS_p- |psi_in>
         ! vsp*Q- x vsp*Q+|psi_in>
@@ -2155,21 +2154,21 @@ module restricted_f_operator
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vsp%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vsp%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         ! FSS_pz |psi_in>
         ! vsz*t x vsz*t|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vsz_tin2, self%pp, self%f_e_vsz_vsz, hconjg, &
             & self%basis_mask)
-        call restricted_t_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vsz%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vsz%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! F-S element of F(E)
@@ -2181,19 +2180,19 @@ module restricted_f_operator
             & self%basis_mask)
         call restricted_Qp2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a1%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vsp_Qmin2, self%pp, self%f_e_vsp_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_Qp2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a2%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         ! F-S_s |psi_in>
         ! (vps*Q+ + wps*t^2*Q+) x vss0|psi_in>
@@ -2201,106 +2200,106 @@ module restricted_f_operator
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vps%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vss0_in2, self%pp, self%f_e_wps_vss0, hconjg, &
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp2, self%pp, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%wps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%wps%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi3, self%basis_mask)
 
         ! (vps*Q+ + wps*t^2*Q+) x vss2b*rho^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vss2b_rho2in2, self%pp, self%f_e_vps_vss2b, hconjg, &
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vps%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vss2b_rho2in2, self%pp, self%f_e_wps_vss2b, hconjg, &
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp2, self%pp, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%wps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%wps%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi3, self%basis_mask)
 
         ! (vps*Q+ + wps*t^2*Q+) x vss2u*t^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vss2u_t2in2, self%pp, self%f_e_vps_vss2u, hconjg, &
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vps%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vss2u_t2in2, self%pp, self%f_e_wps_vss2u, hconjg, &
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp2, self%pp, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%wps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%wps%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi3, self%basis_mask)
 
         ! F-S_p- |psi_in>
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vsp*Q+|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vsp_Qpin2, self%pp, self%f_e_vpp0_vsp, hconjg, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%vpp0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%vpp0%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vsp_Qpin2, self%pp, self%f_e_vpp2b1_vsp, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vsp_Qpin2, self%pp, self%f_e_vpp2b2_vsp, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vsp_Qpin2, self%pp, self%f_e_vpp2u_vsp, hconjg, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         ! F-S_pz |psi_in>
         ! vpz*t*Q+ x vsz*t|psi_in>
         call restricted_Qp_on_psi(nbmin, self%vpz_t_vsz_tin2, self%pp, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
   
     end subroutine f_column2_op
     ! #########################################################################
@@ -2346,38 +2345,38 @@ module restricted_f_operator
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, psi_in, self%rho2in3, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, psi_in, self%t2in3, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, psi_in, self%t2in3, &
             & self%basis_mask)
 
-        call restricted_spoly_on_psi(nsmin, ntmin, self%Qm2in3, self%wpp1_Qm2in3, params%wpp%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%Qm2in3, self%wpp1_Qm2in3, params%wpp%a1%coefs, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%Qm2in3, self%wpp2_Qm2in3, params%wpp%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%Qm2in3, self%wpp2_Qm2in3, params%wpp%a2%coefs, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%Qmin3, self%vps_Qmin3, params%vps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%Qmin3, self%vps_Qmin3, params%vps%a%coefs, &
             & self%basis_mask)
 
         call restricted_Qm_on_psi(nbmin, self%t2in3, self%pp, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%wps_t2Qmin3, params%wps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%wps_t2Qmin3, params%wps%a%coefs, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, psi_in, self%vpp0_in3, params%vpp0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, psi_in, self%vpp0_in3, params%vpp0%a%coefs, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%rho2in3, self%vpp2b1_rho2in3, params%vpp2b%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%rho2in3, self%vpp2b1_rho2in3, params%vpp2b%a1%coefs, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%rho2in3, self%vpp2b2_rho2in3, params%vpp2b%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%rho2in3, self%vpp2b2_rho2in3, params%vpp2b%a2%coefs, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%t2in3, self%vpp2u_t2in3, params%vpp2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%t2in3, self%vpp2u_t2in3, params%vpp2u%a%coefs, &
             & self%basis_mask)
 
-        call restricted_t_on_psi(nsmin, ntmin, self%Qmin3, self%pp, &
+        call restricted_t_on_psi(nsmin, ntmin, nbmin, self%Qmin3, self%pp, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%vpz_tQmin3, params%vpz%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%vpz_tQmin3, params%vpz%a%coefs, &
             & self%basis_mask)
         call f_energy_op(nsmin, ntmin, nbmin, self%vpz_tQmin3, self%pp, self%f_e_vpz_vpz, hconjg, &
             & self%basis_mask)
-        call restricted_t_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%vpz_t_vpz_tQmin3, params%vpz%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%vpz_t_vpz_tQmin3, params%vpz%a%coefs, &
             & self%basis_mask)
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2388,72 +2387,72 @@ module restricted_f_operator
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x wpp1*Q-^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp1_Qm2in3, self%pp, self%f_e_vpp0_wpp1, hconjg, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%vpp0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%vpp0%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp1_Qm2in3, self%pp, self%f_e_vpp2b1_wpp1, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp1_Qm2in3, self%pp, self%f_e_vpp2b2_wpp1, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp1_Qm2in3, self%pp, self%f_e_vpp2u_wpp1, hconjg, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x wpp2*Q-^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp2_Qm2in3, self%pp, self%f_e_vpp0_wpp2, hconjg, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%vpp0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%vpp0%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp2_Qm2in3, self%pp, self%f_e_vpp2b1_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp2_Qm2in3, self%pp, self%f_e_vpp2b2_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp2_Qm2in3, self%pp, self%f_e_vpp2u_wpp2, hconjg, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         ! F+-_s |psi_in>
         ! (vps*Q- + wps*t^2*Q-) x vps*Q-|psi_in>
@@ -2461,42 +2460,42 @@ module restricted_f_operator
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vps%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vps_Qmin3, self%pp, self%f_e_vps_wps, hconjg, &
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp2, self%pp, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%wps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%wps%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi1, self%basis_mask)
 
         ! (vps*Q- + wps*t^2*Q-) x wps*t^2*Q-|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%wps_t2Qmin3, self%pp, self%f_e_vps_wps, hconjg, &
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vps%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wps_t2Qmin3, self%pp, self%f_e_wps_wps, hconjg, &
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp2, self%pp, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%wps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%wps%a%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi1, self%basis_mask)
 
         ! F+-_p- |psi_in>
         ! (wpp1*Q-^2 + wpp2*Q-^2) x vpp0|psi_in>
@@ -2504,83 +2503,83 @@ module restricted_f_operator
             & self%basis_mask)
         call restricted_Qm2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a1%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp0_in3, self%pp, self%f_e_vpp0_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_Qm2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a2%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         ! (wpp1*Q-^2 + wpp2*Q-^2) x vpp2b1*rho^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_wpp1, hconjg, &
             & self%basis_mask)
         call restricted_Qm2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a1%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_Qm2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a2%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         ! (wpp1*Q-^2 + wpp2*Q-^2) x vpp2b2*rho^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b2_wpp1, hconjg, &
             & self%basis_mask)
         call restricted_Qm2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a1%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b2_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_Qm2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a2%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         ! (wpp1*Q-^2 + wpp2*Q-^2) x vpp2u*t^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2u_t2in3, self%pp, self%f_e_vpp2u_wpp1, hconjg, &
             & self%basis_mask)
         call restricted_Qm2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a1%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2u_t2in3, self%pp, self%f_e_vpp2u_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_Qm2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a2%coefs, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
 
         ! F+-_pz |psi_in>
         ! vpz*t*Q- x vpz*t*Q-|psi_in>
         call restricted_Qm_on_psi(nbmin, self%vpz_t_vpz_tQmin3, self%pp, &
             & self%basis_mask)
         !psi1 = psi1 + self%pp
-        call add_vib1_to_vib2(self%pp, psi1, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi1, self%basis_mask)
        
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
         ! FS- element of F(E)
@@ -2592,73 +2591,73 @@ module restricted_f_operator
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vsp%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vsp%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
         
         ! vsp*Q+ x wpp2*Q-^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp2_Qm2in3, self%pp, self%f_e_vsp_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vsp%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vsp%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
        
         ! FS-_s |psi_in>
         ! (vss0 + vss2b*rho^2 + vss2u*t^2) x vps*Q-|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vps_Qmin3, self%pp, self%f_e_vps_vss0, hconjg, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%vss0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%vss0%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi2, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vps_Qmin3, self%pp, self%f_e_vps_vss2b, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vss2b%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vss2b%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vps_Qmin3, self%pp, self%f_e_vps_vss2u, hconjg, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vss2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vss2u%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         ! (vss0 + vss2b*rho^2 + vss2u*t^2) x wps*t^2*Q-|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%wps_t2Qmin3, self%pp, self%f_e_wps_vss0, hconjg, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%vss0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%vss0%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi2, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wps_t2Qmin3, self%pp, self%f_e_wps_vss2b, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vss2b%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vss2b%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wps_t2Qmin3, self%pp, self%f_e_wps_vss2u, hconjg, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vss2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vss2u%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         ! FS-_p- |psi_in>
         ! vsp*Q- x vpp0|psi_in>
@@ -2666,51 +2665,51 @@ module restricted_f_operator
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vsp%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vsp%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         ! vsp*Q- x vpp2b1*rho^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_vsp, hconjg, &
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vsp%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vsp%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         ! vsp*Q- x vpp2b2*rho^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b2_vsp, hconjg, &
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vsp%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vsp%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         ! vsp*Q- x vpp2u*t^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2u_t2in3, self%pp, self%f_e_vpp2u_vsp, hconjg, &
             & self%basis_mask)
         call restricted_Qm_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vsp%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vsp%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
         ! FS-_pz |psi_in>
         ! vsz*t x vpz*t*Q-|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpz_tQmin3, self%pp, self%f_e_vpz_vsz, hconjg, &
             & self%basis_mask)
-        call restricted_t_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vsz%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vsz%a%coefs, &
             & self%basis_mask)
         !psi2 = psi2 + self%pp
-        call add_vib1_to_vib2(self%pp, psi2, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi2, self%basis_mask)
 
 
         ! ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -2723,38 +2722,38 @@ module restricted_f_operator
             & self%basis_mask)
         call restricted_Qp2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a1%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
     
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp1_Qm2in3, self%pp, self%f_e_wpp1_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_Qp2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a2%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         ! (wpp1*Q+^2 + wpp2*Q+^2) x wpp2*Q-^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp2_Qm2in3, self%pp, self%f_e_wpp1_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_Qp2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a1%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
     
         call f_energy_op(nsmin, ntmin, nbmin, self%wpp2_Qm2in3, self%pp, self%f_e_wpp2_wpp2, hconjg, &
             & self%basis_mask)
         call restricted_Qp2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%wpp%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%wpp%a2%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         ! F--_s |psi_in>
         ! (vps*Q+  + wps*t^2*Q+) x vps*Q-|psi_in>
@@ -2762,190 +2761,190 @@ module restricted_f_operator
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vps%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vps_Qmin3, self%pp, self%f_e_vps_wps, hconjg, &
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp2, self%pp, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%wps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%wps%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi3, self%basis_mask)
 
         ! (vps*Q+  + wps*t^2*Q+) x wps*t^2*Q-|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%wps_t2Qmin3, self%pp, self%f_e_vps_wps, hconjg, &
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vps%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%wps_t2Qmin3, self%pp, self%f_e_wps_wps, hconjg, &
             & self%basis_mask)
         call restricted_Qp_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp2, self%pp, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%wps%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%wps%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi3, self%basis_mask)
 
         ! F--_p- |psi_in>
         ! (vpp0 + vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp0|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp0_in3, self%pp, self%f_e_vpp0_vpp0, hconjg, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%vpp0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%vpp0%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp0_in3, self%pp, self%f_e_vpp0_vpp2b1, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp0_in3, self%pp, self%f_e_vpp0_vpp2b2, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp0_in3, self%pp, self%f_e_vpp0_vpp2u, hconjg, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         ! (vpp0+vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp2b1*rho^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b1_rho2in3, self%pp, self%f_e_vpp0_vpp2b1, hconjg, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%vpp0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%vpp0%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_vpp2b1, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_vpp2b2, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b1_rho2in3, self%pp, self%f_e_vpp2b1_vpp2u, hconjg, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         ! (vpp0+vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp2b2*rho^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b2_rho2in3, self%pp, self%f_e_vpp0_vpp2b2, hconjg, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%vpp0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%vpp0%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b1_vpp2b2, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b2_vpp2b2, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2b2_rho2in3, self%pp, self%f_e_vpp2b2_vpp2u, hconjg, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         ! (vpp0+vpp2b1*rho^2 + vpp2b2*rho^2 + vpp2u*t^2) x vpp2u*t^2|psi_in>
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2u_t2in3, self%pp, self%f_e_vpp0_vpp2u, hconjg, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp, self%pp2, params%vpp0%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, params%vpp0%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp2
-        call add_vib1_to_vib2(self%pp2, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp2, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2u_t2in3, self%pp, self%f_e_vpp2b1_vpp2u, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a1%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2u_t2in3, self%pp, self%f_e_vpp2b2_vpp2u, hconjg, &
             & self%basis_mask)
         call restricted_rho2_on_psi(nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2b%a2%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         call f_energy_op(nsmin, ntmin, nbmin, self%vpp2u_t2in3, self%pp, self%f_e_vpp2u_vpp2u, hconjg, &
             & self%basis_mask)
-        call restricted_t2_on_psi(nsmin, ntmin, self%pp, self%pp2, &
+        call restricted_t2_on_psi(nsmin, ntmin, nbmin, self%pp, self%pp2, &
             & self%basis_mask)
-        call restricted_spoly_on_psi(nsmin, ntmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
+        call restricted_spoly_on_psi(nsmin, ntmin, nbmin, self%pp2, self%pp, params%vpp2u%a%coefs, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
         ! F--_pz |psi_in>
         ! vpz*t*Q+ x vpz*t*Q-|psi_in>
         call restricted_Qp_on_psi(nbmin, self%vpz_t_vpz_tQmin3, self%pp, &
             & self%basis_mask)
         !psi3 = psi3 + self%pp
-        call add_vib1_to_vib2(self%pp, psi3, self%basis_mask)
+        call restricted_add_vib1_to_vib2(nbmin, self%pp, psi3, self%basis_mask)
 
     end subroutine f_column3_op
     ! #########################################################################

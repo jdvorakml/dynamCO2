@@ -1461,18 +1461,18 @@ module test_iter_methods
         print *, '||b - Ax|| = ', norm
         call test%assert(0.0_rp, norm, tol=tol)
 
-      !  ! BiCGStab with restart
-      !  psi = (0.0_rp, 0.0_rp)
-      !  call model%get_initial_state(ele_in, 'all', psi_in)
-      !  ! w
-      !  psi3 = psi_in
+        ! BiCGStab with restart
+        psi = (0.0_rp, 0.0_rp)
+        call model%get_initial_state(ele_in, 'all', psi_in)
+        ! w
+        psi3 = psi_in
 
-      !  call bicgstab2_solve_sep_sym_prec(model, psi_in, psi, psi3, &
-      !      & prec, tot_energy, stat, settings)
+        call bicgstab2_solve_sep_sym_prec(model, psi_in, psi, psi3, &
+            & prec, tot_energy, stat, settings)
 
-      !  call model%apply_op(psi, psi2, tot_energy)
-      !  norm = psi_norm(psi2 - psi_in)
-      !  print *, '||b - Ax|| = ', norm
+        call model%apply_op(psi, psi2, tot_energy)
+        norm = psi_norm(psi2 - psi_in)
+        print *, '||b - Ax|| = ', norm
 
 
     end subroutine test_cocg_solve_sep_sym_prec

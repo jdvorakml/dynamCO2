@@ -50,7 +50,7 @@ module preconditioning
         ! K(ns,nt) = matrices(:,:,ns,nt)
         complex(rp), allocatable :: matrices(:,:,:,:)
         ! store LU decompositions
-        complex(rp), allocatable :: lu(:,:,:,:)
+        !complex(rp), allocatable :: lu(:,:,:,:)
         ! store permutation vectors of LU decomp
         ! ipiv(:,ns,nt) is vector of row swaps (belonging to block K(ns,nt)
         integer, allocatable :: ipiv(:,:,:)
@@ -129,15 +129,15 @@ module preconditioning
             & print_unit_id=self%print_unit_id)
 
         write(id, '(A)') 'TDirectBendInversePrec: Evaluating matrices...'
-        do it = 0, 0 !self%nt - 1
-            do is = 0, 0 !self%ns- 1
+        do it = 0, self%nt - 1
+            do is = 0, self%ns- 1
                 ic = 1 
                 write(id, '(A, I0, A, I0)') '  evaluating for is = ', is, &
-                    & ', it = ', it
-                do p = 1, 3
-                    do jb = 0, self%nb- 1
-                        k = lval(jb)
-                        do kb = -k, k, 2
+                & ', it = ', it
+                do jb = 0, self%nb- 1
+                    k = lval(jb)
+                    do kb = -k, k, 2
+                        do p = 1, 3
                             ! basis vector
                             vector = (0.0_rp, 0.0_rp)
                             vector(is, it, jb, kb, p) = 1.0_rp
@@ -145,10 +145,10 @@ module preconditioning
                             call ham%apply_op(vector, column, total_energy)
 
                             ir = 1
-                            do q = 1, 3
-                                do ib = 0, self%nb - 1
-                                    j = lval(ib)
-                                    do lb = -j, j, 2
+                            do ib = 0, self%nb - 1
+                                j = lval(ib)
+                                do lb = -j, j, 2
+                                    do q = 1, 3
                                         self%matrices(ir, ic, is, it) = &
                                             & column(is, it, ib, lb, q)
                                         ir = ir + 1
@@ -156,7 +156,6 @@ module preconditioning
                                 end do
                             end do
                             ic = ic + 1
-
                         end do
                     end do
                 end do
@@ -202,7 +201,6 @@ module preconditioning
         write(id, '(A)') 'TDirectBendInversePrec: Evaluating matrices in &
             &optimized way...'
 
-        nbmin = 0
         dns = 4
         dnb = 6
         dnt = 2
@@ -226,19 +224,20 @@ module preconditioning
                     & ', it = ', it
 
                 ic = 1
-                do p = 1, 3
-                    do jb = 0, self%nb - 1
-                        nbmax = jb + dnb
-                        if (nbmax > self%nb - 1) nbmax = self%nb - 1
+                do jb = 0, self%nb - 1
+                    nbmin = jb - dnb
+                    if (nbmin < 0) nbmin = 0
+                    nbmax = jb + dnb
+                    if (nbmax > self%nb - 1) nbmax = self%nb - 1
+                    nb2 = nbmax - nbmin + 1
 
-                        nb2 = nbmax - nbmin + 1
+                    call rham%init(nsmin, ntmin, nbmin, ns2, nt2, nb2, &
+                        & self%model_params, &
+                        & print_unit_id=11)!self%print_unit_id)
 
-                        call rham%init(nsmin, ntmin, ns2, nt2, nb2, &
-                            & self%model_params, &
-                            & print_unit_id=11)!self%print_unit_id)
-
-                        k = lval(jb)
-                        do kb = -k, k, 2
+                    k = lval(jb)
+                    do kb = -k, k, 2
+                        do p = 1, 3
 
                             vector(is, it, jb, kb, p) = 1.0_rp
                             call rham%apply_op(vector(nsmin:nsmax, ntmin:ntmax, nbmin:nbmax,:,:), &
@@ -246,14 +245,13 @@ module preconditioning
                                 & total_energy)
 
                             ir = 1
-                            do q = 1, 3
-                                do ib = 0, self%nb - 1
-                                    j = lval(ib)
-                                    do lb = -j, j, 2
+                            do ib = 0, self%nb - 1
+                                j = lval(ib)
+                                do lb = -j, j, 2
+                                    do q = 1, 3
                                         self%matrices(ir, ic, is, it) = &
                                             & column(is, it, ib, lb, q)
                                         ir = ir + 1
-
                                     end do
                                 end do
                             end do
@@ -262,10 +260,11 @@ module preconditioning
                             vector(is, it, jb, kb, p) = 0.0_rp
                             column(nsmin:nsmax, ntmin:ntmax, nbmin:nbmax,:,:) &
                                 & = (0.0_rp, 0.0_rp)
-                        end do
-                        call rham%reset_current_energy()
 
+                        end do
                     end do
+                    call rham%reset_current_energy()
+
                 end do
             end do
         end do
@@ -291,8 +290,8 @@ module preconditioning
         time = tick()
         id = self%print_unit_id
 
-        if (allocated(self%lu)) deallocate(self%lu)
-        allocate(self%lu, mold=self%matrices)
+     !   if (allocated(self%lu)) deallocate(self%lu)
+     !   allocate(self%lu, mold=self%matrices)
  
         if (allocated(self%ipiv)) deallocate(self%ipiv)
         n = size(self%matrices, 1)
@@ -302,8 +301,8 @@ module preconditioning
         do it = 0, self%nt - 1
             do is = 0, self%ns - 1
                
-                self%lu(:,:,is,it) = self%matrices(:,:,is,it)
-                call zgetrf(n, n, self%lu(:,:,is,it), n, self%ipiv(:,is,it), &
+                !self%lu(:,:,is,it) = self%matrices(:,:,is,it)
+                call zgetrf(n, n, self%matrices(:,:,is,it), n, self%ipiv(:,is,it), &
                     & info)
                 if (info /= 0) write(id, *) 'lu_decomp: is = ', is, 'it = ', &
                     & it, 'zgetrf info = ', info
@@ -334,14 +333,14 @@ module preconditioning
         allocate(x(n))
         psi = (0.0_rp, 0.0_rp)
 
-        write(id, *) 'TDirectBendInversePrec: Applying preconditioner...'
+        !write(id, *) 'TDirectBendInversePrec: Applying preconditioner...'
         do it = 0, self%nt - 1
             do is = 0, self%ns - 1
 
                 call transform_multi_dim_bend_psi_to_one_dim(&
                     & psi_in(is,it,:,:,:), x)
     
-                call zgetrs('N', n, 1, self%lu(:,:,is,it), n, &
+                call zgetrs('N', n, 1, self%matrices(:,:,is,it), n, &
                     & self%ipiv(:,is,it), x, n, info)
 
                 if (info /= 0) write(id, *) 'apply_prec: is = ', is, 'it = ', &
@@ -381,7 +380,7 @@ module preconditioning
         allocate(x(n))
         psi = (0.0_rp, 0.0_rp)
 
-        write(id, *) 'TDirectBendInversePrec: Applying L preconditioner...'
+        !write(id, *) 'TDirectBendInversePrec: Applying L preconditioner...'
         do it = 0, self%nt - 1
             do is = 0, self%ns - 1
 
@@ -389,7 +388,7 @@ module preconditioning
                     & psi_in(is,it,:,:,:), x)
 
                 call zlaswp(1, x, n, 1, n, self%ipiv(:,is,it), 1)
-                call ztrtrs('L', 'N', 'U', n, 1, self%lu(:,:,is,it), &
+                call ztrtrs('L', 'N', 'U', n, 1, self%matrices(:,:,is,it), &
                     & n, x, n, info)
     
                 if (info /= 0) write(id, *) 'apply_L_prec: is = ', is, 'it = ', &

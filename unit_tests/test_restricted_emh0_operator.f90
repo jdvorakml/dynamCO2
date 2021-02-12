@@ -62,7 +62,7 @@ module test_restricted_emh0_operator
         ntmax = it + dnt
         d = 1
 
-        ib = 9
+        ib = 53
         lb = 1
         dnb = 6
         nbmin = ib - dnb

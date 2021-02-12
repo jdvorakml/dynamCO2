@@ -692,7 +692,7 @@ module test_psi_operators
             f = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
 
-            call restricted_spoly_on_psi(nsmin, ntmin, rpsi(:,:,:,:,d), &
+            call restricted_spoly_on_psi(nsmin, ntmin, 0, rpsi(:,:,:,:,d), &
                 & rpsi2(:,:,:,:,d), coefs, s0=s0)
             psi2 = (0.0_rp, 0.0_rp)
             psi2(nsmin:nsmax, ntmin:ntmax,:,:,:) = rpsi2(:,:,:,:,:)
@@ -758,7 +758,7 @@ module test_psi_operators
             f = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
 
-            call restricted_t_on_psi(nsmin, ntmin, rpsi(:,:,:,:,d), &
+            call restricted_t_on_psi(nsmin, ntmin, 0, rpsi(:,:,:,:,d), &
                 & rpsi2(:,:,:,:,d), t0=t0)
             psi2 = (0.0_rp, 0.0_rp)
             psi2(nsmin:nsmax, ntmin:ntmax,:,:,:) = rpsi2(:,:,:,:,:)
@@ -824,7 +824,7 @@ module test_psi_operators
             f = vib_fn_expansion_x_repr(psi2(:,:,:,:,d), xs, xt, r, phi, &
                 & s0=s0, t0=t0, r0=r0)
 
-            call restricted_t2_on_psi(nsmin, ntmin, rpsi(:,:,:,:,d), &
+            call restricted_t2_on_psi(nsmin, ntmin, 0, rpsi(:,:,:,:,d), &
                 & rpsi2(:,:,:,:,d), t0=t0)
             psi2 = (0.0_rp, 0.0_rp)
             psi2(nsmin:nsmax, ntmin:ntmax,:,:,:) = rpsi2(:,:,:,:,:)
@@ -866,7 +866,7 @@ module test_psi_operators
 
         is = 0
         it = 0
-        ib = 9
+        ib = 51
         lb = 1
         dnb = 4
         nbmin = ib - dnb
@@ -929,7 +929,7 @@ module test_psi_operators
 
         is = 0
         it = 0
-        ib = 9
+        ib = 51
         lb = 1
         dnb = 4
         nbmin = ib - dnb
@@ -993,7 +993,7 @@ module test_psi_operators
 
         is = 0
         it = 0
-        ib = 9
+        ib = 51
         lb = -1
         dnb = 4
         nbmin = ib - dnb
@@ -1057,7 +1057,7 @@ module test_psi_operators
 
         is = 0
         it = 0
-        ib = 9
+        ib = 51
         lb = 1
         dnb = 4
         nbmin = ib - dnb
@@ -1120,9 +1120,9 @@ module test_psi_operators
 
         is = 0
         it = 0
-        ib = 9
+        ib = 51
         lb = 1
-        dnb = 4
+        dnb = 5
         nbmin = ib - dnb
         nbmax = ib + dnb
 

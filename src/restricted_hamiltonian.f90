@@ -228,8 +228,8 @@ module restricted_hamiltonian
     ! herm_conjg - optional, default is False
     subroutine apply_op(self, psi_in, psi, tot_energy, herm_conjg)
         class(TRestrictedHamiltonian), intent(inout) :: self
-        complex(rp), intent(in) :: psi_in(self%nsmin:,self%ntmin:,0:,-2:,:)
-        complex(rp), intent(out) :: psi(self%nsmin:,self%ntmin:,0:,-2:,:)
+        complex(rp), intent(in) :: psi_in(self%nsmin:,self%ntmin:,self%nbmin:,-2:,:)
+        complex(rp), intent(out) :: psi(self%nsmin:,self%ntmin:,self%nbmin:,-2:,:)
         real(rp), intent(in) :: tot_energy
         logical, optional, intent(in) :: herm_conjg
         complex(rp), allocatable :: pp(:,:,:,:,:)
@@ -276,18 +276,19 @@ module restricted_hamiltonian
         psi = (0.0_rp, 0.0_rp)
         ! E - H0
         call self%emh0%apply_op(psi_in, pp)
-        !psi = psi + pp
-        call add_psi1_to_psi2(pp, psi, self%basis_mask)
+       ! psi = psi + pp
+        call restricted_add_psi1_to_psi2(self%nbmin, pp, psi, self%basis_mask)
+
         ! Hd
         call restricted_hd_op(self%nsmin, self%ntmin, self%nbmin, psi_in, pp, &
             & self%hd_parameters, self%basis_mask)
         !psi = psi - pp
-        call add_multiple_of_psi1_to_psi2(-1.0_rp, pp, psi)
+        call restricted_add_multiple_of_psi1_to_psi2(self%nbmin, -1.0_rp, pp, psi)
 
         ! F(E)
         call self%f_op%apply_op(psi_in, pp, hconjg)
         !psi = psi - pp
-        call add_multiple_of_psi1_to_psi2(-1.0_rp, pp, psi)
+        call restricted_add_multiple_of_psi1_to_psi2(self%nbmin, -1.0_rp, pp, psi)
 
         deallocate(pp)
 

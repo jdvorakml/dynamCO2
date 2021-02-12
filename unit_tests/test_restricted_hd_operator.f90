@@ -48,17 +48,17 @@ module test_restricted_hd_operator
         params = model%hd_params
         is = 20
         dns = 4
-        nsmin = is - dns
-        nsmax = is + dns 
+        nsmin = 0!is - dns
+        nsmax = ns-1!is + dns 
         it = 7
         dnt = 4
-        ntmin = it - dnt
-        ntmax = it + dnt
+        ntmin = 0!it - dnt
+        ntmax = nt-1!it + dnt
         d = 1
 
-        ib = 6
-        lb = 0
-        dnb = 6
+        ib = 21
+        lb = 1
+        dnb = 5
         nbmin = ib - dnb
         nbmax = ib + dnb
 

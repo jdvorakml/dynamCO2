@@ -166,11 +166,11 @@ module psi_operators
     !  ntmin are not necessary 0
     ! p(s) = poly_coefs(1) + poly_coefs(2) * s + poly_coefs(3) * s^2 + ...
     ! if s0 is given, then acting by polynomial in xs = x0 * s (xs in bohrs)
-    subroutine restricted_spoly_on_psi(nsmin, ntmin, psi, psi_out, &
+    subroutine restricted_spoly_on_psi(nsmin, ntmin, nbmin, psi, psi_out, &
             & poly_coefs, basis_mask, s0)
-        integer, intent(in) :: nsmin, ntmin
-        complex(rp), intent(in) :: psi(nsmin:,ntmin:,0:,-2:)
-        complex(rp), intent(out) :: psi_out(nsmin:,ntmin:,0:,-2:)
+        integer, intent(in) :: nsmin, ntmin, nbmin
+        complex(rp), intent(in) :: psi(nsmin:,ntmin:,nbmin:,-2:)
+        complex(rp), intent(out) :: psi_out(nsmin:,ntmin:,nbmin:,-2:)
         real(rp), intent(in) :: poly_coefs(:)
         type(TBasisMask), optional, intent(in) :: basis_mask
         real(rp), optional, intent(in) :: s0
@@ -178,21 +178,22 @@ module psi_operators
         complex(rp) :: pa2(nsmin:nsmin+size(psi,1)-1)
         complex(rp) :: phi(nsmin:nsmin+size(psi,1)-1)
         real(rp) :: s00
-        integer :: nt, nb, it, ib, lb, j, npoly, i, ntmax
+        integer :: nt, nb, it, ib, lb, j, npoly, i, ntmax, nbmax
         logical :: use_mask
 
         nt = size(psi, 2)
         nb = size(psi, 3)
         ntmax = ntmin + nt - 1
+        nbmax = nbmin + nb - 1
     
-        !psi_out = (0.0_rp, 0.0_rp)
+        psi_out = (0.0_rp, 0.0_rp)
         ! only initiate elements that are not set
-        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
 
         if (present(s0)) then
             s00 = s0
@@ -208,7 +209,7 @@ module psi_operators
 
         npoly = size(poly_coefs)
    
-        do ib = 0, nb - 1
+        do ib = nbmin, nbmax
             j = lval(ib)
             do lb = -j, j, 2
                 do it = ntmin, ntmax
@@ -306,31 +307,32 @@ module psi_operators
     !  to states (nsmin, ..., nsmax) and (ntmin, ..., ntmax) where nsmin, 
     !  ntmin are not necessary 0
     ! if t0 is given, then acting by operator xt = t0 * t (xt in bohrs)
-    subroutine restricted_t_on_psi(nsmin, ntmin, psi, psi_out, basis_mask, t0)
-        integer, intent(in) :: nsmin, ntmin
-        complex(rp), intent(in) :: psi(nsmin:,ntmin:,0:,-2:)
-        complex(rp), intent(out) :: psi_out(nsmin:,ntmin:,0:,-2:)
+    subroutine restricted_t_on_psi(nsmin, ntmin, nbmin, psi, psi_out, basis_mask, t0)
+        integer, intent(in) :: nsmin, ntmin, nbmin
+        complex(rp), intent(in) :: psi(nsmin:,ntmin:,nbmin:,-2:)
+        complex(rp), intent(out) :: psi_out(nsmin:,ntmin:,nbmin:,-2:)
         type(TBasisMask), optional, intent(in) :: basis_mask
         real(rp), optional, intent(in) :: t0
         complex(rp) :: pa(ntmin:ntmin+size(psi,2)-1)
         complex(rp) :: pa2(ntmin:ntmin+size(psi,2)-1)
         real(rp) :: t00
-        integer :: ns, nt, nb, is, ib, lb, j, nsmax
+        integer :: ns, nt, nb, is, ib, lb, j, nsmax, nbmax
         logical :: use_mask
 
         ns = size(psi, 1)
         nt = size(psi, 2)
         nb = size(psi, 3)
         nsmax = nsmin + ns - 1
+        nbmax = nbmin + nb - 1
 
-        !psi_out = (0.0_rp, 0.0_rp)
+        psi_out = (0.0_rp, 0.0_rp)
         ! only initiate elements that are not set
-        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
 
         ! if basis size in asymmetric stretch is 1, just return 0
         if (nt == 1) then 
@@ -350,7 +352,7 @@ module psi_operators
             use_mask = .false.
         end if
 
-        do ib = 0, nb - 1
+        do ib = nbmin, nbmax
             j = lval(ib)
             do lb = -j, j, 2
                 do is = nsmin, nsmax
@@ -439,31 +441,32 @@ module psi_operators
     !  to states (nsmin, ..., nsmax) and (ntmin, ..., ntmax) where nsmin, 
     !  ntmin are not necessary 0
     ! if t0 is given, then acting by operator xt = t0 * t (xt in bohrs)
-    subroutine restricted_t2_on_psi(nsmin, ntmin, psi, psi_out, basis_mask, t0)
-        integer, intent(in) :: nsmin, ntmin
-        complex(rp), intent(in) :: psi(nsmin:,ntmin:,0:,-2:)
-        complex(rp), intent(out) :: psi_out(nsmin:,ntmin:,0:,-2:)
+    subroutine restricted_t2_on_psi(nsmin, ntmin, nbmin, psi, psi_out, basis_mask, t0)
+        integer, intent(in) :: nsmin, ntmin, nbmin
+        complex(rp), intent(in) :: psi(nsmin:,ntmin:,nbmin:,-2:)
+        complex(rp), intent(out) :: psi_out(nsmin:,ntmin:,nbmin:,-2:)
         type(TBasisMask), optional, intent(in) :: basis_mask
         real(rp), optional, intent(in) :: t0
         complex(rp) :: pa(ntmin:ntmin+size(psi,2)-1)
         complex(rp) :: pa2(ntmin:ntmin+size(psi,2)-1)
         real(rp) :: t00
-        integer :: ns, nt, nb, is, ib, lb, j, nsmax
+        integer :: ns, nt, nb, is, ib, lb, j, nsmax, nbmax
         logical :: use_mask
 
         ns = size(psi, 1)
         nt = size(psi, 2)
         nb = size(psi, 3)
         nsmax = nsmin + ns - 1
+        nbmax = nbmin + nb - 1
 
-        !psi_out = (0.0_rp, 0.0_rp)
+        psi_out = (0.0_rp, 0.0_rp)
         ! only initiate elements that are not set
-        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
+      !  psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+      !  psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+      !  psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+      !  psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+      !  psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+      !  psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
 
         ! if basis size in asymmetric stretch is 1, just return 0
         if (nt == 1) then 
@@ -483,7 +486,7 @@ module psi_operators
             use_mask = .false.
         end if
 
-        do ib = 0, nb - 1
+        do ib = nbmin, nbmax
             j = lval(ib)
             do lb = -j, j, 2
                 do is = nsmin, nsmax
@@ -561,12 +564,12 @@ module psi_operators
 
         !psi_out = (0.0_rp, 0.0_rp)
         ! only initiate elements that are not set
-        !psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
-        !psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
-        !psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
-        !psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
-        !psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
-        !psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
 
         if (nb == 1) return
 
@@ -612,7 +615,8 @@ module psi_operators
         complex(rp), intent(out) :: psi_out(0:,0:,nbmin:,-2:)
         type(TBasisMask), optional, intent(in) :: basis_mask
         real(rp), optional, intent(in) :: r0
-        complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
+        complex(rp) :: pa(nbmin:nbmin+size(psi,3)-1,-2:2), &
+            & pa2(nbmin:nbmin+size(psi,3)-1,-2:2)
         real(rp) :: r00
         integer :: ns, nt, nb, is, it, n
         logical :: use_mask
@@ -621,14 +625,14 @@ module psi_operators
         nt = size(psi, 2)
         nb = size(psi, 3)
 
-        !psi_out = (0.0_rp, 0.0_rp)
+        psi_out = (0.0_rp, 0.0_rp)
         ! only initiate elements that are not set
-        !psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
-        !psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
-        !psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
-        !psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
-        !psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
-        !psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
 
         if (nb == 1) return
 
@@ -731,11 +735,12 @@ module psi_operators
     ! if r0 is given, then acting by operator r- = r0 * Q- (r- in bohrs)
     subroutine restricted_Qm_on_psi(nbmin, psi, psi_out, basis_mask, r0)
         integer, intent(in) :: nbmin
-        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
-        complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
+        complex(rp), intent(in) :: psi(0:,0:,nbmin:,-2:)
+        complex(rp), intent(out) :: psi_out(0:,0:,nbmin:,-2:)
         type(TBasisMask), optional, intent(in) :: basis_mask
         real(rp), optional, intent(in) :: r0
-        complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
+        complex(rp) :: pa(nbmin:nbmin+size(psi,3)-1,-2:2), &
+            & pa2(nbmin:nbmin+size(psi,3)-1,-2:2)
         real(rp) :: r00
         integer :: ns, nt, nb, is, it, n
         logical :: use_mask
@@ -744,14 +749,14 @@ module psi_operators
         nt = size(psi, 2)
         nb = size(psi, 3)
 
-        !psi_out = (0.0_rp, 0.0_rp)
+        psi_out = (0.0_rp, 0.0_rp)
         ! only initiate elements that are not set
-        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
 
         if (nb == 1) return
 
@@ -854,11 +859,12 @@ module psi_operators
     ! if r0 is given, then acting by operator r+^2 = (r0 * Q+)^2 (r+ in bohrs)
     subroutine restricted_Qp2_on_psi(nbmin, psi, psi_out, basis_mask, r0)
         integer, intent(in) :: nbmin
-        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
-        complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
+        complex(rp), intent(in) :: psi(0:,0:,nbmin:,-2:)
+        complex(rp), intent(out) :: psi_out(0:,0:,nbmin:,-2:)
         type(TBasisMask), optional, intent(in) :: basis_mask
         real(rp), optional, intent(in) :: r0
-        complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
+        complex(rp) :: pa(nbmin:nbmin+size(psi,3)-1,-2:2), &
+            & pa2(nbmin:nbmin+size(psi,3)-1,-2:2)
         real(rp) :: r00
         integer :: ns, nt, nb, is, it, n
         logical :: use_mask
@@ -867,14 +873,14 @@ module psi_operators
         nt = size(psi, 2)
         nb = size(psi, 3)
 
-        !psi_out = (0.0_rp, 0.0_rp)
+        psi_out = (0.0_rp, 0.0_rp)
         ! only initiate elements that are not set
-        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
 
         if (nb == 1) return
 
@@ -978,11 +984,12 @@ module psi_operators
     ! if r0 is given, then acting by operator r-^2 = (r0 * Q-)^2 (r- in bohrs)
     subroutine restricted_Qm2_on_psi(nbmin, psi, psi_out, basis_mask, r0)
         integer, intent(in) :: nbmin
-        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
-        complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
+        complex(rp), intent(in) :: psi(0:,0:,nbmin:,-2:)
+        complex(rp), intent(out) :: psi_out(0:,0:,nbmin:,-2:)
         type(TBasisMask), optional, intent(in) :: basis_mask
         real(rp), optional, intent(in) :: r0
-        complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
+        complex(rp) :: pa(nbmin:nbmin+size(psi,3)-1,-2:2), &
+            & pa2(nbmin:nbmin+size(psi,3)-1,-2:2)
         real(rp) :: r00
         integer :: ns, nt, nb, is, it, n
         logical :: use_mask
@@ -991,14 +998,14 @@ module psi_operators
         nt = size(psi, 2)
         nb = size(psi, 3)
 
-        !psi_out = (0.0_rp, 0.0_rp)
+        psi_out = (0.0_rp, 0.0_rp)
         ! only initiate elements that are not set
-        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
 
         if (nb == 1) return
 
@@ -1102,11 +1109,12 @@ module psi_operators
     ! if r0 is given, then acting by operator r^2 = (r0 * rho)^2 (r in bohrs)
     subroutine restricted_rho2_on_psi(nbmin, psi, psi_out, basis_mask, r0)
         integer, intent(in) :: nbmin
-        complex(rp), intent(in) :: psi(0:,0:,0:,-2:)
-        complex(rp), intent(out) :: psi_out(0:,0:,0:,-2:)
+        complex(rp), intent(in) :: psi(0:,0:,nbmin:,-2:)
+        complex(rp), intent(out) :: psi_out(0:,0:,nbmin:,-2:)
         type(TBasisMask), optional, intent(in) :: basis_mask
         real(rp), optional, intent(in) :: r0
-        complex(rp) :: pa(0:size(psi,3)-1,-2:2), pa2(0:size(psi,3)-1,-2:2)
+        complex(rp) :: pa(nbmin:nbmin+size(psi,3)-1,-2:2), &
+            & pa2(nbmin:nbmin+size(psi,3)-1,-2:2)
         real(rp) :: r00
         integer :: ns, nt, nb, is, it, n
         logical :: use_mask
@@ -1115,14 +1123,14 @@ module psi_operators
         nt = size(psi, 2)
         nb = size(psi, 3)
 
-        !psi_out = (0.0_rp, 0.0_rp)
+        psi_out = (0.0_rp, 0.0_rp)
         ! only initiate elements that are not set
-        psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
-        psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,0,:) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,2::2,1) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,2::2,-1) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,1::2,0) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,1::2,2) = (0.0_rp, 0.0_rp)
+       ! psi_out(:,:,1::2,-2) = (0.0_rp, 0.0_rp)
 
         if (nb == 1) return
 

@@ -64,9 +64,9 @@ module test_restricted_f_operator
         ntmax = it + dnt
         d = 1
 
-        ib = 10
-        lb = 0
-        dnb = 6
+        ib = 51
+        lb = 1
+        dnb = 7
         nbmin = ib - dnb
         nbmax = ib + dnb
 

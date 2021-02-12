@@ -1198,18 +1198,18 @@ module lho_operators
             psi(nmin+1,lb) = fc * pp
         end do
 
-     !   ! (0,0)
-     !   pp = phi(0,0) - phi(2,0)
-     !   psi(0,0) = r2 * pp
-     !   ! (1,l)
-     !   pp = 2.0_rp * phi(1,-1) - sqrt2 * phi(3,-1)
-     !   psi(1,-1) = r2 * pp
-     !   pp = 2.0_rp * phi(1,1) - sqrt2 * phi(3,1)
-     !   psi(1,1) = r2 * pp
+      !  ! (0,0)
+      !  pp = phi(0,0) - phi(2,0)
+      !  psi(0,0) = r2 * pp
+      !  ! (1,l)
+      !  pp = 2.0_rp * phi(1,-1) - sqrt2 * phi(3,-1)
+      !  psi(1,-1) = r2 * pp
+      !  pp = 2.0_rp * phi(1,1) - sqrt2 * phi(3,1)
+      !  psi(1,1) = r2 * pp
 
         do lb = -2, 2
             l2 = lb * lb
-            do i = nmin + 2 + mod(abs(lb + mod(nmin, 2)), 2) , nmax - 2, 2
+            do i = nmin + 2 + mod(abs(lb + mod(nmin, 2)), 2), nmax - 2, 2
                 pp = 2.0_rp * (i+1) * phi(i,lb) &
                     & - sqrt(1.0_rp*((i+2)*(i+2)-l2)) * phi(i+2,lb) &
                     & - sqrt(1.0_rp*(i*i-l2)) * phi(i-2,lb)
@@ -1220,15 +1220,15 @@ module lho_operators
         ! (n-2,l)
         i = lval(nmax-1)
         do lb = -i, i, 2
-            pp = 2.0_rp * (n-1) * phi(nmax-1,lb) &
+            pp = 2.0_rp * nmax * phi(nmax-1,lb) &
                 & - sqrt(1.0_rp*((nmax-1)*(nmax-1)-lb*lb)) * phi(nmax-3,lb)
             psi(nmax-1,lb) = fc * pp
         end do
         ! (n-1,l)
         i = lval(nmax)
         do lb = -i, i, 2
-            pp = 2.0_rp * n * phi(nmax,lb) &
-                & - sqrt(1.0_rp*((nmax)*(nmax)-lb*lb)) * phi(nmax-2,lb)
+            pp = 2.0_rp * (nmax + 1)  * phi(nmax,lb) &
+                & - sqrt(1.0_rp*(nmax*nmax-lb*lb)) * phi(nmax-2,lb)
             psi(nmax,lb) = fc * pp
         end do
 

@@ -10,7 +10,7 @@ module test_restricted_hamiltonian
     implicit none
 
     complex(rp), allocatable, private :: psi(:,:,:,:,:), psi2(:,:,:,:,:)
-    integer, parameter, private :: ns = 30, nt = 20, nb = 60
+    integer, parameter, private :: ns = 10, nt = 10, nb = 30
 
     contains
 
@@ -49,21 +49,21 @@ module test_restricted_hamiltonian
 
         call get_model_parameters('model1', 'full', model)
 
-        is = 20
+        is = 5
         dns = 7
-        nsmin = is - dns
-        nsmax = is + dns 
+        nsmin = 0!is - dns
+        nsmax = ns-1!is + dns 
         it = 6
         dnt = 4
-        ntmin = it - dnt
-        ntmax = it + dnt
+        ntmin = 0!it - dnt
+        ntmax = nt-1!it + dnt
         d = 1
 
         ib = 13
         lb = 1
-        dnb = 7
+        dnb = 6
         nbmin = ib - dnb
-        nbmax = ib + dnb
+        nbmax = nb - 1!ib + dnb
 
         allocate(rpsi(nsmin:nsmax, ntmin:ntmax,nbmin:nbmax,-2:2,3))
         allocate(rpsi2(nsmin:nsmax, ntmin:ntmax,nbmin:nbmax,-2:2,3))
@@ -71,8 +71,8 @@ module test_restricted_hamiltonian
         rpsi2 = (0.0_rp, 0.0_rp)
     
         psi = (0.0_rp, 0.0_rp)
-        psi(is,it,ib,lb,d) = (0.347_rp, -8.24_rp)
-        rpsi(is,it,ib,lb,d) = (0.347_rp, -8.24_rp)
+        psi(is,it,ib,lb,d) = 1.0_rp
+        rpsi(is,it,ib,lb,d) = 1.0_rp
 
         call ham%init(ns, nt, nb, model)
         call ham%apply_op(psi, psi2, energy)
@@ -95,6 +95,8 @@ module test_restricted_hamiltonian
 
         call test%assert(real(g), real(f), tol=tol)
         call test%assert(aimag(g), aimag(f), tol=tol)
+
+        deallocate(rpsi, rpsi2)
 
      !   do is = nsmin, nsmax
      !       print *, real(psi2(is,it,0,0,d)), real(rpsi2(is,it,0,0,d))
