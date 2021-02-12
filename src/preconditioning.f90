@@ -220,7 +220,7 @@ module preconditioning
                 if (nsmax > self%ns - 1) nsmax = self%ns - 1
                 ns2 = nsmax - nsmin + 1
 
-                write(id, '(A, I0, A, I0)') '  evaluating for is = ', is, &
+                write(id, '(A, I0, A, I0)') '  evaluating block for is = ', is, &
                     & ', it = ', it
                 flush(id)
 
@@ -298,7 +298,7 @@ module preconditioning
         n = size(self%matrices, 1)
         allocate(self%ipiv(n, 0:self%ns-1, 0:self%nt-1))
 
-        write(id, *) 'TDirectBendInversePrec: Calculating LU decompositions...'
+        write(id, '(A)') 'TDirectBendInversePrec: Calculating LU decompositions...'
         do it = 0, self%nt - 1
             do is = 0, self%ns - 1
                
