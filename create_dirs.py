@@ -105,12 +105,13 @@ if __name__ == '__main__':
         nb = int(lines[25].strip())
         sym = lines[29].strip()
         method = lines[34].strip()
-        tol = float(lines[36].strip())
+        use_dbi_prec = lines[36].strip()
+        tol = float(lines[38].strip())
         ctol = '%.2e' % tol
         # should be wave function saved?
-        save_wf = lines[45].strip()
+        save_wf = lines[47].strip()
         # main output dir
-        output_dir = lines[47].strip()
+        output_dir = lines[49].strip()
 
         # create directory name 
         #  "run_$MODEL_NAME.$MODEL_VARIANT.$EMINeV-$NE-$EMAXeV.$NS-$NT-$NB"
@@ -123,6 +124,8 @@ if __name__ == '__main__':
 
         if method != 'cocg':
             dirname += '.' + method
+        if use_dbi_prec == 'T':
+            dirname += '.dbi_prec'
         if ctol != '1.00e-06':
             dirname += '.' + ctol
         if sym != 'all':
@@ -142,7 +145,7 @@ if __name__ == '__main__':
                     path=path_option)
 
         # replace calc_dir in config file by the actual path
-        lines[49] = calc_dir + '\n'
+        lines[51] = calc_dir + '\n'
 
     with open(configfile, 'w') as f:
         f.writelines("%s" % c for c in lines)

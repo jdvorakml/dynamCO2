@@ -222,6 +222,7 @@ module preconditioning
 
                 write(id, '(A, I0, A, I0)') '  evaluating for is = ', is, &
                     & ', it = ', it
+                flush(id)
 
                 ic = 1
                 do jb = 0, self%nb - 1

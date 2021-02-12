@@ -148,6 +148,7 @@ module calc
         settings%reduce_basis = config%reduce_basis
         settings%sym = trim(config%sym)
         settings%iter_method = config%iter_method
+        settings%use_dbi_prec = config%use_dbi_prec
         settings%tol = config%tol
         settings%niter_max = config%niter_max
         settings%info = config%info

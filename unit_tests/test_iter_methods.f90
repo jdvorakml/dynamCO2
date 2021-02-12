@@ -1467,7 +1467,7 @@ module test_iter_methods
         ! w
         psi3 = psi_in
 
-        call bicgstab2_solve_sep_sym_prec(model, psi_in, psi, psi3, &
+        call bicgstab_solve_sep_sym_prec(model, psi_in, psi, psi3, &
             & prec, tot_energy, stat, settings)
 
         call model%apply_op(psi, psi2, tot_energy)

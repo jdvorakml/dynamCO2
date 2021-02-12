@@ -3,8 +3,7 @@ module iter_methods
     ! =========================================================================
     ! Solve (E-H)|psi> = |psi_in> using iterative methods
     ! =========================================================================
-    ! implemented methods: COCG, COCR, BiCG, BiCGStab, BiCGStab with
-    !  restart (bicgstab2)
+    ! implemented methods: COCG, COCR, BiCG, BiCGStab with restart
 
     use envir
     use lho_operators, only: lval
@@ -575,302 +574,6 @@ module iter_methods
 
     end subroutine bicg_solve_sep_sym
 
-
-    ! BiCGStab method to solve (E-H)|psi> = Vde|vib_in> <=> Ax = b 
-    ! the rhs vector b can contain all symmetries (p = p+ + p-, s, pz)
-    !  but they are treated separately in the iteration process
-    ! the end of iterations is given by the symmetry whose convergence is
-    !  the slowest
-    !
-    ! A - matrix A represented by instance of THamiltonian class
-    ! b - right-hand side vector b
-    ! x - on input - initial guess x0, on output - the solution x
-    ! w - such a vector that <w|r> /= 0
-    ! stat - optional output argument, 
-    !   stat = 0 - iteration process converged
-    !   stat = 1 -  no convergence occured - maximum number of iterations was
-    !    exceeded
-    ! settings - settings of iteration method
-    subroutine bicgstab_solve_sep_sym(A, b, x, w, tot_energy, stat, settings)
-        type(THamiltonian), intent(inout) :: A
-        complex(rp), intent(in) :: b(0:,0:,0:,-2:,:)
-        complex(rp), intent(inout) :: x(0:,0:,0:,-2:,:)
-        complex(rp), intent(in) :: w(0:,0:,0:,-2:,:)
-        real(rp), intent(in) :: tot_energy
-        integer, optional, intent(out) :: stat
-        type(TIterSettings), intent(in) :: settings
-        real(rp) :: tol, b_norm(3), r_norm(3), error(3), iter_time, time
-        integer :: id, niter, niter_max, i 
-        logical :: info, use_sym(3)
-        complex(rp), allocatable :: r(:,:,:,:,:)
-        complex(rp), allocatable :: s(:,:,:,:,:)
-        complex(rp), allocatable :: p(:,:,:,:,:)
-        complex(rp), allocatable :: Ap(:,:,:,:,:)
-        complex(rp), allocatable :: As(:,:,:,:,:)
-        complex(rp), allocatable :: pp(:,:,:,:,:)
-        complex(rp), allocatable :: pp2(:,:,:,:,:)
-        complex(rp) :: alpha(3), beta(3), kappa(3), lambda(3), &
-            & omega(3), omega1(3), omega2(3)
-        character(80) :: c1, c2
-        character(2) :: e_syms(3), e_sym
-        type(TPsiSym) :: syms
-
-        time = tick()
-        iter_time = 0.0_rp
-
-        id = settings%print_unit_id
-        tol = settings%tol
-        id = settings%print_unit_id
-        niter_max = settings%niter_max
-        info = settings%info
-
-        allocate(r, mold=x)
-        allocate(s, mold=x)
-        allocate(p, mold=x)
-        allocate(Ap, mold=x)
-        allocate(As, mold=x)
-        allocate(pp, mold=x)
-        allocate(pp2, mold=x)
-
-        r = (0.0_rp, 0.0_rp)
-        s = (0.0_rp, 0.0_rp)
-        p = (0.0_rp, 0.0_rp)
-        Ap = (0.0_rp, 0.0_rp)
-        As = (0.0_rp, 0.0_rp)
-        pp = (0.0_rp, 0.0_rp)
-        pp2 = (0.0_rp, 0.0_rp)
-
-        alpha = (0.0_rp, 0.0_rp)
-        beta = (0.0_rp, 0.0_rp)
-        kappa = (0.0_rp, 0.0_rp)
-        lambda = (0.0_rp, 0.0_rp)
-        omega = (0.0_rp, 0.0_rp)
-        omega1 = (0.0_rp, 0.0_rp)
-        omega2 = (0.0_rp, 0.0_rp)
-        b_norm = 0.0_rp
-        r_norm = 0.0_rp
-        error = 0.0_rp
-
-        e_syms(1) = 'p'
-        e_syms(2) = 's'
-        e_syms(3) = 'pz'
-
-        if (present(stat)) stat = 0
-
-        ! get symmetries of rhs vector b
-        call analyze_psi_sym(b, syms) 
-        use_sym = [syms%p, syms%s, syms%pz]
-
-        if (info) then
-            write(id, *)
-            write(id, '(A)') repeat('=', 79)
-            write(id, '(AA)') 'BiCGStab method with separated symmetries'
-            write(id, '(2A, L)') repeat(' ', 4), 'symmetries: p:  ', syms%p
-            write(id, '(2A, L)') repeat(' ', 4), '            s:  ', syms%s
-            write(id, '(2A, L)') repeat(' ', 4), '            pz: ', syms%pz
-            write(id, '(2A, G0.6, A)') repeat(' ', 4), 'E = ', &
-                & tot_energy * phys_h0, ' eV (tot_energy)'
-            write(id, '(3A)') repeat(' ', 4), 'model type = ', &
-                & trim(A%get_model_name())
-            write(id, '(2A, I0)') repeat(' ', 4), 'max iter = ', &
-                & niter_max
-
-            write(id, '(A)') repeat('=', 79)
-        end if
-
-        niter = 0
-
-        b_norm = psi_norm_sep_sym(b, syms, A%basis_mask)
-        ! r = b - A*x
-        call A%apply_op(x, r, tot_energy)
-        r = b - r
-
-        p = r
-        kappa = psi_dot_product_sep_sym(w, r, syms, A%basis_mask)
-        r_norm = psi_norm_sep_sym(r, syms, A%basis_mask)
-        
-        if (syms%p) error(1) = r_norm(1) / b_norm(1)
-        if (syms%s) error(2) = r_norm(2) / b_norm(2)
-        if (syms%pz) error(3) = r_norm(3) / b_norm(3)
-
-        if (info) then
-            write(c1, '(I0)') niter
-            c1 = 'niter = ' // trim(c1) // ','
-            c2 = '---'
-
-            write(id, '(A,I0)', advance='no') 'niter = ', niter
-            if (syms%p) then
-                write(id, '(A, G0.8)') ', error estimate: p sym  = ', error(1)
-            else
-                write(id, '(2A)') ', error estimate: p sym  = ', trim(c2)
-            end if
-            if (syms%s) then
-                write(id, '(3A, G0.8)') repeat(' ', len(trim(c1))), &
-                    & repeat(' ', 17), 's sym  = ', error(2)
-            else
-                write(id, '(4A)') repeat(' ', len(trim(c1))), &
-                    & repeat(' ', 17), 's sym  = ', trim(c2)
-            end if
-            if (syms%pz) then
-                write(id, '(3A, G0.8)') repeat(' ', len(trim(c1))), &
-                    & repeat(' ', 17), 'pz sym = ', error(3)
-            else
-                write(id, '(4A)') repeat(' ', len(trim(c1))), &
-                    & repeat(' ', 17), 'pz sym = ', trim(c2)
-            end if
-        end if
-
-
-        do while (max(error(1), error(2), error(3)) > tol)
-            niter = niter + 1
-
-            if (niter > niter_max) then
-                write(id, '(A)') 'bicgstab_solve_sep_sym: Maximum number of &
-                    &iterations has been EXCEEDED!'
-                if (present(stat)) stat = 1
-                exit
-            end if
-
-            if (info) iter_time = tick()
-
-            ! Ap
-            call A%apply_op(p, Ap, tot_energy)
-
-            lambda = psi_dot_product_sep_sym(w, Ap, syms, A%basis_mask)
-
-            if (syms%p) alpha(1) = kappa(1) / lambda(1)
-            if (syms%s) alpha(2) = kappa(2) / lambda(2)
-            if (syms%pz) alpha(3) = kappa(3) / lambda(3)
-
-            ! s = r - alpha * Ap
-            pp2 = (0.0_rp, 0.0_rp)
-            do i = 1, 3
-                if (use_sym(i)) then
-                    e_sym = e_syms(i)
-                    ! pp2 = pp2 - alpha * Ap
-                    call extract_sym_part_of_wf(e_sym, Ap, pp, A%basis_mask)
-                    call add_multiple_of_psi1_to_psi2(-alpha(i), &
-                        & pp, pp2, A%basis_mask)
-                end if
-            end do
-            s = r + pp2
-
-            call A%apply_op(s, As, tot_energy)
-
-            ! omega = <As|s> / <As|As>
-            omega1 = psi_dot_product_sep_sym(As, s, syms, A%basis_mask)
-            omega2 = psi_dot_product_sep_sym(As, As, syms, A%basis_mask)
-            if (syms%p) omega(1) = omega1(1) / omega2(1)
-            if (syms%s) omega(2) = omega1(2) / omega2(2)
-            if (syms%pz) omega(3) = omega1(3) / omega2(3)
-           
-            ! x = x + alpha * p + omega * s
-            do i = 1, 3
-                if (use_sym(i)) then
-                    e_sym = e_syms(i)
-                    ! x = x + alpha * p
-                    call extract_sym_part_of_wf(e_sym, p, pp, A%basis_mask)
-                    call add_multiple_of_psi1_to_psi2(alpha(i), pp, x, &
-                        & A%basis_mask)
-                    ! x = x + omega * s
-                    call extract_sym_part_of_wf(e_sym, s, pp, A%basis_mask)
-                    call add_multiple_of_psi1_to_psi2(omega(i), pp, x, &
-                        & A%basis_mask)
-                end if
-            end do
-
-            ! r = s - omega * As
-            pp2 = (0.0_rp, 0.0_rp)
-            do i = 1, 3
-                if (use_sym(i)) then
-                    e_sym = e_syms(i)
-                    ! pp2 = pp2 - omega * As
-                    call extract_sym_part_of_wf(e_sym, As, pp, A%basis_mask)
-                    call add_multiple_of_psi1_to_psi2(-omega(i), &
-                        & pp, pp2, A%basis_mask)
-                end if
-            end do
-            r = s + pp2
-
-            beta = kappa
-            kappa = psi_dot_product_sep_sym(w, r, syms, A%basis_mask)
-
-            if (syms%p) beta(1) = alpha(1) / omega(1) * kappa(1) / beta(1)
-            if (syms%s) beta(2) = alpha(2) / omega(2) * kappa(2) / beta(2)
-            if (syms%pz) beta(3) = alpha(3) / omega(3) * kappa(3) / beta(3)
-
-            ! p = r + beta * p - beta * omega * Ap
-            pp2 = (0.0_rp, 0.0_rp)
-            do i = 1, 3
-                if (use_sym(i)) then
-                    e_sym = e_syms(i)
-                    ! pp2 = pp2 + beta * p
-                    call extract_sym_part_of_wf(e_sym, p, pp, A%basis_mask)
-                    call add_multiple_of_psi1_to_psi2(beta(i), pp, pp2, &
-                        & A%basis_mask)
-
-                    ! pp2 = pp2 - beta * omega * Ap
-                    call extract_sym_part_of_wf(e_sym, Ap, pp, A%basis_mask)
-                    call add_multiple_of_psi1_to_psi2(-beta(i) * omega(i), &
-                        & pp, pp2, A%basis_mask)
-
-                end if
-            end do
-            p = r + pp2
-
-            r_norm = psi_norm_sep_sym(r, syms, A%basis_mask)
-
-            if (syms%p) error(1) = r_norm(1) / b_norm(1)
-            if (syms%s) error(2) = r_norm(2) / b_norm(2)
-            if (syms%pz) error(3) = r_norm(3) / b_norm(3)
-
-            if (info) then
-                write(c1, '(I0)') niter
-                c1 = 'niter = ' // trim(c1) // ','
-                c2 = '---'
-
-                write(id, '(A,I0)', advance='no') 'niter = ', niter
-                if (syms%p) then
-                    write(id, '(A, G0.8)') ', error estimate: p sym  = ', error(1)
-                else
-                    write(id, '(2A)') ', error estimate: p sym  = ', trim(c2)
-                end if
-                if (syms%s) then
-                    write(id, '(3A, G0.8)') repeat(' ', len(trim(c1))), &
-                        & repeat(' ', 17), 's sym  = ', error(2)
-                else
-                    write(id, '(4A)') repeat(' ', len(trim(c1))), &
-                        & repeat(' ', 17), 's sym  = ', trim(c2)
-                end if
-                if (syms%pz) then
-                    write(id, '(3A, G0.8)') repeat(' ', len(trim(c1))), &
-                        & repeat(' ', 17), 'pz sym = ', error(3)
-                else
-                    write(id, '(4A)') repeat(' ', len(trim(c1))), &
-                        & repeat(' ', 17), 'pz sym = ', trim(c2)
-                end if
-                write(id, '(A,A,G0.5,A)') repeat(' ', len(trim(c1))), &
-                    & ' iteration time = ', tock(iter_time), ' s'
-
-                if (mod(niter, 10) == 0) flush(id)
-
-            end if
-
-        end do
-
-        write(id, '(A,G0.6,A)') 'bicgstab_solve_sep_sym: tot_energy = ', &
-            & tot_energy * phys_h0, ' eV'
-        write(id, '(A,I0)') '                    number of iterations = ', niter
-        write(id, '(A,G0.6,A)') '                    total time = ', & 
-            & tock(time), ' s'
-        flush(id)
-        if (info) write(id, '(A)') repeat('#', 79)
-
-        deallocate(r, s, p, Ap, As, pp, pp2)
-
-    end subroutine bicgstab_solve_sep_sym
-
-
     ! BiCGStab method with restart to solve (E-H)|psi> = Vde|vib_in> <=> Ax = b 
     ! the rhs vector b can contain all symmetries (p = p+ + p-, s, pz)
     !  but they are treated separately in the iteration process
@@ -886,7 +589,7 @@ module iter_methods
     !   stat = 1 -  no convergence occured - maximum number of iterations was
     !    exceeded
     ! settings - settings of iteration method
-    subroutine bicgstab2_solve_sep_sym(A, b, x, w, tot_energy, stat, settings)
+    subroutine bicgstab_solve_sep_sym(A, b, x, w, tot_energy, stat, settings)
         type(THamiltonian), intent(inout) :: A
         complex(rp), intent(in) :: b(0:,0:,0:,-2:,:)
         complex(rp), intent(inout) :: x(0:,0:,0:,-2:,:)
@@ -1027,7 +730,7 @@ module iter_methods
             niter = niter + 1
 
             if (niter > niter_max) then
-                write(id, '(A)') 'bicgstab2_solve_sep_sym: Maximum number of &
+                write(id, '(A)') 'bicgstab_solve_sep_sym: Maximum number of &
                     &iterations has been EXCEEDED!'
                 if (present(stat)) stat = 1
                 exit
@@ -1148,7 +851,7 @@ module iter_methods
             end do
 
             if (restart) then
-                write(id, *) 'bicgstab2_solve_sep_sym: restarting iterations...'
+                write(id, *) 'bicgstab_solve_sep_sym: restarting iterations...'
                 w = r
                 p = r
                 kappa = psi_dot_product_sep_sym(w, r, syms, A%basis_mask)
@@ -1195,7 +898,7 @@ module iter_methods
 
         end do
 
-        write(id, '(A,G0.6,A)') 'bicgstab2_solve_sep_sym: tot_energy = ', &
+        write(id, '(A,G0.6,A)') 'bicgstab_solve_sep_sym: tot_energy = ', &
             & tot_energy * phys_h0, ' eV'
         write(id, '(A,I0)') '                    number of iterations = ', niter
         write(id, '(A,G0.6,A)') '                    total time = ', & 
@@ -1205,8 +908,7 @@ module iter_methods
 
         deallocate(r, s, p, Ap, As, pp, pp2)
 
-    end subroutine bicgstab2_solve_sep_sym
-
+    end subroutine bicgstab_solve_sep_sym
 
     ! COCR method to solve (E-H)|psi> = Vde|vib_in> <=> Ax = b,
     ! the rhs vector b can contain all symmetries (p = p+ + p-, s, pz)
@@ -1714,7 +1416,7 @@ module iter_methods
     end subroutine cocg_solve_sep_sym_prec
 
 
-    subroutine bicgstab2_solve_sep_sym_prec(A, b, x, w, prec, &
+    subroutine bicgstab_solve_sep_sym_prec(A, b, x, w, prec, &
             & tot_energy, stat, settings)
         type(THamiltonian), intent(inout) :: A
         complex(rp), intent(in) :: b(0:,0:,0:,-2:,:)
@@ -1869,7 +1571,7 @@ module iter_methods
             niter = niter + 1
 
             if (niter > niter_max) then
-                write(id, '(A)') 'bicgstab2_solve_sep_sym: Maximum number of &
+                write(id, '(A)') 'bicgstab_solve_sep_sym: Maximum number of &
                     &iterations has been EXCEEDED!'
                 if (present(stat)) stat = 1
                 exit
@@ -1999,7 +1701,7 @@ module iter_methods
             end do
 
             if (restart) then
-                write(id, *) 'bicgstab2_solve_sep_sym: restarting iterations...'
+                write(id, *) 'bicgstab_solve_sep_sym: restarting iterations...'
                 w = r
                 p = r
                 kappa = psi_dot_product_sep_sym(w, r, syms, A%basis_mask)
@@ -2046,7 +1748,7 @@ module iter_methods
 
         end do
 
-        write(id, '(A,G0.6,A)') 'bicgstab2_solve_sep_sym: tot_energy = ', &
+        write(id, '(A,G0.6,A)') 'bicgstab_solve_sep_sym: tot_energy = ', &
             & tot_energy * phys_h0, ' eV'
         write(id, '(A,I0)') '                    number of iterations = ', niter
         write(id, '(A,G0.6,A)') '                    total time = ', & 
@@ -2056,7 +1758,7 @@ module iter_methods
 
         deallocate(r, s, p, Ap, As, pp, pp2, z, v, t, u)
 
-    end subroutine bicgstab2_solve_sep_sym_prec
+    end subroutine bicgstab_solve_sep_sym_prec
 
     ! solve (E-H)|psi> = |psi_b>  <=> Ax=b
     ! arguments:
@@ -2340,143 +2042,5 @@ module iter_methods
         deallocate(r, p, q)
 
     end subroutine cocg_prec
-
-
-!    ! Biconjugated gradient (BiCG) method
-!    subroutine bicg_solve(psi_b, psi, tot_energy, tol, niter_max, info)
-!        complex(rp), intent(in) :: psi_b(0:,0:,0:,-2:,:)
-!        complex(rp), intent(inout) :: psi(0:,0:,0:,-2:,:)
-!        real(rp), intent(in) :: tot_energy
-!        real(rp), optional, intent(in) :: tol
-!        integer, optional, intent(in) :: niter_max
-!        logical, optional, intent(in) :: info
-!        real(rp) :: tolerance, b_norm, r_norm, error, iter_time, time
-!        integer :: nmax_iter, niter
-!        logical :: print_info
-!        complex(rp), allocatable :: y(:,:,:,:,:)
-!        complex(rp), allocatable :: r(:,:,:,:,:)
-!        complex(rp), allocatable :: s(:,:,:,:,:)
-!        complex(rp), allocatable :: p(:,:,:,:,:)
-!        complex(rp), allocatable :: q(:,:,:,:,:)
-!        complex(rp), allocatable :: Ap(:,:,:,:,:)
-!        complex(rp), allocatable :: Aq(:,:,:,:,:)
-!        complex(rp) :: alpha, beta, kappa, lambda
-!        character(80) :: c
-!    
-!        allocate(y, mold=psi)
-!        allocate(r, mold=psi)
-!        allocate(s, mold=psi)
-!        allocate(p, mold=psi)
-!        allocate(q, mold=psi)
-!        allocate(Ap, mold=psi)
-!        allocate(Aq, mold=psi)
-!
-!        y = (0.0_rp, 0.0_rp)
-!        r = (0.0_rp, 0.0_rp)
-!        s = (0.0_rp, 0.0_rp)
-!        p = (0.0_rp, 0.0_rp)
-!        q = (0.0_rp, 0.0_rp)
-!        Ap = (0.0_rp, 0.0_rp)
-!        Aq = (0.0_rp, 0.0_rp)
-!
-!        iter_time = 0.0_rp
-!        time = 0.0_rp
-!
-!        if (present(tol)) then
-!            tolerance = tol
-!        else
-!            tolerance = 1.0e-6_rp
-!        end if
-!
-!        if (present(niter_max)) then
-!            nmax_iter = niter_max
-!        else
-!            nmax_iter = 1000 * 10
-!        end if
-!
-!        if (present(info)) then
-!            print_info = info
-!        else
-!            print_info = .false.
-!        end if
-!
-!        if (print_info) time = tick()
-!
-!        niter = 0
-!        b_norm = psi_norm(psi_b)
-!
-!        ! r = b - Ax
-!        call full_op(psi, r, tot_energy)
-!        r = psi_b - r
-!        r_norm = psi_norm(r)
-!        ! s = c - A^T*y, assume c = b, y = 0
-!        s = psi_b
-!
-!        p = r
-!        q = s
-!        kappa = psi_dot_product(s, r)
-!        error = r_norm / b_norm
-!
-!        if (print_info) then
-!            print '(A,I0,A,G0.8)', 'bicg_solve: niter = ', niter, &
-!                & ', error estimate = ', error
-!        end if
-!
-!        do while (error > tolerance)
-!            niter = niter + 1
-!
-!            if (niter > nmax_iter) then
-!                print '(A)', 'bicg_solve: Maximum number of &
-!                    &iterations exceeded!'
-!                exit
-!            end if
-!
-!            if (print_info) iter_time = tick()
-!            ! Ap
-!            call full_op(p, Ap, tot_energy)
-!            ! A^T*q
-!            call full_op(q, Aq, tot_energy, herm_conjg=.true.)
-!
-!            lambda = psi_dot_product(q, Ap)
-!            alpha = kappa / lambda
-!            !print *, niter, 'kappa = ', kappa
-!            !print *, niter, 'lambda = ', lambda
-!            !print *, niter, 'alpha = ', alpha
-!
-!            psi = psi + alpha * p
-!            r = r - alpha * Ap
-!            y = y + conjg(alpha) * q
-!            s = s - conjg(alpha) * Aq
-!
-!            beta = kappa
-!            kappa = psi_dot_product(s, r)
-!            beta = kappa / beta
-!            !print *, niter, 'beta = ', beta
-!
-!            p = r + beta * p
-!            q = s + conjg(beta) * q
-!
-!            r_norm = psi_norm(r)
-!            error = r_norm / b_norm
-!
-!            if (print_info) then
-!                print '(A,I0,A,G0.8)', 'bicg_solve: niter = ', niter, &
-!                    & ', error estimate = ', error
-!
-!                write(c, '(I0)') niter
-!                c = 'bicg_solve: niter = ' // trim(c) // ','
-!                print '(A,A,G0.5,A)', repeat(' ', len(trim(c))), &
-!                    & ' iteration time = ', tock(iter_time), ' s'
-!             end if
-!
-!        end do
-!
-!        if (print_info) then
-!            print '(A,G0.5,A)', 'bicg_solve: total time = ', tock(time), ' s'
-!        end if
-!
-!        deallocate(y, r, s, p, q, Ap, Aq)
-!
-!    end subroutine bicg_solve
 
 end module iter_methods

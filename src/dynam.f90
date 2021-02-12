@@ -39,6 +39,8 @@ module dynam
         character(3) :: sym = 'all'
         ! iterative method
         character(80) :: iter_method = 'cocg'
+        ! use DirectBendInverse preconditioning
+        logical :: use_dbi_prec= .false.
         ! stopping tolerance of iteration method
         ! stop when ||r||/||b|| < tol
         real(rp) :: tol = 1.0e-6_rp
@@ -97,6 +99,8 @@ module dynam
         write(id, '(2A)') 'model variant = ', trim(settings%model_variant)
         write(id, '(2A)') 'symmetry = ', settings%sym
         write(id, '(2A)') 'iterative method = ', settings%iter_method
+        write(id, '(A, L)') 'use DirectBendInverse preconditioning = ', &
+            & settings%use_dbi_prec
         write(id, '(A, G0.6)') 'tol = ', settings%tol
         write(id, '(A, I0)') 'niter_max = ', settings%niter_max
         write(id, '(A, L)') 'info = ', settings%info
@@ -180,6 +184,7 @@ module dynam
         complex(rp), allocatable :: psi2(:,:,:,:,:)
         real(rp) :: tot_energy
         type(THamiltonian) :: model
+        type(TDirectBendInversePrec) :: dbi_prec
         type(TIterSettings) :: iter_settings
         integer :: id, ns, nt, nb
         character(200) :: path, filename, echar
@@ -212,55 +217,67 @@ module dynam
         iter_settings%restart_tol = settings%restart_tol
 
         ! solve linear system Ax = b
-        if (trim(settings%iter_method) == 'cocg') then
+        if (settings%use_dbi_prec) then
 
-            call cocg_solve_sep_sym(model, psi_in, psi, tot_energy, stat, &
-                & iter_settings)
+            call dbi_prec%init(ns, nt, nb, model_params, &
+                & print_unit_id=settings%print_unit_id)
+            call dbi_prec%opt_evaluate_matrices(tot_energy)
+            call dbi_prec%lu_decomp()
 
-        else if (trim(settings%iter_method) == 'cocr') then
+            if (trim(settings%iter_method) == 'cocg') then
+                call cocg_solve_sep_sym_prec(model, psi_in, psi, dbi_prec, &
+                    & tot_energy, stat, iter_settings)
+            else if (trim(settings%iter_method) == 'bicgstab') then
+                allocate(psi_in2, mold=psi)
+                ! auxiliary vector w
+                psi_in2 = psi_in
+    
+                call bicgstab_solve_sep_sym_prec(model, psi_in, psi, psi_in2, &
+                    & dbi_prec, tot_energy, stat, iter_settings)
+    
+                deallocate(psi_in2)
+             else
+                stop 'dynamics: Unknown iteration method or DirectBendInverse&
+                    & preconditioning is not implemented! STOP'
+            end if
 
-            call cocr_solve_sep_sym(model, psi_in, psi, tot_energy, stat, &
-                & iter_settings)
+        else
 
-        else if (trim(settings%iter_method) == 'bicg') then
-
-            allocate(psi_in2, mold=psi)
-            allocate(psi2, mold=psi)
-
-            ! BiCG simultaneoustly solves A^T* y = c
-            ! c
-            psi_in2 = psi_in
-            ! y 
-            psi2 = (0.0_rp, 0.0_rp)
-
-            call bicg_solve_sep_sym(model, psi_in, psi, psi_in2, psi2, &
-                & tot_energy, stat, iter_settings)
-
-            deallocate(psi_in2, psi2)
-
-        else if (trim(settings%iter_method) == 'bicgstab') then
-
-            allocate(psi_in2, mold=psi)
-            ! auxiliary vector w
-            psi_in2 = psi_in
-
-            call bicgstab_solve_sep_sym(model, psi_in, psi, psi_in2, &
-                & tot_energy, stat, iter_settings)
-
-            deallocate(psi_in2)
-
-        else if (trim(settings%iter_method) == 'bicgstab2') then
-
-            allocate(psi_in2, mold=psi)
-            ! auxiliary vector w
-            psi_in2 = psi_in
-
-            call bicgstab2_solve_sep_sym(model, psi_in, psi, psi_in2, &
-                & tot_energy, stat, iter_settings)
-
-            deallocate(psi_in2)
-         else
-            stop 'dynamics: Unknown iteration method! STOP'
+            if (trim(settings%iter_method) == 'cocg') then
+                call cocg_solve_sep_sym(model, psi_in, psi, tot_energy, stat, &
+                    & iter_settings)
+    
+            else if (trim(settings%iter_method) == 'cocr') then
+                call cocr_solve_sep_sym(model, psi_in, psi, tot_energy, stat, &
+                    & iter_settings)
+    
+            else if (trim(settings%iter_method) == 'bicg') then
+                allocate(psi_in2, mold=psi)
+                allocate(psi2, mold=psi)
+    
+                ! BiCG simultaneoustly solves A^T* y = c
+                ! c
+                psi_in2 = psi_in
+                ! y 
+                psi2 = (0.0_rp, 0.0_rp)
+    
+                call bicg_solve_sep_sym(model, psi_in, psi, psi_in2, psi2, &
+                    & tot_energy, stat, iter_settings)
+    
+                deallocate(psi_in2, psi2)
+    
+            else if (trim(settings%iter_method) == 'bicgstab') then
+                allocate(psi_in2, mold=psi)
+                ! auxiliary vector w
+                psi_in2 = psi_in
+    
+                call bicgstab_solve_sep_sym(model, psi_in, psi, psi_in2, &
+                    & tot_energy, stat, iter_settings)
+    
+                deallocate(psi_in2)
+             else
+                stop 'dynamics: Unknown iteration method! STOP'
+            end if
         end if
 
         ! save wave function coefficients to file

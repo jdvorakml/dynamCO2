@@ -31,6 +31,8 @@ module config_def
         character(3) :: sym = 'all'
         ! iterative method
         character(80) :: iter_method = 'cocg'
+        ! use DirectBendInverse preconditioning
+        logical :: use_dbi_prec= .false.
         ! stopping tolerance of iteration method
         ! stop when ||r||/||b|| < tol
         real(rp) :: tol = 1.0e-6_rp
@@ -110,9 +112,10 @@ module config_def
         write(id, '(2A)') '#', repeat('-', 70)
         write(id, '(A)') '# Iterations'
         write(id, '(2A)') '#', repeat('-', 70)
-        write(id, '(A)') '# iterative method (cocg, cocr, bicg, bicgstab, &
-            &bicgstab2):'
+        write(id, '(A)') '# iterative method (cocg, cocr, bicg, bicgstab):'
         write(id, '(A)') trim(self%iter_method)
+        write(id, '(A)') '# use DirectBendInverse preconditioning (T or F):'
+        write(id, '(l)') self%use_dbi_prec
         write(id, '(A)') '# tolerance:'
         write(id, '(G0.8)') self%tol
         write(id, '(A)') '# maximum number of iterations:'
@@ -180,6 +183,8 @@ module config_def
         end do
         read(id, *) c
         self%iter_method = trim(c)
+        read(id, *) c
+        read(id, *) self%use_dbi_prec
         read(id, *) c
         read(id, *) self%tol
         read(id, *) c
