@@ -1038,7 +1038,7 @@ module restricted_f_operator
         if (allocated(self%vpz_t_vpz_tQmin3)) deallocate(self%vpz_t_vpz_tQmin3)
 
         allocate(self%pp(nsmin:nsmax, ntmin:ntmax, nbmin:nbmax, -2:2))
-        allocate(self%pp2, mold=self%pp)
+        allocate(self%pp2(nsmin:nsmax, ntmin:ntmax, nbmin:nbmax, -2:2))
 
         ! auxiliary arrays for f_column1_op
         allocate(self%rho2in1(nsmin:nsmax, ntmin:ntmax, nbmin:nbmax, -2:2))
