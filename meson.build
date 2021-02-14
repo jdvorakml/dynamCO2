@@ -39,8 +39,34 @@ if meson.get_compiler('fortran').get_id() == 'gcc'
         ]
 endif
 
+
 # flags for linking
-link_flags = ['-fopenmp']
+my_depend = []
+# use_mkl option in meson_options.txt file
+# can be changed by
+#    meson configure -Duse_mkl=true
+if get_option('use_mkl')
+
+    message('Using MKL')
+    link_flags = ['-fopenmp',
+                  '-L${MKLROOT}/lib/intel64',
+                  '-Wl,--no-as-needed',
+                  '-lmkl_gf_lp64',
+                  '-lmkl_gnu_thread',
+                  '-lmkl_core',
+                  '-lgomp',
+                  '-lpthread',
+                  '-lm',
+                  '-ldl',
+                  ]
+else
+
+    message('Using LAPACK')
+    link_flags = ['-fopenmp']
+    lapack = meson.get_compiler('fortran').find_library('lapack')
+    my_depend += lapack
+
+endif
 
 if get_option('buildtype').startswith('debug')
     extra_flags = debug_flags
@@ -123,7 +149,6 @@ test_modules = [
         'test_wf_tools',
         ]
 
-lapack = meson.get_compiler('fortran').find_library('lapack')
 
 # compile shared library
 mylib = shared_library(libname,
@@ -132,7 +157,7 @@ mylib = shared_library(libname,
         install_dir: lib_dir,
         fortran_args: extra_flags,
         link_args: link_flags,
-        dependencies: lapack,
+        dependencies: my_depend,
        )
 
 # make executable
@@ -143,7 +168,7 @@ executable(projectexe,
         install_dir: bin_dir,
         fortran_args: extra_flags,
         link_args: link_flags,
-        dependencies: lapack,
+        dependencies: my_depend,
         )
 
 # install fortran *.mod files to inc_dir
@@ -177,6 +202,7 @@ zofu_inc = join_paths(home, '.local/include')
 
 zofu = meson.get_compiler('fortran').find_library('zofu', required: false)
 zofu_driver = find_program('zofu-driver', required: false)
+test_depend = my_depend + [zofu]
 
 # compile test only if there is zofu installed
 if zofu.found() and zofu_driver.found()
@@ -196,7 +222,7 @@ if zofu.found() and zofu_driver.found()
         test_exe = executable(exename,
                 [test_driver, test_src],
                 link_with: mylib,
-                dependencies: [zofu, lapack],
+                dependencies: test_depend,
                 include_directories: zofu_inc,
                 fortran_args: extra_flags,
                )
