@@ -46,11 +46,10 @@ module preconditioning
         ! size of bend-discrete block (nb,lb,d)
         integer :: n
         type(TModel), private :: model_params
-        ! array to store diagonal blocks of preconditioner
-        ! K(ns,nt) = matrices(:,:,ns,nt)
+        ! array to store diagonal blocks of preconditioner and later
+        !  their LU decompositions
+        ! K(ns,nt) = matrices(:,:,ns,nt) = LU(ns,nt)
         complex(rp), allocatable :: matrices(:,:,:,:)
-        ! store LU decompositions
-        !complex(rp), allocatable :: lu(:,:,:,:)
         ! store permutation vectors of LU decomp
         ! ipiv(:,ns,nt) is vector of row swaps (belonging to block K(ns,nt)
         integer, allocatable :: ipiv(:,:,:)
@@ -62,6 +61,7 @@ module preconditioning
             procedure, pass :: lu_decomp
             procedure, pass :: apply_prec
             procedure, pass :: apply_L_prec
+            final :: destructor_TDirectBendInversePrec
 
     end type TDirectBendInversePrec
 
@@ -94,6 +94,18 @@ module preconditioning
         self%model_params = model
 
     end subroutine init_direct_bend_inverse_prec
+
+
+    subroutine destructor_TDirectBendInversePrec(self)
+        type(TDirectBendInversePrec), intent(inout) :: self
+
+        write(self%print_unit_id, '(A)') 'TDirectBendInversePrec: deallocating&
+            & arrays...'
+
+        if (allocated(self%matrices)) deallocate(self%matrices)
+        if (allocated(self%ipiv)) deallocate(self%ipiv)
+
+    end subroutine destructor_TDirectBendInversePrec
 
     ! Find elements of the preconditioner matrix by applying the 
     !  the operator A = E - H for given total energy E on basis vectors
@@ -178,7 +190,7 @@ module preconditioning
         real(rp) :: time
         integer :: n, id, ic, ir, is, it, p, q, ib, jb, lb, kb, k, j, &
             & nsmin, nsmax, ntmin, ntmax, nbmin, nbmax, dns, dnb, dnt, &
-            & ns2, nt2, nb2
+            & ns2, nt2, nb2, id_scratch
 
         time = tick()
         id = self%print_unit_id
@@ -205,7 +217,7 @@ module preconditioning
         dnb = 6
         dnt = 2
 
-        open(11, status='scratch')
+        open(newunit=id_scratch, status='scratch')
         do it = 0, self%nt - 1
             ntmin = it - dnt
             if (ntmin < 0) ntmin = 0
@@ -234,7 +246,7 @@ module preconditioning
 
                     call rham%init(nsmin, ntmin, nbmin, ns2, nt2, nb2, &
                         & self%model_params, &
-                        & print_unit_id=11)!self%print_unit_id)
+                        & print_unit_id=id_scratch)!self%print_unit_id)
 
                     k = lval(jb)
                     do kb = -k, k, 2
@@ -269,7 +281,7 @@ module preconditioning
                 end do
             end do
         end do
-        close(11)
+        close(id_scratch)
 
         write(id, '(A, G0.6, A)') 'TDirectBendInversePrec: matrices &
             &evaluated in ', tock(time), ' seconds'
