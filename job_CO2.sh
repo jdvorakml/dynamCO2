@@ -22,7 +22,7 @@ SbmtDir=$PBS_O_WORKDIR
 # Here, we create the scratch directory for the job, copy all the data from
 # submit directory there, and move there to execute the calculation
 export SCRATCH=/scratch/$USER/$PBS_JOBID
-export MY_LOG=log_$PBS_JOBID.txt
+#export MY_LOG=log_$PBS_JOBID.txt
 mkdir -p $SCRATCH
 cp -r $SbmtDir/* $SCRATCH/.
 cd $SCRATCH
@@ -40,7 +40,7 @@ module load intel
 # HERE COMES THE ACTUAL CALCULATION - CALL OF THE MAIN BINARY ETC.
 
 #export OMP_NUM_THREADS=5
-~/projects/CO2/dynamCO2/release_build/dynamCO2_exe config.dt > $MY_LOG 2>&1
+~/projects/CO2/dynamCO2/release_build/dynamCO2_exe config.dt > main_log.txt 2>&1
 
 # DON'T FORGET TO REMOVE AUX. FILES BEFORE COPYING DATA BACK TO $HOME 
 
