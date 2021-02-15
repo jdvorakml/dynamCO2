@@ -207,10 +207,9 @@ def main():
 
     print()
     print('nthreads = ', nthreads)
-    print('mem = ', mem)
     print('-' * 50)
     print()
-    input('Press Enter to submit the job...')
+    input('Press Enter to run the job...')
     print()
 
 
