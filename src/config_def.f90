@@ -42,11 +42,9 @@ module config_def
         logical :: info = .true.
         ! save wave function to file
         logical :: save_wf = .true.
-        ! directory tree - relative to run dir
-        ! output_dir/calc_dir/tmatrix
-        ! output_dir/calc_dir/wf
+        ! output directory 
         character(300) :: output_dir = 'results'
-        ! name created by python script
+        ! main directory wrt fortran exe
         character(300) :: calc_dir = '.'
 
         contains
@@ -128,11 +126,9 @@ module config_def
         write(id, '(2A)') '#', repeat('-', 70)
         write(id, '(A)') '# save wave function (T or F):'
         write(id, '(L)') self%save_wf
-        write(id, '(A)') '# output_dir directory (relative to run dir):'
+        write(id, '(A)') '# directory where run directory is created by &
+            &python script:'
         write(id, '(A)') trim(self%output_dir)
-        write(id, '(A)') '# directory with results in output_dir (generated &
-            & python script):'
-        write(id, '(A)') trim(self%calc_dir)
         write(id, '(2A)') '#', repeat('#', 70)
 
         close(id)
@@ -200,8 +196,6 @@ module config_def
         read(id, '(A)') c
         self%output_dir = trim(c)
         read(id, *) c
-        read(id, '(A)') c
-        self%calc_dir = trim(c)
        
         close(id)
 

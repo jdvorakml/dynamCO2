@@ -34,7 +34,7 @@ module calc
         type(TConfig), intent(out) :: config
         character(200) :: config_path, c
         integer :: n, i, stat
-        logical :: config_exist, py_exist
+        logical :: config_exist
 
         ! parse command line argument
         n = command_argument_count()
@@ -59,33 +59,12 @@ module calc
         inquire(file=config_path, exist=config_exist)
         if (config_exist) then
 
-            ! find out whether create_dirs.py exists in the run dir
-            ! if so, run the script to create dirs
-            ! if not, expect that dirs output_dir/tmatrix and output_dir/wf
-            !  exist
-            inquire(file='create_dirs.py', exist=py_exist)
-            if (py_exist) then
-                print '(A)', 'Python script "create_dirs.py" has been&
-                    & found in the run directory.'
-
-                c = 'python3 create_dirs.py -r -f ' // trim(config_path)
-                call execute_command_line(trim(c))
-            else
-                print '(A)', 'Python script "create_dirs.py" has NOT been&
-                    & found in the run directory.'
-            end if
-
             call config%load_config(config_path)
+            config%calc_dir = '.'
 
-            if (.not. py_exist) then
-                config%calc_dir = config%output_dir
-
-                print '(A)', 'Expecting that directories below exist&
-                    & (output_dir is given in the configuration file)'
-                print '(A)', '  "$RUN_DIR/output_dir/tmatrix"'
-                print '(A)', '  "$RUN_DIR/output_dir/wf" &
-                    & (if save_wf is T)'
-            end if
+            print '(A)', 'Expecting that directories below exist'
+            print '(A)', '  "./tmatrix"'
+            print '(A)', '  "./wf" (if save_wf is T)'
 
         else
             print '(A)', 'Configuration file does not exist!'
@@ -163,7 +142,6 @@ module calc
         print '(A,G0.6,A)', '  maximum electron energy = ', emax * phys_h0, & 
             & ' eV'
         print '(A, I0)', '  number of electron energies = ', ne
-        print '(3A)', '  data saved to "', trim(config%calc_dir), '"'
         print *
         
         flush(stdout_unit)

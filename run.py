@@ -7,6 +7,14 @@ import os
 import sys
 import argparse
 import shutil
+import subprocess
+import resource
+
+# HOME directory
+HOME = os.path.expanduser('~')
+# path to dynamCO2_executable
+EXE_PATH = os.path.join(HOME, 'projects/CO2/dynamics/dynamCO2/release_build/dynamCO2_exe')
+
 
 def create_dir_if_not_exist(dirname, path='absolute'):
 
@@ -55,39 +63,40 @@ def create_new_dir(dirname, path='absolute'):
                     print('create_new_dir: Uknown path option!')
 
 
+def get_cmd_args():
+    '''
+     Parse command line arguments
+      1) give path to configuration file
+           -f "path"
+      2) number of OpenMP threads
+           -n number
+    '''
 
-if __name__ == '__main__':
-
-    # parse command line arguments
-    #  1) give path to configuration file
-    #       -f "path"
-    #  2) return relative path
-    #       -r
-    description = 'Process configuration file of dynamCO2 and create'
-    description += ' directories.'
-    parser = argparse.ArgumentParser(prog='create_dirs', 
+    description = 'Run CO2 dynamics.'
+    parser = argparse.ArgumentParser(prog='run_local', 
             description=description)
 
     default_config = 'config.dt'
-    default_path_option = 'absolute'
     parser.add_argument('-f', '--file', type=str, default=default_config,
             help='config file to process (default: ' + default_config + ')')
 
-    parser.add_argument('-r', '--relative', action='store_true',
-            help='output relative path')
+    default_nthreads = 1
+    parser.add_argument('-n', '--nthreads', type=int, default=default_nthreads,
+            help='number of OpenMP threads (default: ' + str(default_nthreads)
+            + ')')
 
     args = parser.parse_args()
     configfile = args.file
-    use_rel = args.relative
+    nthreads = args.nthreads
 
-    if use_rel:
-        path_option = 'relative'
-    else:
-        path_option = 'absolute'
+    return configfile, nthreads
 
-    print('=' * 79)
-    print('Create directories for dynamCO2')
-    print('=' * 79)
+
+def create_dirs(configfile, path_option):
+    '''
+    Read configuration file and create run directory based on 
+    parameter values.
+    '''
 
     print('Reading configuration file "{}"'.format(configfile))
 
@@ -144,14 +153,47 @@ if __name__ == '__main__':
             wf_dir = create_dir_if_not_exist(os.path.join(calc_dir, 'wf'), 
                     path=path_option)
 
-        # replace calc_dir in config file by the actual path
-        lines[51] = calc_dir + '\n'
+    return calc_dir
 
-    with open(configfile, 'w') as f:
-        f.writelines("%s" % c for c in lines)
+
+def main():
+
+    print('=' * 79)
+    print(' ' * 30, 'CO2 run')
+    print('=' * 79)
+
+    path_option = 'absolute'
+
+    # parse cmd line arguments
+    configfile, nthreads = get_cmd_args()
+
+    # create run directory
+    calc_dir = create_dirs(configfile, path_option)
 
     # copy config to output_dir/dirname/
     print('Copying file "{}" to directory "{}"'.format(configfile, calc_dir))
     shutil.copy2(configfile, calc_dir)
 
+    # set stack size unlimited
+    print('Setting unlimited stack size')
+    resource.setrlimit(resource.RLIMIT_STACK, (resource.RLIM_INFINITY, 
+        resource.RLIM_INFINITY))
+
+    # set number of OpenMP threads
+    print('Setting number of OpenMP threads to ' + str(nthreads))
+    my_env = os.environ
+    my_env['OMP_NUM_THREADS'] = str(nthreads)
+
+    # run dynamCO2_exe
+    print('Running dynamCO2_exe')
+    cwd = calc_dir 
+    log = 'main_log.txt'
+    command = EXE_PATH + ' ' + configfile + ' > ' + log + ' 2>&1'
+    p = subprocess.Popen(command, shell=True, cwd=cwd, env=my_env)
+
     print('#' * 79)
+
+if __name__ == '__main__':
+
+    main()
+
