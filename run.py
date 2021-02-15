@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 
 # =========================================================================
-# Create directories for dynamCO2 program
+# Run CO2 dynamics program
 # =========================================================================
 import os
 import sys
@@ -103,6 +103,8 @@ def create_dirs(configfile, path_option):
     with open(configfile, 'r') as f:
         lines = f.readlines()
 
+        values = {}
+
         # read info about loop over initial electron energies
         emin = float(lines[7].strip())
         emax = float(lines[9].strip())
@@ -153,7 +155,20 @@ def create_dirs(configfile, path_option):
             wf_dir = create_dir_if_not_exist(os.path.join(calc_dir, 'wf'), 
                     path=path_option)
 
-    return calc_dir
+        values['emin'] = emin
+        values['emax'] = emax
+        values['ne'] = ne
+        values['model'] = model_name
+        values['model_variant'] = model_variant
+        values['ns'] = ns
+        values['nt'] = nt
+        values['nb'] = nb
+        values['sym'] = sym
+        values['method'] = method
+        values['use_dbi_prec'] = use_dbi_prec
+        values['tol'] = tol
+
+    return calc_dir, values
 
 
 def main():
@@ -168,11 +183,36 @@ def main():
     configfile, nthreads = get_cmd_args()
 
     # create run directory
-    calc_dir = create_dirs(configfile, path_option)
+    calc_dir, values = create_dirs(configfile, path_option)
 
     # copy config to output_dir/dirname/
     print('Copying file "{}" to directory "{}"'.format(configfile, calc_dir))
     shutil.copy2(configfile, calc_dir)
+
+    # print info about the run
+    print()
+    print('-' * 50)
+    print('Dynamics parameters')
+    print('calc_dir = ', calc_dir)
+
+    p1 = ['model', 'model_variant', 'sym', 'method', 'use_dbi_prec', 'tol']
+    p2 = ['emin', 'emax', 'ne', 'ns', 'nt', 'nb',]
+
+    for key in p1:
+        print(key, ' = ', values[key])
+
+    print()
+    for key in p2:
+        print(key, ' = ', values[key])
+
+    print()
+    print('nthreads = ', nthreads)
+    print('mem = ', mem)
+    print('-' * 50)
+    print()
+    input('Press Enter to submit the job...')
+    print()
+
 
     # set stack size unlimited
     print('Setting unlimited stack size')
