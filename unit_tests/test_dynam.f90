@@ -32,22 +32,34 @@ module test_dynam
     
  !   subroutine test_tmatrix(test)
  !       class(unit_test_type), intent(inout) :: test
- !       real(rp) :: ele_in
+ !       real(rp) :: ele_in, time 
  !       complex(rp), allocatable :: psi(:,:,:,:,:)
  !       integer :: ns, nt, nb, stat
  !       type(TDynamSettings) :: settings
+ !       type(TModel) :: model_params
+ !       type(TBasisMask) :: basis_mask
 
- !       ele_in = 0.3_rp / phys_h0
- !       ns = 30
- !       nt = 20
- !       nb = 60
+ !       ele_in = 0.2_rp / phys_h0
+ !       ns = 40
+ !       nt = 30
+ !       nb = 140
 
+ !       call get_model_parameters('model1', 'full', model_params)
+ !       call init_basis_reduction(ns, nt, nb, basis_mask)
+ !       basis_mask%use_mask = .false.
+
+ !       settings%ns = ns
+ !       settings%nt = nt
+ !       settings%nb = nb
  !       settings%niter_max = 1
 
  !       allocate(psi(0:ns-1, 0:nt-1, 0:nb-1, -2:2, 1:3))
 
- !       call dynamics(ele_in, psi, stat, settings)
- !       call tmatrix(ele_in, psi, stat, settings)
+ !       call dynamics(ele_in, psi, model_params, basis_mask, stat, settings)
+
+ !       time = tick()
+ !       call tmatrix(ele_in, psi, model_params, stat, settings)
+ !       print *, 'time = ', tock(time)
  !           
  !       deallocate(psi)
 

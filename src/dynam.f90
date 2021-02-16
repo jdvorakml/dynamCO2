@@ -383,7 +383,7 @@ module dynam
         call extract_sym_part_of_wf('p-', psi, psi_pm)
         call extract_sym_part_of_wf('pz', psi, psi_pz)
 
-        ! how many final vib states is accessible?
+        ! how many final vib states are accessible?
         ! max number of quanta that leads to ele_out > 0
         ns_max = int(ele_in / OMG_SYM)
         nt_max = int(ele_in / OMG_ASYM)
