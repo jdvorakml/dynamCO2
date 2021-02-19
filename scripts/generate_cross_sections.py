@@ -1,0 +1,346 @@
+import sys
+import os
+
+if os.path.exists('/home/jdvorak'):
+    sys.path.append('/home/jdvorak/projects/python_scripts')
+if os.path.exists('/home/jdvor'):
+    sys.path.append('/home/jdvor/projects/python_scripts')
+
+import numpy as np
+import scipy.interpolate
+import fdtools
+
+phys_h0 = 27.2113961
+phys_a0 = 0.52917706
+
+
+def get_vib_state_string(ns, nt, nb, lb):
+    '''
+    Return string '(ns,nt,nb,lb)'.
+    '''
+    s = '(' + str(ns) + ',' + str(nt) + ',' + str(nb) + ',' + str(lb) + ')'
+    return s
+
+
+def get_vib_state_number(vib_string):
+    '''
+    Return tuple of numbers (ns, nt, nb, lb) obtained from
+    from string '(ns,nt,nb,lb)'.
+    '''
+    a = np.array(vib_string[1:-1].split(','), dtype=int)
+    return tuple(a)
+   
+
+
+def read_tmatrix_file(filename):
+    '''
+    Read file with T-matrix data for one initial electron energy and for
+    all accessible final vibrational states. 
+    Return initial electron energy and dictionary containing T-matrices, 
+    keys are final vib states (strings), items are tuples containing 
+    electron loss energy and T-matrix as 4x4 complex matrix.
+
+    Example:
+        ele_in, data = read_tmatrix_file(filename)
+        data['(1,2,1,-1)'] = (eloss, tmat)
+    '''
+
+    # read data for one final vibrational state
+    # 1) read final vib state
+    # 2) read eloss
+    # 3) read Tmatrix - 4x4 complex matrix
+    def read_one_tmat():
+        # read final vibrational state
+        line = f.readline()
+        vib_state = tuple(np.array(line.strip().split(), dtype=int))
+        # read electron energy loss
+        line = f.readline()
+        eloss = float(line.strip())
+        # read tmat
+        tmat = np.zeros((4,4), dtype=complex)
+        for j in range(4):
+            line = f.readline()
+            row = np.array(line.strip().split(), dtype=float)
+            tmat[j,:] = row[0::2] + 1j * row[1::2]
+        f.readline()
+        
+        key = get_vib_state_string(*vib_state)
+        data[key] = (eloss, tmat)
+
+    try:
+        f = open(filename, 'r')
+    except IOError:
+        f = open(filename + '_NO_CONVERGENCE', 'r')
+
+
+    # read comments
+    for i in range(7):
+        f.readline()
+    # read initial electron energy
+    line = f.readline()
+    ele_in = float(line.strip())
+    #print(ele_in)
+
+    for i in range(3):
+        f.readline()
+
+    # read number of final vib states
+    line = f.readline()
+    nf = int(line.strip())
+    #print(nf)
+
+    for i in range(9):
+        f.readline()
+
+    data = {}
+
+    for n in range(nf):
+        read_one_tmat()
+
+    #print()
+    #print(data)
+    f.close()
+
+    return ele_in, data
+
+
+def calc_integral_cross_sections(settings):
+    '''
+    Calculate integral cross sections for electron energies
+    from emin to emax (number of energies = ne) and for all
+    final vibrational state accessible at emax from T-matrices.
+
+    Integral VE cross section for vib_i --> vib_f
+    sigma(e) = 2*pi**3 / e * \sum_{i,j=1}^4 |T_ij|^2.
+
+    The cross section can be decomposed to contributions of individual
+    dynamics symmetries determined by the incoming electron. 
+    sigma_j(e) = 2*pi**3 / e * \sum_{i=1}^4 |T_ij|^2 where column
+    index j determines the symmetry of the incoming electron. 
+    The full cross section is then
+    sigma(e) = \sum_{j=1}^4 sigma_j(e).
+
+    '''
+
+    emin = settings['emin'] # in eV
+    emax = settings['emax'] # in eV
+    ne = settings['ne']
+    tmat_dir = settings['tmat_dir']
+    output_dir = settings['output_dir']
+    save_cs = settings['save_cs']
+
+    print('Calculating integral cross sections...')
+    print('  emin = ', emin, ' eV')
+    print('  emax = ', emax, ' eV')
+    print('  ne = ', ne)
+    print('  directory with T-matrices = ', tmat_dir)
+
+    # vector of initial electron energies
+    energies = np.zeros(ne, dtype=float)
+    # cross sections
+    cs = {}
+    cs['total'] = {}
+    cs['p+'] = {}
+    cs['s'] = {}
+    cs['p-'] = {}
+    cs['pz'] = {}
+    sym_components = ['total', 'p+', 's', 'p-', 'pz']
+    # dict of electron energy losses
+    elosses = {}
+
+    # first get all final states for the highest energy
+    tmat_file = 'tmat.ei' + str('%0.4f' % emax) + 'eV.dt'
+    tmat_file = os.path.join(tmat_dir, tmat_file)
+    e, data = read_tmatrix_file(tmat_file)
+    print('  number of final vib states = ', len(data))
+    for key in data.keys():
+        for esym in cs.keys():
+            cs[esym][key] = np.zeros_like(energies)
+        elosses[key] = data[key][0] * phys_h0 # in eV
+
+    # manually add Fermi dyad
+    for esym in cs.keys():
+        cs[esym]['fermi_1'] = np.zeros_like(energies)
+        cs[esym]['fermi_2'] = np.zeros_like(energies)
+    elosses['fermi_1'] = elosses['(1,0,0,0)']
+    elosses['fermi_2'] = elosses['(1,0,0,0)']
+
+    # cycle over initial energies
+    for ie in range(1, ne+1):
+        # initial electron energy
+        ele_in = emin + (ie - 1) * (emax - emin) / (ne - 1)
+        energies[ie-1] = ele_in
+        # 2*pi**3/ele_in
+        prefactor = 2 * np.pi**3 / ele_in * phys_h0
+        # conversion to angstroem^2
+        prefactor = prefactor * phys_a0**2
+
+        # name of T-matrix file
+        tmat_file = 'tmat.ei' + str('%0.4f' % ele_in) + 'eV.dt'
+        tmat_file = os.path.join(tmat_dir, tmat_file)
+
+        e_in, data = read_tmatrix_file(tmat_file)
+
+        tmat_1000 = np.zeros((4,4), dtype=complex)
+        tmat_0020 = np.zeros((4,4), dtype=complex)
+
+        # cycle over final vib states
+        for key in data.keys():
+            if key not in cs['total'].keys():
+                print('calc_integral_cross_sections: ERROR - all keys should',
+                        ' already be in cs dict!!!')
+
+            tmat = data[key][1]
+
+            if key == get_vib_state_string(1,0,0,0):
+                tmat_1000 = tmat
+
+            if key == get_vib_state_string(0,0,2,0):
+                tmat_0020 = tmat
+
+             # calculate \sum_{i,j=1}^4 |T_ij|^2 = trace(T^*T * T), where
+            #  T^*T is hermitian conjugate of T
+            hlp = np.trace(np.dot(np.conjugate(np.transpose(tmat)), tmat))
+            # cross section for energy ele_in
+            cs['total'][key][ie-1] = prefactor * hlp.real
+
+            for isym in range(4):
+                esym = sym_components[isym+1]
+                pp = tmat[:,isym]
+                hlp = np.dot(np.conjugate(pp), pp)
+                cs[esym][key][ie-1] = prefactor * hlp.real
+
+        # Fermi dyad
+        a = 0.763
+        b = 0.647
+        tmat_1 = a * tmat_1000 - b * tmat_0020
+        tmat_2 = b * tmat_1000 + a * tmat_0020
+
+        hlp = np.trace(np.dot(np.conjugate(np.transpose(tmat_1)), tmat_1))
+        cs['total']['fermi_1'][ie-1] = prefactor * hlp.real
+
+        hlp = np.trace(np.dot(np.conjugate(np.transpose(tmat_2)), tmat_2))
+        cs['total']['fermi_2'][ie-1] = prefactor * hlp.real
+
+        for isym in range(4):
+            esym = sym_components[isym+1]
+            pp1 = tmat_1[:,isym]
+            hlp1 = np.dot(np.conjugate(pp1), pp1)
+            cs[esym]['fermi_1'][ie-1] = prefactor * hlp1.real
+            pp2 = tmat_2[:,isym]
+            hlp2 = np.dot(np.conjugate(pp2), pp2)
+            cs[esym]['fermi_2'][ie-1] = prefactor * hlp2.real
+
+    if save_cs:
+
+        data = energies, elosses, cs
+        save_cross_sections(data, output_dir, tmat_dir=tmat_dir)
+
+    print()
+
+    return energies, elosses, cs # in eV, eV, angstrom^2
+
+
+def save_cross_sections(data, output_dir, tmat_dir=None):
+
+    energies, elosses, cs = data
+
+    cs_dir = fdtools.create_dir_if_not_exist(output_dir)
+    #dirname = 'cs_' + str(round(emin, 4)) + 'eV-'
+    #dirname += str(ne) + '-' + str(round(emax, 4)) + 'eV'
+    #cs_dir = os.path.join(output_dir, dirname)
+    #cs_dir = fdtools.create_new_dir(cs_dir)
+    print('Saving integral cross sections to directory "{}"'.format(cs_dir))
+
+    for key in cs['total']:
+        if key == 'fermi_1' or key == 'fermi_2':
+            filename = 'integral_cs.vf_' + key + '.dt'
+        else:
+            vib = get_vib_state_number(key)
+            filename = 'integral_cs.vf_' + str(vib[0]) + '.' + str(vib[1])
+            filename += '.' + str(vib[2]) + '.' + str(vib[3]) + '.dt'
+
+        filename = os.path.join(cs_dir, filename)
+        header = 'Integral cross section of vibrational excitations of CO2\n'
+        header += 'VE (0,0,0,0) --> (ns,nt,nb,lb) = ' + key + '\n'
+        header += 'electron energy loss (in eV) = '
+        header += str(round(elosses[key], 8)) + '\n'
+        header += 'T-matrix data: ' + os.path.abspath(tmat_dir) + '\n'
+        header += 'cross section is decomposed to contributions by the '
+        header += 'symmetry of the incoming electron (p+, s, p-, pz)\n'
+        header += 'electron energy (eV), total cross section (ang^2), '
+        header += 'p+ cs (ang^2), s cs (ang^2), p- cs (ang^2), pz cs (ang^2)'
+
+        print('Saving cs to vf = ' + key + ' to "{}"'.format(filename))
+
+        data = np.column_stack((energies, cs['total'][key], cs['p+'][key],
+            cs['s'][key], cs['p-'][key], cs['pz'][key]))
+        np.savetxt(filename, data, header=header) 
+
+
+def collect_cs(settings):
+    '''
+    Collect cross sections calculated from T-matrices of different runs.
+    '''
+
+    emins = settings['emins']
+    emaxs = settings['emaxs']
+    nes = settings['nes']
+    main_dir = settings['main_dir']
+    model_dirs = settings['model_dirs']
+    cs_dir_name = settings['cs_dir_name']
+    save_cs = settings['save_cs']
+
+    cs_dir = os.path.join(main_dir, cs_dir_name)
+    fdtools.create_dir_if_not_exist(cs_dir)
+    output_dir = cs_dir
+
+    cs_settings = {}
+    cs_settings['save_cs'] = False # dont save partial data
+    cs_settings['output_dir'] = cs_dir
+    sym_components = ['total', 'p+', 's', 'p-', 'pz']
+
+
+    # gradually calculate cs and concatenate them
+    for i in range(len(emins)):
+
+        cs_settings['emin'] = emins[i]
+        cs_settings['emax'] = emaxs[i]
+        cs_settings['ne'] = nes[i]
+        model_dir = model_dirs[i]
+        tmat_dir = os.path.join(main_dir, 'tmatrices', model_dir, 'tmatrix')
+        cs_settings['tmat_dir'] = tmat_dir
+    
+        ele, eloss, cs = calc_integral_cross_sections(cs_settings)
+
+        if i == 0:
+            col_ele = ele
+            col_eloss = eloss
+            col_cs = cs
+        else:
+            col_eloss = eloss
+
+            pcs = np.zeros_like(col_ele)
+            col_ele = np.concatenate((col_ele, ele[1:]))
+        
+            for key in cs['total']:
+                if key in col_cs['total']:
+                    for esym in sym_components:
+                        col_cs[esym][key] = np.concatenate((col_cs[esym][key],
+                            cs[esym][key][1:]))
+
+                # if final state is not accessible for lower energies,
+                # add vector of zeros pcs
+                else:
+                    for esym in sym_components:
+                        col_cs[esym][key] = np.concatenate((pcs, 
+                            cs[esym][key][1:]))
+
+
+    data = col_ele, col_eloss, col_cs
+    tmat_dir = os.path.join(main_dir, 'tmatrices')
+    if save_cs:
+        save_cross_sections(data, output_dir, tmat_dir=tmat_dir)
+
+    return col_ele, col_eloss, col_cs
+

@@ -1,0 +1,480 @@
+import sys
+import os
+
+if os.path.exists('/home/jdvorak'):
+    sys.path.append('/home/jdvorak/projects/python_scripts')
+if os.path.exists('/home/jdvor'):
+    sys.path.append('/home/jdvor/projects/python_scripts')
+
+import numpy as np
+import scipy.interpolate
+import fdtools
+
+import matplotlib.pyplot as plt
+from matplotlib.ticker import AutoMinorLocator
+import colorcet
+
+
+def calc_eloss_spectrum(data, settings):
+    '''
+    Calculate electron energy loss spectrum for fixed final electron
+    energy ef.
+    Spectrum at point eloss is given by 
+        \sum_v cs_v(ei=eloss + ef) * delta(eloss - eloss_v), where
+        cs_v is VE cross section 0 --> v,
+        eloss_v = E_v - E0.
+    Convolve spectrum with gaussian function - finite eloss resolution.
+    '''
+
+    # electron energies, eloss energies for all vib states, cross sections
+    energies, elosses, cs_data = data
+
+    emax = settings['emax']
+    ef = settings['ef']
+    neloss = settings['neloss']
+    fwhm = settings['fwhm']
+    save = settings['save_eloss_spect']
+    output_dir = settings['spect_dir']
+    plot = settings['plot_spectrum']
+
+
+    print('Calculating electron energy loss spectrum for ef = ', ef,' eV...')
+
+    # first make list of different eloss energies(strings) and list 
+    #  of vibrational states that belong to these energies
+    eloss_energies = []
+    states = []
+
+    ndigits = 10
+    for key in elosses:
+        if key[0] != '(':
+            continue
+
+        eloss_char = str(round(elosses[key], ndigits))
+        if eloss_char in eloss_energies:
+            ind = eloss_energies.index(eloss_char)
+            states[ind].append(key)
+        else:
+            eloss_energies.append(eloss_char)
+            states.append([key])
+
+    print('number of different eloss energies = ', len(eloss_energies))
+ 
+    # sort list of eloss energies (together with vib states) in 
+    # ascending order 
+    sorted_pairs = sorted(zip(eloss_energies, states))
+    tuples = zip(*sorted_pairs)
+    eloss_sorted, states_sorted = [list(x) for x in tuples]
+
+    discrete_eloss = np.array(eloss_sorted, dtype=float)
+    print('electron energy loss, vibrational states:')
+    for i in range(len(states_sorted)):
+        print(discrete_eloss[i] , states_sorted[i])
+
+    # make eloss grid
+    eloss_min = -0.05 # in eV
+    # maximum eloss energy is based on maximum initial electron energy (emax)
+    # and fixed ef
+    eloss_max = emax - ef 
+    eloss_vector = np.linspace(eloss_min, eloss_max, neloss)
+    deloss = eloss_vector[1] - eloss_vector[0]
+
+    # find indices of energies from vector of eloss energies that are closest
+    # to the discrete eloss energies (= E_v - E0)
+    max_error = 0.0
+    eloss_indices = []
+    for e in discrete_eloss:
+        if e > eloss_max:
+            continue
+        ind = np.abs(eloss_vector - e).argmin()
+        eloss_indices.append(ind)
+
+        error = np.abs(eloss_vector[ind] - e)
+        if error > max_error:
+            max_error = error
+
+    #print('deloss = ', deloss) 
+    #print('max_error = ', max_error)
+
+    # make discrete spectrum, i.e. spectrum is non-zero only at discrete
+    # eloss energies ant its value is given by sum of cross sections 
+    # evaluated at energy = eloss + ef, sum is over all vib states for that
+    # particular eloss energy
+    spectrum = np.zeros_like(eloss_vector)
+    for i in range(len(eloss_indices)):
+        ind = eloss_indices[i]
+
+        # evaluate cross section at energy
+        energy = eloss_vector[ind] + ef
+        # all vib states for this eloss energy
+        vib_states = states_sorted[i]
+        cs_sum = 0.0
+        for state in vib_states:
+            cs = cs_data[state]
+            f = scipy.interpolate.interp1d(energies, cs, kind='linear')
+            cs_sum += f(energy)
+
+        spectrum[ind] = cs_sum
+
+    # Gaussian function for smearing of electron energy loss
+    gsigm = fwhm * 0.5 / np.sqrt(2 * np.log(2.0))
+    dx = (eloss_max - eloss_min) / neloss
+    gx = np.arange(-4*gsigm, 4*gsigm, dx)
+    gauss_loss = np.exp(-0.5*(gx/gsigm)**2) / gsigm / np.sqrt(2*np.pi)
+    ngauss = len(gauss_loss)
+
+    # smearing of electron loss energies - convolution of discrete spectrum
+    # with gaussian
+    m = ngauss // 2 - 1
+    spectrum = np.convolve(spectrum, gauss_loss, mode='full')[m:m+neloss]
+
+    if save:
+        fdtools.create_dir_if_not_exist(output_dir)
+        filename = 'eloss_spectrum_ef' + str(round(ef, 4)) + 'eV.emax'
+        filename += str(round(eloss_max, 4)) + 'eV.dt'
+        filename = os.path.join(output_dir, filename)
+        print('Saving electron energy loss spectrum to "{}"'.format(
+            os.path.abspath(filename)))
+
+        header = 'Electron energy loss spectrum of CO2 for final electron '
+        header += 'energy ef = ' + str(round(ef, ndigits)) + ' eV\n'
+        header += 'convolution with Gaussian with FWHM = '
+        header += str(round(fwhm, ndigits)) + ' eV\n'
+        header += 'Overview of final vibrational states and their '
+        header += 'eloss energies:\n'
+        for i in range(len(states_sorted)):
+            header += str(round(discrete_eloss[i], 4)) + ' eV, vib states: '
+            header += str(states_sorted[i]) + '\n'
+
+        header += '\n'
+        header += 'electron energy loss (eV), spectrum (angstroem^2)'
+
+        np.savetxt(filename, np.column_stack((eloss_vector, spectrum)),
+                header=header)
+
+    print()
+       
+    if plot:
+        fig = plt.figure()
+        ax = fig.add_subplot(111)
+        ax.set_xlabel('Electron energy loss (eV)')
+        ax.set_ylabel('Spectrum')
+        title = 'Electron energy loss spectrum of CO2 for final electron '
+        title += 'energy ' + str(round(ef, 4)) + ' eV'
+        ax.set_title(title)
+        ax.xaxis.set_minor_locator(AutoMinorLocator(4))
+        ax.yaxis.set_minor_locator(AutoMinorLocator(4))
+        ax.xaxis.set_ticks_position('both')
+        ax.yaxis.set_ticks_position('both')
+ 
+        ax.plot(eloss_vector, spectrum)
+        plt.show()
+
+    return eloss_vector, spectrum
+
+
+def calculate_2D_spectrum(data, settings):
+    '''
+    Calculate electron energy loss 2D spectrum.
+    '''
+
+    # electron energies, eloss energies for all vib states, cross sections
+    energies, elosses, cs_data = data
+
+    neloss = settings['neloss']
+    fwhm_ein = settings['fwhm_ein']
+    fwhm_eloss = settings['fwhm_eloss']
+
+    print('Calculating 2D spectrum...')
+
+    # first make list of different eloss energies(strings) and list 
+    #  of vibrational states that belong to these energies
+    eloss_energies = []
+    states = []
+
+    ndigits = 10
+    for key in elosses:
+        if key[0] != '(':
+            continue
+
+        eloss_char = str(round(elosses[key], ndigits))
+        if eloss_char in eloss_energies:
+            ind = eloss_energies.index(eloss_char)
+            states[ind].append(key)
+        else:
+            eloss_energies.append(eloss_char)
+            states.append([key])
+
+    print('number of different eloss energies = ', len(eloss_energies))
+ 
+    # sort list of eloss energies (together with vib states) in 
+    # ascending order 
+    sorted_pairs = sorted(zip(eloss_energies, states))
+    tuples = zip(*sorted_pairs)
+    eloss_sorted, states_sorted = [list(x) for x in tuples]
+
+    discrete_eloss = np.array(eloss_sorted, dtype=float)
+    print('electron energy loss, vibrational states:')
+    for i in range(len(states_sorted)):
+        print(discrete_eloss[i] , states_sorted[i])
+
+    # make eloss grid
+    eloss_min = -0.05 # in eV
+    eloss_max = energies[-1]
+    eloss_vector = np.linspace(eloss_min, eloss_max, neloss)
+    deloss = eloss_vector[1] - eloss_vector[0]
+    
+    # find indices of energies from vector of eloss energies that are closest
+    # to the discrete eloss energies (= E_v - E0)
+    max_error = 0.0
+    eloss_indices = []
+    for e in discrete_eloss:
+        if e > eloss_max:
+            continue
+        ind = np.abs(eloss_vector - e).argmin()
+        eloss_indices.append(ind)
+
+        error = np.abs(eloss_vector[ind] - e)
+        if error > max_error:
+            max_error = error
+
+    print('deloss = ', deloss) 
+    print('max_error = ', max_error)
+
+    # make discrete spectrum, i.e. spectrum is non-zero only at discrete
+    # eloss energies and its value is given by sum of cross sections, 
+    # sum is over all vib states for that particular eloss energy
+    spectrum = np.zeros((len(energies), neloss), dtype=float)
+    for i in range(len(eloss_indices)):
+        ind = eloss_indices[i]
+
+        # all vib states for this eloss energy
+        vib_states = states_sorted[i]
+        cs_sum = np.zeros_like(energies)
+        for state in vib_states:
+            cs_sum += cs_data[state]
+
+        spectrum[:,ind] = cs_sum
+
+    # Gaussian function for smearing of electron energy loss
+    gsigm = fwhm_eloss * 0.5 / np.sqrt(2 * np.log(2.0))
+    dx = (eloss_max - eloss_min) / neloss
+    gx = np.arange(-4*gsigm, 4*gsigm, dx)
+    gauss_loss = np.exp(-0.5*(gx/gsigm)**2) / gsigm / np.sqrt(2*np.pi)
+    ngauss = len(gauss_loss)
+
+    # smearing of electron loss energies - convolution of discrete spectrum
+    # with gaussian
+    m = ngauss // 2 - 1
+    for i in np.arange(len(energies)):
+        spectrum[i,:] = np.convolve(spectrum[i,:], gauss_loss,
+                mode='full')[m:m+neloss]
+
+    # Gaussian function for smearing of incident electron energy
+    gsigm = fwhm_ein * 0.5 / np.sqrt(2 * np.log(2.0))
+    dx = (energies[-1] - energies[0]) / len(energies)
+    gx = np.arange(-4*gsigm, 4*gsigm, dx)
+    gauss_ein = np.exp(-0.5*(gx/gsigm)**2) / gsigm / np.sqrt(2*np.pi)
+    ngauss = len(gauss_ein)
+
+    # smearing of incident electron energies - convolution of discrete spectrum
+    # with gaussian
+    m = ngauss // 2 - 1
+    for i in np.arange(neloss):
+        spectrum[:,i] = np.convolve(spectrum[:,i], gauss_ein, 
+                mode='full')[m:m+len(energies)]
+
+  #  # normalization
+  #  maxval = np.amax(spectrum)
+  #  maxpos = np.unravel_index(np.argmax(spectrum), spectrum.shape)
+  #  spectrum /= maxval
+  #  
+  #  # saturation
+  #  mask = spectrum > satur
+  #  spectrum[mask] = 1.0
+  #  spectrum[np.logical_not(mask)] /= satur
+    
+    # convert spectrum in floats to integers
+    #spect = np.zeros((len(energies), neloss), dtype=int)
+    #spect = np.ceil(spectrum * 999)
+    spect = spectrum
+
+    ex = eloss_vector
+    ey = energies
+
+    return ex, ey, spect
+
+
+def plot_2Dspect(ex, ey, spectrum):
+
+    satur = 0.7
+    
+    # normalization
+    maxval = np.amax(spectrum)
+    #maxpos = np.unravel_index(np.argmax(spectrum), spectrum.shape)
+    spectrum /= maxval
+    
+    # saturation
+    mask = spectrum > satur
+    spectrum[mask] = 0.5
+    spectrum[np.logical_not(mask)] /= satur
+    
+    # convert spectrum in floats to integers
+    #spect = np.zeros((len(energies), neloss), dtype=int)
+    #spect = np.ceil(spectrum * 999)
+    spect = spectrum
+
+    # do not show lower triangle -> np.nan
+    #triu_ind = np.triu_indices(spect.shape[0], k=-1, m=spect.shape[1])
+    #spect[triu_ind] = np.nan
+
+   # eps = 1.0e-3
+   # mask = spect < eps
+   # spect[mask] = np.nan
+    
+    spect = np.log(spect)
+
+    eps = -10
+    mask = spect < eps
+    spect[mask] = np.nan
+
+   
+    X, Y = np.meshgrid(ex, ey)
+    
+    fig = plt.figure()
+    ax = fig.add_subplot(111)
+    ax.set_xlim([-0.1 + ex[0], ex[-1]])
+    ax.set_ylim([-0.1 + ey[0], ey[-1]])
+    ax.set_xlabel('Electron Energy Loss (eV)')
+    ax.set_ylabel('Incident Electron Energy (eV)')
+    ax.xaxis.set_minor_locator(AutoMinorLocator(4))
+    ax.yaxis.set_minor_locator(AutoMinorLocator(4))
+    ax.xaxis.set_ticks_position('both')
+    ax.yaxis.set_ticks_position('both')
+    
+    #cm = colorcet.cm['linear_worb_100_25_c53']
+    cm = colorcet.cm['rainbow_bgyr_35_85_c73']
+    im = ax.pcolormesh(X, Y, spect, cmap=cm, rasterized=True)
+    
+    fig.colorbar(im)
+    fig.tight_layout()
+    
+    plt.show()
+    plt.close()
+    
+    return ex, ey, spect
+
+
+def save_2D_spectrum(ex, ey, spect, settings):
+
+    output_dir = settings['output_dir'] 
+    eloss_filename = settings['eloss_filename']
+    ein_filename = settings['ein_filename']
+    spectrum_filename = settings['spectrum_filename']
+
+    print('Saving 2D spectrum to ')
+    filename = os.path.join(output_dir, eloss_filename)
+    print('  "{}"'.format(filename))
+    header = 'Electron loss energies of 2D spectrum (in eV) - x axis'
+    np.savetxt(filename, ex, header=header)
+
+    filename = os.path.join(output_dir, ein_filename)
+    print('  "{}"'.format(filename))
+    header = 'Electron incident energies of 2D spectrum (in eV) - y axis'
+    np.savetxt(filename, ey, header=header)
+
+    filename = os.path.join(output_dir, spectrum_filename)
+    print('  "{}"'.format(filename))
+    header = '2D spectrum - z values'
+    mat = np.matrix(spect)
+    with open(filename, 'w') as f:
+        i = 0
+        for line in mat:
+            if i == 0:
+                np.savetxt(f, line, fmt='%.5e', header=header)
+            else:
+                np.savetxt(f, line, fmt='%.5e')
+
+            i += 1
+
+
+def load_2D_spectrum_from_files(settings):
+
+    eloss_filename = settings['eloss_filename']
+    ein_filename = settings['ein_filename']
+    spectrum_filename = settings['spectrum_filename']
+
+    print('Loading 2D spectrum from ')
+    print('  "{}"'.format(eloss_filename))
+    print('  "{}"'.format(ein_filename))
+    print('  "{}"'.format(spectrum_filename))
+
+    ex = np.loadtxt(eloss_filename)
+    ey = np.loadtxt(ein_filename)
+    spectrum = np.loadtxt(spectrum_filename)
+
+    return ex, ey, spectrum
+
+
+def get_2Dspect(data):
+
+    settings = {}
+    settings['neloss'] = 10000
+    settings['fwhm_ein'] = 0.02 # in eV
+    settings['fwhm_eloss'] = 0.02 # in eV
+    settings['satur'] = 0.4
+    settings['save_spect'] = False
+    settings['spect_dir'] = '/home/jdvor/projects/CO2/results/model1'
+    #settings['spect_dir'] = '/home/jdvor/projects/CO2/results/model2'
+    settings['plot_spectrum'] = False
+    settings['save_plot'] = False
+    settings['show_plot'] = False
+
+    ele, eloss, cs = data
+    data = ele, eloss, cs['p+']
+
+    ex, ey, spect = calculate_2D_spectrum(data, settings)
+
+    plot_2Dspect(ex, ey, spect)
+
+
+    save_settings = {}
+    save_settings['output_dir'] = 'spect'
+    save_settings['eloss_filename'] = 'eloss_energies.dt'
+    save_settings['ein_filename'] = 'ein_energies.dt'
+    save_settings['spectrum_filename'] = 'spectrum.dt'
+
+    save_2D_spectrum(ex, ey, spect, save_settings)
+
+    load_settings = {}
+    load_settings['eloss_filename'] = 'spect/eloss_energies.dt'
+    load_settings['ein_filename'] = 'spect/ein_energies.dt'
+    load_settings['spectrum_filename'] = 'spect/spectrum.dt'
+
+    ex, ey, spectrum = load_2D_spectrum_from_files(load_settings)
+
+    plot_2Dspect(ex, ey, spectrum)
+
+
+def collect_2D_spectrum(data, save_dir, spect_settings):
+
+    eloss, ein, cs = data
+
+    save_settings = {}
+    save_settings['output_dir'] = save_dir
+    save_settings['eloss_filename'] = 'eloss_energies.dt'
+    save_settings['ein_filename'] = 'ein_energies.dt'
+    save_settings['spectrum_filename'] = 'spectrum.dt'
+
+
+    sym_components = ['total', 'p+', 's', 'p-', 'pz']
+
+    for esym in sym_components:
+
+        data = eloss, ein, cs[esym]
+
+        print('Calculating 2D spectrum from {} cross sections...'.format(esym))
+        ex, ey, spect = calculate_2D_spectrum(data, spect_settings)
+        save_settings['spectrum_filename'] = 'spectrum_' + esym + '.dt'
+        save_2D_spectrum(ex, ey, spect, save_settings)
+
