@@ -13,12 +13,9 @@ import generate_cross_sections as gen_cs
 import generate_spectrum as gen_spectrum
 
 
-def get_cs_model1():
+def get_cs_model1(save_cs):
 
     settings = {}
-    settings['emins'] = [0.01, 1.0, 1.6, 2.0, 2.5, 3.0, 3.5, 4.0, 4.2929]
-    settings['emaxs'] = [1.0, 1.6, 2.0, 2.5, 3.0, 3.5, 4.0, 4.2929, 5.0]
-    settings['nes'] = [500, 200, 200, 150, 150, 100, 100, 30, 70]
     settings['model_dirs'] = [
             'run_model1.full.0.01eV-500-1.0eV.30-20-60.1.00e-03',
             'run_model1.full.1.0eV-200-1.6eV.30-20-80.1.00e-04',
@@ -32,35 +29,30 @@ def get_cs_model1():
             ]
 
     settings['main_dir'] = '/home/jdvor/projects/CO2/results/model1'
-    settings['cs_dir_name'] = 'cs_test'
-    settings['save_cs'] = True
+    settings['cs_dir_name'] = 'cs'
+    settings['save_cs'] = save_cs
 
     ele, eloss, cs = gen_cs.collect_cs(settings)
 
     return ele, eloss, cs
 
 
-def get_cs_model2():
+def get_cs_model2(save_cs):
 
     settings = {}
-    settings['emins'] = [0.01, 1.0, 1.6, 2.0, 2.5, 3.0, 3.5, 4.0, 4.2929]
-    settings['emaxs'] = [1.0, 1.6, 2.0, 2.5, 3.0, 3.5, 4.0, 4.2929, 5.0]
-    settings['nes'] = [500, 200, 200, 150, 150, 100, 100, 30, 70]
     settings['model_dirs'] = [
-            'run_model2.full.0.01eV-500-1.0eV.30-20-60.1.00e-03',
-            'run_model2.full.1.0eV-200-1.6eV.30-20-80.1.00e-04',
-            'run_model2.full.1.6eV-200-2.0eV.30-20-80.1.00e-03',
+            'run_model2.full.0.001eV-500-1.0eV.30-20-60.1.00e-03',
+            'run_model2.full.1.0eV-400-2.0eV.30-20-80.1.00e-03',
             'run_model2.full.2.0eV-150-2.5eV.30-20-100.dbi_prec.1.00e-03',
             'run_model2.full.2.5eV-150-3.0eV.30-20-100.dbi_prec.1.00e-03',
-            'run_model2.full.3.0eV-100-3.5eV.35-25-120.dbi_prec.1.00e-03',
+            'run_model2.full.3.0eV-100-3.5eV.30-20-120.dbi_prec.1.00e-03',
             'run_model2.full.3.5eV-100-4.0eV.35-25-120.dbi_prec.1.00e-03',
-            'run_model2.full.4.0eV-30-4.2929eV.40-30-140.dbi_prec.1.00e-03',
-            'run_model2.full.4.2929eV-70-5.0eV.40-30-140.dbi_prec.1.00e-03',
+            'run_model2.full.4.0eV-100-5.0eV.40-30-140.dbi_prec.1.00e-03',
             ]
 
     settings['main_dir'] = '/home/jdvor/projects/CO2/results/model2'
-    settings['cs_dir_name'] = 'cs_test'
-    settings['save_cs'] = True
+    settings['cs_dir_name'] = 'cs'
+    settings['save_cs'] = save_cs
 
     ele, eloss, cs = gen_cs.collect_cs(settings)
 
@@ -90,24 +82,52 @@ def get_cs_model1_test():
     
 def process():
 
-#    data = get_cs_model1()
-#
-#    spect_settings = {}
-#    spect_settings['neloss'] = 10000
-#    spect_settings['fwhm_ein'] = 0.02 # in eV
-#    spect_settings['fwhm_eloss'] = 0.02 # in eV
-#
-#    save_dir = 'spect'
-#    gen_spectrum.collect_2D_spectrum(data, save_dir, spect_settings)
+  #  data = get_cs_model1(save_cs=False)
 
+    spect_settings = {}
+    spect_settings['neloss'] = 10000
+    spect_settings['fwhm_ein'] = 0.02 # in eV
+    spect_settings['fwhm_eloss'] = 0.03 # in eV
+
+  #  save_dir = 'spect'
+  #  gen_spectrum.collect_2D_spectrum(data, save_dir, spect_settings)
+
+    #raise SystemExit()
+
+
+    # LOAD SPECTRUM from files
     load_settings = {}
     load_settings['eloss_filename'] = 'spect/eloss_energies.dt'
     load_settings['ein_filename'] = 'spect/ein_energies.dt'
-    load_settings['spectrum_filename'] = 'spect/spectrum_s.dt'
+    load_settings['spectrum_filename'] = 'spect/spectrum_total.dt'
 
     ex, ey, spectrum = gen_spectrum.load_2D_spectrum_from_files(load_settings)
 
-    gen_spectrum.plot_2Dspect(ex, ey, spectrum)
+    # NORMALIZE SPECTRUM
+    norm_settings = {}
+    norm_settings['saturation'] = 1.0
+    norm_settings['scale'] = 'log10'
+    norm_settings['lower_cutoff'] = 1.0e-5
+
+    ex, ey, spectrum = gen_spectrum.normalize_spectrum(ex, ey, spectrum,
+            norm_settings)
+
+    # PLOT
+    plot_settings = {}
+    plot_settings['use_tex'] = True
+    plot_settings['model'] = 'model1'
+    plot_settings['variant'] = 'full'
+    plot_settings['syms'] = 'all'
+    plot_settings['fwhm_eloss'] = spect_settings['fwhm_eloss']
+    plot_settings['fwhm_ein'] = spect_settings['fwhm_ein']
+    plot_settings['lower_cutoff'] = norm_settings['lower_cutoff']
+    plot_settings['save_fig'] = True
+    plot_settings['output_dir'] = 'spect'
+    plot_settings['spectrum_filename'] = 'spectrum_m1_all.pdf'
+    plot_settings['save_spectrum'] = True
+    plot_settings['show_spectrum'] = False
+
+    gen_spectrum.plot_2Dspect(ex, ey, spectrum, plot_settings)
 
 
 def main():

@@ -8,6 +8,7 @@ if os.path.exists('/home/jdvor'):
 
 import numpy as np
 import scipy.interpolate
+import fnmatch
 import fdtools
 
 phys_h0 = 27.2113961
@@ -72,7 +73,6 @@ def read_tmatrix_file(filename):
     except IOError:
         f = open(filename + '_NO_CONVERGENCE', 'r')
 
-
     # read comments
     for i in range(7):
         f.readline()
@@ -122,21 +122,35 @@ def calc_integral_cross_sections(settings):
 
     '''
 
-    emin = settings['emin'] # in eV
-    emax = settings['emax'] # in eV
-    ne = settings['ne']
     tmat_dir = settings['tmat_dir']
     output_dir = settings['output_dir']
     save_cs = settings['save_cs']
 
-    print('Calculating integral cross sections...')
+    print('-' * 79)
+    print('Integral cross sections')
+    print('-' * 79)
+
+    # search for tmat files 
+    print('T-matrix directory = {}'.format(tmat_dir))
+    penergies = []
+    for f in os.listdir(tmat_dir):
+        if fnmatch.fnmatch(f, 'tmat.ei*eV.dt'):
+            # extract initial electron energy from filename
+            s = f.replace('eV.dt', '')
+            e = s.replace('tmat.ei', '')
+            penergies.append(float(e))
+
+    # sort energies in ascending order
+    penergies.sort()
+    ne = len(penergies)
+    emin = penergies[0]
+    emax = penergies[-1]
+
+    energies = np.zeros(ne, dtype=float)
+    print('  number of T-matrix files = ', ne)
     print('  emin = ', emin, ' eV')
     print('  emax = ', emax, ' eV')
-    print('  ne = ', ne)
-    print('  directory with T-matrices = ', tmat_dir)
 
-    # vector of initial electron energies
-    energies = np.zeros(ne, dtype=float)
     # cross sections
     cs = {}
     cs['total'] = {}
@@ -166,23 +180,26 @@ def calc_integral_cross_sections(settings):
     elosses['fermi_2'] = elosses['(1,0,0,0)']
 
     # cycle over initial energies
-    for ie in range(1, ne+1):
-        # initial electron energy
-        ele_in = emin + (ie - 1) * (emax - emin) / (ne - 1)
-        energies[ie-1] = ele_in
-        # 2*pi**3/ele_in
-        prefactor = 2 * np.pi**3 / ele_in * phys_h0
-        # conversion to angstroem^2
-        prefactor = prefactor * phys_a0**2
+    for ie in range(ne):
+
+        pe = penergies[ie]
 
         # name of T-matrix file
-        tmat_file = 'tmat.ei' + str('%0.4f' % ele_in) + 'eV.dt'
+        tmat_file = 'tmat.ei' + str('%0.4f' % pe) + 'eV.dt'
         tmat_file = os.path.join(tmat_dir, tmat_file)
-
-        e_in, data = read_tmatrix_file(tmat_file)
 
         tmat_1000 = np.zeros((4,4), dtype=complex)
         tmat_0020 = np.zeros((4,4), dtype=complex)
+
+        # read T-matrices
+        ele_in, data = read_tmatrix_file(tmat_file) # in a.u.
+
+        energies[ie] = ele_in * phys_h0
+
+        # 2*pi**3/ele_in
+        prefactor = 2 * np.pi**3 / ele_in
+        # conversion to angstroem^2
+        prefactor = prefactor * phys_a0**2
 
         # cycle over final vib states
         for key in data.keys():
@@ -202,13 +219,13 @@ def calc_integral_cross_sections(settings):
             #  T^*T is hermitian conjugate of T
             hlp = np.trace(np.dot(np.conjugate(np.transpose(tmat)), tmat))
             # cross section for energy ele_in
-            cs['total'][key][ie-1] = prefactor * hlp.real
+            cs['total'][key][ie] = prefactor * hlp.real
 
             for isym in range(4):
                 esym = sym_components[isym+1]
                 pp = tmat[:,isym]
                 hlp = np.dot(np.conjugate(pp), pp)
-                cs[esym][key][ie-1] = prefactor * hlp.real
+                cs[esym][key][ie] = prefactor * hlp.real
 
         # Fermi dyad
         a = 0.763
@@ -217,26 +234,26 @@ def calc_integral_cross_sections(settings):
         tmat_2 = b * tmat_1000 + a * tmat_0020
 
         hlp = np.trace(np.dot(np.conjugate(np.transpose(tmat_1)), tmat_1))
-        cs['total']['fermi_1'][ie-1] = prefactor * hlp.real
+        cs['total']['fermi_1'][ie] = prefactor * hlp.real
 
         hlp = np.trace(np.dot(np.conjugate(np.transpose(tmat_2)), tmat_2))
-        cs['total']['fermi_2'][ie-1] = prefactor * hlp.real
+        cs['total']['fermi_2'][ie] = prefactor * hlp.real
 
         for isym in range(4):
             esym = sym_components[isym+1]
             pp1 = tmat_1[:,isym]
             hlp1 = np.dot(np.conjugate(pp1), pp1)
-            cs[esym]['fermi_1'][ie-1] = prefactor * hlp1.real
+            cs[esym]['fermi_1'][ie] = prefactor * hlp1.real
             pp2 = tmat_2[:,isym]
             hlp2 = np.dot(np.conjugate(pp2), pp2)
-            cs[esym]['fermi_2'][ie-1] = prefactor * hlp2.real
+            cs[esym]['fermi_2'][ie] = prefactor * hlp2.real
 
     if save_cs:
 
         data = energies, elosses, cs
         save_cross_sections(data, output_dir, tmat_dir=tmat_dir)
 
-    print()
+    print('#' * 79)
 
     return energies, elosses, cs # in eV, eV, angstrom^2
 
@@ -283,9 +300,6 @@ def collect_cs(settings):
     Collect cross sections calculated from T-matrices of different runs.
     '''
 
-    emins = settings['emins']
-    emaxs = settings['emaxs']
-    nes = settings['nes']
     main_dir = settings['main_dir']
     model_dirs = settings['model_dirs']
     cs_dir_name = settings['cs_dir_name']
@@ -300,13 +314,9 @@ def collect_cs(settings):
     cs_settings['output_dir'] = cs_dir
     sym_components = ['total', 'p+', 's', 'p-', 'pz']
 
-
     # gradually calculate cs and concatenate them
-    for i in range(len(emins)):
+    for i in range(len(model_dirs)):
 
-        cs_settings['emin'] = emins[i]
-        cs_settings['emax'] = emaxs[i]
-        cs_settings['ne'] = nes[i]
         model_dir = model_dirs[i]
         tmat_dir = os.path.join(main_dir, 'tmatrices', model_dir, 'tmatrix')
         cs_settings['tmat_dir'] = tmat_dir

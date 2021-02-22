@@ -12,6 +12,7 @@ import fdtools
 
 import matplotlib.pyplot as plt
 from matplotlib.ticker import AutoMinorLocator
+import matplotlib.colors as colors
 import colorcet
 
 
@@ -305,65 +306,129 @@ def calculate_2D_spectrum(data, settings):
     return ex, ey, spect
 
 
-def plot_2Dspect(ex, ey, spectrum):
+def normalize_spectrum(ex, ey, spect, settings):
 
-    satur = 0.7
-    
+    saturation = settings['saturation']
+    scale = settings['scale']
+    lower_cutoff = settings['lower_cutoff']
+
     # normalization
-    maxval = np.amax(spectrum)
+    maxval = np.amax(spect)
     #maxpos = np.unravel_index(np.argmax(spectrum), spectrum.shape)
-    spectrum /= maxval
+    spect /= maxval
     
-    # saturation
-    mask = spectrum > satur
-    spectrum[mask] = 0.5
-    spectrum[np.logical_not(mask)] /= satur
-    
-    # convert spectrum in floats to integers
-    #spect = np.zeros((len(energies), neloss), dtype=int)
-    #spect = np.ceil(spectrum * 999)
-    spect = spectrum
-
     # do not show lower triangle -> np.nan
     #triu_ind = np.triu_indices(spect.shape[0], k=-1, m=spect.shape[1])
     #spect[triu_ind] = np.nan
 
-   # eps = 1.0e-3
-   # mask = spect < eps
-   # spect[mask] = np.nan
-    
-    spect = np.log(spect)
+    def transform_interval(x, a, b):
+        '''
+        Transform value x from interval (a,b) to value from (0,1). 
+        '''
 
-    eps = -10
-    mask = spect < eps
+        return (x - a) / (b - a)
+
+
+    mask = spect == 0.0
     spect[mask] = np.nan
 
-   
+    if scale == 'log10': 
+        spect = np.log10(spect)
+
+        a = np.log10(lower_cutoff)
+        b = np.nanmax(spect)
+
+        print('a = ', a)
+        print('b = ', b)
+
+
+    mask = spect < a
+    spect[mask] = np.nan
+    
+    # transform spectrum to interval (0,1) 
+    spect = transform_interval(spect, a, b)
+
+    # saturation
+    mask = spect > saturation
+    spect[mask] = saturation
+    spect[np.logical_not(mask)] /= saturation
+
+    return ex, ey, spect
+ 
+
+
+def plot_2Dspect(ex, ey, spectrum, settings):
+
+    use_tex = settings['use_tex']
+    model = settings['model']
+    variant = settings['variant']
+    syms = settings['syms']
+    fwhm_eloss = settings['fwhm_eloss']
+    fwhm_ein = settings['fwhm_ein']
+    lower_cutoff = settings['lower_cutoff']
+
+    save = settings['save_spectrum']
+    output_dir = settings['output_dir']
+    filename = settings['spectrum_filename']
+    show = settings['show_spectrum']
+
+
+    if use_tex:
+        plt.rcParams['text.latex.preamble'] = [r'\usepackage{lmodern}', r'\usepackage{bm}']
+        params = {'text.usetex' : True,
+                'font.size' : 10,
+                'font.family': 'serif',
+                #'text.latex.unicode': True
+                }
+        plt.rcParams.update(params)
+      
+
     X, Y = np.meshgrid(ex, ey)
     
     fig = plt.figure()
     ax = fig.add_subplot(111)
     ax.set_xlim([-0.1 + ex[0], ex[-1]])
     ax.set_ylim([-0.1 + ey[0], ey[-1]])
-    ax.set_xlabel('Electron Energy Loss (eV)')
-    ax.set_ylabel('Incident Electron Energy (eV)')
     ax.xaxis.set_minor_locator(AutoMinorLocator(4))
     ax.yaxis.set_minor_locator(AutoMinorLocator(4))
     ax.xaxis.set_ticks_position('both')
     ax.yaxis.set_ticks_position('both')
+
+    ax.set_xlabel('Electron Energy Loss (eV)')
+    ax.set_ylabel('Incident Electron Energy (eV)')
+
+    title = r'2D VE spectrum of CO$_2$ - ' + model + ', ' + variant
+    ax.set_title(title)
+
+    info = 'Symmetries = ' + syms
+    info += '\nELoss FWHM = ' + str(round(1000 * fwhm_eloss)) + ' meV'
+    info += '\nEIncident FWHM = ' + str(round(1000 * fwhm_ein)) + ' meV'
+    info += '\nSpectrum lower cut-off = ' + str('%0.1e' % lower_cutoff)
+
+    ax.text(0.45, 0.2, info, transform=ax.transAxes, fontsize=8, linespacing=1.5)
     
     #cm = colorcet.cm['linear_worb_100_25_c53']
-    cm = colorcet.cm['rainbow_bgyr_35_85_c73']
-    im = ax.pcolormesh(X, Y, spect, cmap=cm, rasterized=True)
-    
-    fig.colorbar(im)
-    fig.tight_layout()
-    
-    plt.show()
+    #cm = colorcet.cm['rainbow_bgyr_35_85_c73']
+    cm = colorcet.cm['bmy']
+
+    im = ax.pcolormesh(X, Y, spectrum, cmap=cm, rasterized=True)
+  
+    # colorbar box
+    cbaxes = fig.add_axes([0.81, 0.2, 0.02, 0.4])
+    cbaxes.yaxis.tick_left()
+    cb = fig.colorbar(im, cax=cbaxes)
+    cb.set_label('log$_{10}$(spectrum) (arb. units)')
+    #fig.tight_layout()
+
+    if save:
+        filename = os.path.join(output_dir, filename)
+        print('Saving spectrum to "{}"'.format(filename))
+        fig.savefig(filename, bbox_inches='tight', dpi=301)
+   
+    if show:
+        plt.show()
     plt.close()
     
-    return ex, ey, spect
-
 
 def save_2D_spectrum(ex, ey, spect, settings):
 
