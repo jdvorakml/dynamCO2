@@ -12,6 +12,7 @@ import fdtools
 
 import matplotlib.pyplot as plt
 from matplotlib.ticker import AutoMinorLocator
+from mpl_toolkits.axes_grid1.inset_locator import inset_axes
 import matplotlib.colors as colors
 import colorcet
 
@@ -338,8 +339,9 @@ def normalize_spectrum(ex, ey, spect, settings):
         a = np.log10(lower_cutoff)
         b = np.nanmax(spect)
 
-        print('a = ', a)
-        print('b = ', b)
+        #print('a = ', a)
+        #print('b = ', b)
+        #print('min = ', np.nanmin(spect))
 
 
     mask = spect < a
@@ -350,7 +352,7 @@ def normalize_spectrum(ex, ey, spect, settings):
 
     # saturation
     mask = spect > saturation
-    spect[mask] = saturation
+    spect[mask] = 1.0 #saturation
     spect[np.logical_not(mask)] /= saturation
 
     return ex, ey, spect
@@ -366,9 +368,9 @@ def plot_2Dspect(ex, ey, spectrum, settings):
     fwhm_eloss = settings['fwhm_eloss']
     fwhm_ein = settings['fwhm_ein']
     lower_cutoff = settings['lower_cutoff']
+    saturation = settings['saturation']
 
     save = settings['save_spectrum']
-    output_dir = settings['output_dir']
     filename = settings['spectrum_filename']
     show = settings['show_spectrum']
 
@@ -400,35 +402,42 @@ def plot_2Dspect(ex, ey, spectrum, settings):
     title = r'2D VE spectrum of CO$_2$ - ' + model + ', ' + variant
     ax.set_title(title)
 
+    # calculation info
     info = 'Symmetries = ' + syms
     info += '\nELoss FWHM = ' + str(round(1000 * fwhm_eloss)) + ' meV'
     info += '\nEIncident FWHM = ' + str(round(1000 * fwhm_ein)) + ' meV'
-    info += '\nSpectrum lower cut-off = ' + str('%0.1e' % lower_cutoff)
-
-    ax.text(0.45, 0.2, info, transform=ax.transAxes, fontsize=8, linespacing=1.5)
+    info += '\nLower cut-off = ' + str('%0.1e' % lower_cutoff) + ' a.u.'
+    info += '\nSaturation = ' + str('%0.1f' % saturation)
+    ax.text(0.45, 0.1, info, transform=ax.transAxes, fontsize=8, linespacing=1.5)
     
-    #cm = colorcet.cm['linear_worb_100_25_c53']
+    # colormap
+    cm = colorcet.cm['linear_worb_100_25_c53']
     #cm = colorcet.cm['rainbow_bgyr_35_85_c73']
-    cm = colorcet.cm['bmy']
+    #cm = colorcet.cm['bmy']
+    #cm = colorcet.cm['isolum']
 
     im = ax.pcolormesh(X, Y, spectrum, cmap=cm, rasterized=True)
   
-    # colorbar box
-    cbaxes = fig.add_axes([0.81, 0.2, 0.02, 0.4])
-    cbaxes.yaxis.tick_left()
+    # colorbar
+    box = [0.82, 0.15, 0.02, 0.4]
+    cbaxes = fig.add_axes(box)
+    #cbaxes = inset_axes(ax, width='100%', height='100%', 
+    #        bbox_to_anchor=box, bbox_transform=ax.transAxes)
+    #cbaxes.yaxis.tick_left()
     cb = fig.colorbar(im, cax=cbaxes)
-    cb.set_label('log$_{10}$(spectrum) (arb. units)')
+    #cb.ax.yaxis.set_ticks_position('left')
+    cb.ax.tick_params(labelsize=8)
+    cb.set_label('log$_{10}$(Spectrum) (arb. units)', labelpad=-41, fontsize=8)
     #fig.tight_layout()
 
     if save:
-        filename = os.path.join(output_dir, filename)
         print('Saving spectrum to "{}"'.format(filename))
-        fig.savefig(filename, bbox_inches='tight', dpi=301)
+        fig.savefig(filename, bbox_inches='tight', dpi=300)
    
     if show:
         plt.show()
     plt.close()
-    
+
 
 def save_2D_spectrum(ex, ey, spect, settings):
 
@@ -436,8 +445,21 @@ def save_2D_spectrum(ex, ey, spect, settings):
     eloss_filename = settings['eloss_filename']
     ein_filename = settings['ein_filename']
     spectrum_filename = settings['spectrum_filename']
+    info_filename = settings['info_filename']
+    fwhm_eloss = settings['fwhm_eloss']
+    fwhm_ein = settings['fwhm_ein']
 
     print('Saving 2D spectrum to ')
+
+    filename = os.path.join(output_dir, info_filename)
+    print('  "{}"'.format(filename))
+    with open(filename, 'w') as f:
+        f.write('# 2D spectrum - calculation info\n')
+        f.write('# eloss FWHM (in eV)\n')
+        f.write('%0.4f' % fwhm_eloss + '\n')
+        f.write('# ein FWHM (in eV)\n')
+        f.write('%0.4f' % fwhm_ein + '\n')
+
     filename = os.path.join(output_dir, eloss_filename)
     print('  "{}"'.format(filename))
     header = 'Electron loss energies of 2D spectrum (in eV) - x axis'
@@ -468,17 +490,25 @@ def load_2D_spectrum_from_files(settings):
     eloss_filename = settings['eloss_filename']
     ein_filename = settings['ein_filename']
     spectrum_filename = settings['spectrum_filename']
+    info_filename = settings['info_filename']
 
     print('Loading 2D spectrum from ')
     print('  "{}"'.format(eloss_filename))
     print('  "{}"'.format(ein_filename))
     print('  "{}"'.format(spectrum_filename))
+    print('  "{}"'.format(info_filename))
 
     ex = np.loadtxt(eloss_filename)
     ey = np.loadtxt(ein_filename)
     spectrum = np.loadtxt(spectrum_filename)
 
-    return ex, ey, spectrum
+    with open(info_filename, 'r') as f:
+        lines = f.readlines()
+        fwhm_eloss = float(lines[2].strip())
+        fwhm_ein = float(lines[4].strip())
+
+    data = ex, ey, spectrum, fwhm_eloss, fwhm_ein
+    return data
 
 
 def get_2Dspect(data):
@@ -508,6 +538,7 @@ def get_2Dspect(data):
     save_settings['eloss_filename'] = 'eloss_energies.dt'
     save_settings['ein_filename'] = 'ein_energies.dt'
     save_settings['spectrum_filename'] = 'spectrum.dt'
+    save_settings['info_filename'] = 'spectrum_info.dt'
 
     save_2D_spectrum(ex, ey, spect, save_settings)
 
@@ -530,7 +561,9 @@ def collect_2D_spectrum(data, save_dir, spect_settings):
     save_settings['eloss_filename'] = 'eloss_energies.dt'
     save_settings['ein_filename'] = 'ein_energies.dt'
     save_settings['spectrum_filename'] = 'spectrum.dt'
-
+    save_settings['info_filename'] = 'spectrum_info.dt'
+    save_settings['fwhm_eloss'] = spect_settings['fwhm_eloss']
+    save_settings['fwhm_ein'] = spect_settings['fwhm_ein']
 
     sym_components = ['total', 'p+', 's', 'p-', 'pz']
 
