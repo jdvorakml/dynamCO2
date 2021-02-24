@@ -15,7 +15,7 @@ from matplotlib.ticker import AutoMinorLocator
 from mpl_toolkits.axes_grid1.inset_locator import inset_axes
 import matplotlib.colors as colors
 import colorcet
-
+import generate_cross_sections as gen_cs
 
 def calc_eloss_spectrum(data, settings):
     '''
@@ -173,6 +173,80 @@ def calc_eloss_spectrum(data, settings):
         plt.show()
 
     return eloss_vector, spectrum
+
+
+def plot_eloss_spectrum1(elosses, spectra, settings):
+
+    use_tex = settings['use_tex']
+    #model = settings['model']
+    #variant = settings['variant']
+    fwhm = settings['fwhm']
+    ef = settings['ef']
+
+    save = settings['save']
+    filename = settings['filename']
+    show = settings['show']
+
+    if use_tex:
+        plt.rcParams['text.latex.preamble'] = [r'\usepackage{lmodern}', r'\usepackage{bm}']
+        params = {'text.usetex' : True,
+                'font.size' : 10,
+                'font.family': 'serif',
+                #'text.latex.unicode': True
+                }
+        plt.rcParams.update(params)
+    
+    fig = plt.figure()
+    ax = fig.add_subplot(111)
+
+    ax.xaxis.set_minor_locator(AutoMinorLocator(4))
+    ax.yaxis.set_minor_locator(AutoMinorLocator(4))
+    ax.xaxis.set_ticks_position('both')
+    ax.yaxis.set_ticks_position('both')
+
+    ax.set_yticks([], [])
+
+    ax.set_xlabel('Electron energy loss (eV)')
+    ax.set_ylabel('Eloss spectrum (arb. units)')
+    title = 'Electron energy loss spectrum of CO$_2$ for fixed electron energy'
+    ax.set_title(title)
+
+    ax.set_xlim([-0.05, 0.4])
+
+    # plot
+    dashes = [4,2]
+    label = r'$\epsilon_\mathrm{f} = 0.05$ eV'
+    ax.plot(elosses[0], spectra[0], label=label)
+    label = r'$\epsilon_\mathrm{f} = 3.8$ eV'
+    ax.plot(elosses[1], spectra[1] + 250, label=label, dashes=dashes)
+
+    def add_vib_label(e, state_label):
+        y1 = 60
+        y2 = 200
+        y = y1 + 10
+        de = 0.004
+        ax.plot([e, e], [y1, y2], 'black', linewidth=0.8)
+        ax.text(e + de, y, state_label, fontsize=8, rotation=90)
+
+    add_vib_label(0.1102, gen_cs.get_vib_state_string(0,0,1,1))
+    label = gen_cs.get_vib_state_string(1,0,0,0) + ', '
+    label += gen_cs.get_vib_state_string(0,0,2,0)
+    add_vib_label(0.2205, label)
+    add_vib_label(0.3078, gen_cs.get_vib_state_string(0,1,0,0))
+    label = gen_cs.get_vib_state_string(1,0,1,1) + ', '
+    label += gen_cs.get_vib_state_string(0,0,3,1)
+    add_vib_label(0.3307, label)
+
+    ax.legend(frameon=False)
+
+    if save:
+        print('Saving spectrum to "{}"'.format(filename))
+        fig.savefig(filename, bbox_inches='tight', dpi=300)
+   
+    if show:
+        plt.show()
+    plt.close()
+
 
 
 def calculate_2D_spectrum(data, settings):
@@ -374,6 +448,20 @@ def plot_2Dspect(ex, ey, spectrum, settings):
     filename = settings['spectrum_filename']
     show = settings['show_spectrum']
 
+    
+    if use_tex:
+        if syms == 'all':
+            sym_label = 'all'
+        elif syms == 'p+':
+            sym_label = r'$p_+$'
+        elif syms == 'p-':
+            sym_label = r'$p_-$'
+        elif syms == 's':
+            sym_label = r'$s$'
+        elif syms == 'pz':
+            sym_label = r'$p_\mathrm{z}$'
+    else:
+        sym_label = sym
 
     if use_tex:
         plt.rcParams['text.latex.preamble'] = [r'\usepackage{lmodern}', r'\usepackage{bm}']
@@ -403,7 +491,7 @@ def plot_2Dspect(ex, ey, spectrum, settings):
     ax.set_title(title)
 
     # calculation info
-    info = 'Symmetries = ' + syms
+    info = 'Symmetries = ' + sym_label
     info += '\nELoss FWHM = ' + str(round(1000 * fwhm_eloss)) + ' meV'
     info += '\nEIncident FWHM = ' + str(round(1000 * fwhm_ein)) + ' meV'
     info += '\nLower cut-off = ' + str('%0.1e' % lower_cutoff) + ' a.u.'

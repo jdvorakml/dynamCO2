@@ -8,6 +8,9 @@ if os.path.exists('/home/jdvor'):
 
 import numpy as np
 import scipy.interpolate
+import matplotlib.pyplot as plt
+from matplotlib.ticker import AutoMinorLocator
+from mpl_toolkits.axes_grid1.inset_locator import inset_axes
 import fnmatch
 import fdtools
 
@@ -353,4 +356,63 @@ def collect_cs(settings):
         save_cross_sections(data, output_dir, tmat_dir=tmat_dir)
 
     return col_ele, col_eloss, col_cs
+
+
+def plot_cs(vib_states, cs_files, settings):
+
+    use_tex = settings['use_tex']
+
+    save = settings['save']
+    filename = settings['filename']
+    show = settings['show']
+
+    if use_tex:
+        plt.rcParams['text.latex.preamble'] = [r'\usepackage{lmodern}', r'\usepackage{bm}']
+        params = {'text.usetex' : True,
+                'font.size' : 10,
+                'font.family': 'serif',
+                #'text.latex.unicode': True
+                }
+        plt.rcParams.update(params)
+      
+
+    fig = plt.figure()
+    ax = fig.add_subplot(111)
+    #ax.set_xlim([-0.1 + ex[0], ex[-1]])
+    #ax.set_ylim([-0.1 + ey[0], ey[-1]])
+    ax.xaxis.set_minor_locator(AutoMinorLocator(4))
+    ax.yaxis.set_minor_locator(AutoMinorLocator(4))
+    ax.xaxis.set_ticks_position('both')
+    ax.yaxis.set_ticks_position('both')
+
+    ax.set_xlabel('Incident Electron Energy (eV)')
+    ax.set_ylabel(r'Cross section ($10^{-16}$ cm$^2$)')
+
+    title = r'VE cross sections of CO$_2$ - model 1 (solid lines), model 2 (dashed lines)'
+    ax.set_title(title)
+
+    for i in range(len(cs_files)):
+
+        energies, cs = np.loadtxt(cs_files[i], unpack=True, usecols=(0,1))
+
+        label = r'$\nu_\mathrm{f} = $' + vib_states[i][1]
+       
+        if vib_states[i][0] == 'model1':
+            dashes = [1,0]
+        elif vib_states[i][0] == 'model2':
+            dashes = [4,2]
+
+        ax.plot(energies, cs, label=label, dashes=dashes)
+
+    ax.legend(frameon=False)
+
+    if save:
+        print('Saving cs plot to "{}"'.format(filename))
+        fig.savefig(filename, bbox_inches='tight')
+   
+    if show:
+        plt.show()
+    plt.close()
+
+
 

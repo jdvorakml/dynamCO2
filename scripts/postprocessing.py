@@ -59,19 +59,26 @@ def get_cs_model2(save_cs):
     return ele, eloss, cs
 
 
-def process():
+def spectra():
 
-    
-    calc_spect = False
+    model = 'model2'
+   
+    calc_spect = True
+    save_cs = True
 
-    model = 'model1'
-    spect_dir = 'spect'
+    #spect_dir = 'spect'
+    if model == 'model1':
+        spect_dir = '/home/jdvor/projects/CO2/results/model1/spectrum'
+    elif model == 'model2':
+        spect_dir = '/home/jdvor/projects/CO2/results/model2/spectrum'
+
+    fdtools.create_dir_if_not_exist(spect_dir)
 
     if calc_spect:
         if model == 'model1':
-            data = get_cs_model1(save_cs=False)
+            data = get_cs_model1(save_cs=save_cs)
         elif model == 'model2':
-            data = get_cs_model1(save_cs=False)
+            data = get_cs_model2(save_cs=save_cs)
 
         spect_settings = {}
         spect_settings['neloss'] = 10000
@@ -80,60 +87,143 @@ def process():
 
         gen_spectrum.collect_2D_spectrum(data, spect_dir, spect_settings)
 
-        raise SystemExit()
+        #raise SystemExit()
 
     # LOAD SPECTRUM from files
-    sym = 's'
-    load_settings = {}
-    load_settings['eloss_filename'] = os.path.join(spect_dir, 
-            'eloss_energies.dt')
-    load_settings['ein_filename'] = os.path.join(spect_dir, 'ein_energies.dt')
-    fname = 'spectrum_' + sym + '.dt'
-    load_settings['spectrum_filename'] = os.path.join(spect_dir, fname)
-    load_settings['info_filename'] = os.path.join(spect_dir,
-            'spectrum_info.dt')
+    syms = ['total', 'p+', 's', 'p-', 'pz']
 
-    load_data = gen_spectrum.load_2D_spectrum_from_files(load_settings)
-    ex, ey, spectrum, fwhm_eloss, fwhm_ein = load_data
+    for sym in syms:
+        #sym = 'total'
+        load_settings = {}
+        load_settings['eloss_filename'] = os.path.join(spect_dir, 
+                'eloss_energies.dt')
+        load_settings['ein_filename'] = os.path.join(spect_dir, 'ein_energies.dt')
+        fname = 'spectrum_' + sym + '.dt'
+        load_settings['spectrum_filename'] = os.path.join(spect_dir, fname)
+        load_settings['info_filename'] = os.path.join(spect_dir,
+                'spectrum_info.dt')
 
-    # NORMALIZE SPECTRUM
-    norm_settings = {}
-    norm_settings['saturation'] = 0.8
-    norm_settings['scale'] = 'log10'
-    norm_settings['lower_cutoff'] = 1.0e-5
+        load_data = gen_spectrum.load_2D_spectrum_from_files(load_settings)
+        ex, ey, spectrum, fwhm_eloss, fwhm_ein = load_data
 
-    ex, ey, spectrum = gen_spectrum.normalize_spectrum(ex, ey, spectrum,
-            norm_settings)
+        # NORMALIZE SPECTRUM
+        norm_settings = {}
+        norm_settings['saturation'] = 0.8
+        norm_settings['scale'] = 'log10'
+        norm_settings['lower_cutoff'] = 1.0e-5
 
-    # PLOT
-    if sym == 'total':
-        sym = 'all'
+        ex, ey, spectrum = gen_spectrum.normalize_spectrum(ex, ey, spectrum,
+                norm_settings)
 
+        # PLOT
+        if sym == 'total':
+            sym = 'all'
+
+        output_dir = spect_dir
+        plot_settings = {}
+        plot_settings['use_tex'] = True
+        plot_settings['model'] = model
+        plot_settings['variant'] = 'full'
+        plot_settings['syms'] = sym
+        plot_settings['fwhm_eloss'] = fwhm_eloss
+        plot_settings['fwhm_ein'] = fwhm_ein
+        plot_settings['lower_cutoff'] = norm_settings['lower_cutoff']
+        plot_settings['saturation'] = norm_settings['saturation']
+        plot_settings['save_fig'] = True
+        fname = 'spectrum_' + plot_settings['model'] + '_'
+        fname += plot_settings['syms'] + '.pdf'
+        fname = os.path.join(output_dir, fname)
+        fname = fdtools.create_new_filename(fname)
+        plot_settings['spectrum_filename'] = fname
+        plot_settings['save_spectrum'] = True
+        plot_settings['show_spectrum'] = False
+
+        gen_spectrum.plot_2Dspect(ex, ey, spectrum, plot_settings)
+
+
+def eloss_spectra():
+
+    calc = False
+    save_cs = False
+
+    if calc:
+        data = get_cs_model1(save_cs=save_cs)
+
+        energies, eloss, cs = data
+        data = energies, eloss, cs['total']
+
+    settings = {}
+    settings['emax'] = 5.0 # in eV
+    settings['ef'] = 0.05 # in eV
+    settings['neloss'] = 20000
+    settings['fwhm'] = 0.007 # in eV
+    settings['save_eloss_spect'] = True
+    settings['spect_dir'] = 'spect'
+    settings['plot_spectrum'] = False
+
+    if calc:
+        gen_spectrum.calc_eloss_spectrum(data, settings)
+
+       # settings['ef'] = 3.8 # in eV
+       # gen_spectrum.calc_eloss_spectrum(data, settings)
+
+    
     output_dir = 'spect'
+    filename = 'eloss_spectrum.pdf'
+    #filename = 'eloss_spectrum_ef3.8eV.pdf'
     plot_settings = {}
     plot_settings['use_tex'] = True
-    plot_settings['model'] = model
-    plot_settings['variant'] = 'full'
-    plot_settings['syms'] = sym
-    plot_settings['fwhm_eloss'] = fwhm_eloss
-    plot_settings['fwhm_ein'] = fwhm_ein
-    plot_settings['lower_cutoff'] = norm_settings['lower_cutoff']
-    plot_settings['saturation'] = norm_settings['saturation']
-    plot_settings['save_fig'] = True
-    fname = 'spectrum_' + plot_settings['model'] + '_'
-    fname += plot_settings['syms'] + '.pdf'
-    fname = os.path.join(output_dir, fname)
-    fname = fdtools.create_new_filename(fname)
-    plot_settings['spectrum_filename'] = fname
-    plot_settings['save_spectrum'] = True
-    plot_settings['show_spectrum'] = False
+    plot_settings['save'] = True
+    plot_settings['filename'] = os.path.join(output_dir, filename)
+    plot_settings['show'] = False
+    plot_settings['fwhm'] = 0.007 # in eV
+    plot_settings['ef'] = 0.05 # in eV
 
-    gen_spectrum.plot_2Dspect(ex, ey, spectrum, plot_settings)
+    filename = os.path.join(output_dir, 'eloss_spectrum_ef0.05eV.emax4.95eV.dt')
+    eloss1, spect1 = np.loadtxt(filename, unpack=True)
+    filename = os.path.join(output_dir, 'eloss_spectrum_ef3.8eV.emax1.2eV.dt')
+    eloss2, spect2 = np.loadtxt(filename, unpack=True)
+
+    elosses = [eloss1, eloss2]
+    spectra = [spect1, spect2]
+    gen_spectrum.plot_eloss_spectrum1(elosses, spectra, plot_settings)
+
+
+
+def cs_plot():
+
+    output_dir = 'cs'
+    fdtools.create_dir_if_not_exist(output_dir)
+
+
+    cs_dir1 = '/home/jdvor/projects/CO2/results/model1/cs'
+    cs_dir2 = '/home/jdvor/projects/CO2/results/model2/cs'
+    
+    vib_states = []
+    cs_files = []
+    cs_files.append(os.path.join(cs_dir1, 'integral_cs.vf_0.0.1.1.dt'))
+    cs_files.append(os.path.join(cs_dir2, 'integral_cs.vf_0.0.1.1.dt'))
+
+    vib = gen_cs.get_vib_state_string(0,0,1,1)
+    vib_states.append(('model1', vib))
+    vib_states.append(('model2', vib))
+
+    filename = 'cs_one_bend.pdf'
+    settings = {}
+    settings['use_tex'] = True
+    settings['save'] = True
+    settings['filename'] = os.path.join(output_dir, filename)
+    settings['show'] = False
+
+    gen_cs.plot_cs(vib_states, cs_files, settings)
 
 
 def main():
 
-    process()
+    #spectra()
+    eloss_spectra()
+    #cs_plot()
+
 
 
 if __name__ == '__main__':
