@@ -33,7 +33,45 @@ def get_vib_state_number(vib_string):
     '''
     a = np.array(vib_string[1:-1].split(','), dtype=int)
     return tuple(a)
-   
+
+
+def determine_vib_state_sym(vib_string):
+    '''
+    Return symmetry of the vibrational state (ns,nt,nb,lb).
+    ff nt even:
+        lb = 0 ... Sigma_g
+        lb = +-1 ... Pi_u
+        lb = +-2 ... Delta_g
+    if nt odd
+        lb = 0 ... Sigma_u
+        lb = +-1 ... Pi_g
+        lb = +-2 ... Delta_u
+    '''
+
+    ns, nt, nb, lb = get_vib_state_number(vib_string)
+
+    # nt even
+    if nt % 2 == 0:
+        if lb == 0:
+            sym = 'Sigma_g'
+        elif np.abs(lb) == 1:
+            sym = 'Pi_u'
+        elif np.abs(lb) == 2:
+            sym = 'Delta_g'
+        else:
+            sym = 'other'
+    # nt odd
+    else:
+        if lb == 0:
+            sym = 'Sigma_u'
+        elif np.abs(lb) == 1:
+            sym = 'Pi_g'
+        elif np.abs(lb) == 2:
+            sym = 'Delta_u'
+        else:
+            sym = 'other'
+
+    return sym # return string vib symmetry
 
 
 def read_tmatrix_file(filename):
@@ -104,7 +142,7 @@ def read_tmatrix_file(filename):
     #print(data)
     f.close()
 
-    return ele_in, data
+    return ele_in, data # float, dict with vib states as keys
 
 
 def calc_integral_cross_sections(settings):
@@ -258,7 +296,8 @@ def calc_integral_cross_sections(settings):
 
     print('#' * 79)
 
-    return energies, elosses, cs # in eV, eV, angstrom^2
+    # in eV, eV, angstrom^2
+    return energies, elosses, cs # vector, dict, dict of dicts
 
 
 def save_cross_sections(data, output_dir, tmat_dir=None):
@@ -358,6 +397,41 @@ def collect_cs(settings):
     return col_ele, col_eloss, col_cs
 
 
+def decompose_cs_in_vf_syms(eloss, cs):
+    '''
+    Decompose cross sections according to symmetries of final
+    vibrational states Sigma_g, Sigma_u, Pi_g, Pi_u, Delta_g, 
+    Delta_u (should be zero).
+    '''
+
+    decomp_eloss = {}
+    decomp_cs = {}
+    decomp_eloss['all'] = eloss
+    decomp_cs['all'] = cs
+    syms = ['Sigma_g', 'Sigma_u', 'Pi_g', 'Pi_u', 'Delta_g', 'Delta_u', 'other']
+    for s in syms:
+        decomp_eloss[s] = {}
+        decomp_cs[s] = {}
+
+
+    print(decomp_eloss)
+
+    for state in cs.keys():
+        if state[0] != '(' and state[-1] != ')':
+            continue
+
+        sym = determine_vib_state_sym(state)
+        decomp_eloss[sym][state] = eloss[state]
+        decomp_cs[sym][state] = cs[state]
+
+    for key in decomp_cs.keys():
+        print('SYMMETRY = ', key)
+        print(decomp_cs[key].keys())
+        print()
+
+    return decomp_eloss, decomp_cs # dict, dict of dicts
+
+
 def plot_cs(vib_states, cs_files, settings):
 
     use_tex = settings['use_tex']
@@ -413,6 +487,4 @@ def plot_cs(vib_states, cs_files, settings):
     if show:
         plt.show()
     plt.close()
-
-
 

@@ -176,6 +176,10 @@ def calc_eloss_spectrum(data, settings):
 
 
 def plot_eloss_spectrum1(elosses, spectra, settings):
+    '''
+    Generate specific plot of eloss spectrum for comparison with
+    M. Allan figures.
+    '''
 
     use_tex = settings['use_tex']
     #model = settings['model']
@@ -249,6 +253,10 @@ def plot_eloss_spectrum1(elosses, spectra, settings):
 
 
 def plot_eloss_spectrum2(eloss, spectrum, settings):
+    '''
+    Generate specific plot of eloss spectrum for comparison with
+    M. Allan figures.
+    '''
 
     use_tex = settings['use_tex']
     #model = settings['model']
@@ -346,8 +354,6 @@ def plot_eloss_spectrum2(eloss, spectrum, settings):
     if show:
         plt.show()
     plt.close()
-
-
 
 
 
@@ -484,15 +490,26 @@ def calculate_2D_spectrum(data, settings):
 
 
 def normalize_spectrum(ex, ey, spect, settings):
+    '''
+    Normalize 2D spectrum - log scale, saturation.
+    '''
 
     saturation = settings['saturation']
     scale = settings['scale']
     lower_cutoff = settings['lower_cutoff']
+    use_other_max = settings['use_other_max']
+    other_max = settings['other_max']
 
     # normalization
     maxval = np.amax(spect)
+    #print('Specrum max value = ', maxval)
     #maxpos = np.unravel_index(np.argmax(spectrum), spectrum.shape)
-    spect /= maxval
+    if use_other_max:
+        spect /= other_max
+    else:
+        spect /= maxval
+
+    #print('norm max = ', np.amax(spect))
     
     # do not show lower triangle -> np.nan
     #triu_ind = np.triu_indices(spect.shape[0], k=-1, m=spect.shape[1])
@@ -515,55 +532,85 @@ def normalize_spectrum(ex, ey, spect, settings):
         a = np.log10(lower_cutoff)
         b = np.nanmax(spect)
 
-        #print('a = ', a)
-        #print('b = ', b)
-        #print('min = ', np.nanmin(spect))
-
-
     mask = spect < a
     spect[mask] = np.nan
     
     # transform spectrum to interval (0,1) 
-    spect = transform_interval(spect, a, b)
+    if use_other_max:
+        b = 0.0
+        spect = transform_interval(spect, a, b)
+    else:
+        spect = transform_interval(spect, a, b)
+
+    #print('a = ', a)
+    #print('b = ', b)
 
     # saturation
     mask = spect > saturation
     spect[mask] = 1.0 #saturation
     spect[np.logical_not(mask)] /= saturation
 
-    return ex, ey, spect
+    return ex, ey, spect, maxval
  
 
 
 def plot_2Dspect(ex, ey, spectrum, settings):
+    '''
+    Plot 2D spectrum.
+    '''
 
     use_tex = settings['use_tex']
     model = settings['model']
     variant = settings['variant']
-    syms = settings['syms']
+    esym = settings['esym']
+    vsym = settings['vsym']
+    maxval = settings['maxval']
     fwhm_eloss = settings['fwhm_eloss']
     fwhm_ein = settings['fwhm_ein']
     lower_cutoff = settings['lower_cutoff']
     saturation = settings['saturation']
+    use_other_max = settings['use_other_max']
 
     save = settings['save_spectrum']
     filename = settings['spectrum_filename']
     show = settings['show_spectrum']
 
-    
     if use_tex:
-        if syms == 'all':
-            sym_label = 'all'
-        elif syms == 'p+':
-            sym_label = r'$p_+$'
-        elif syms == 'p-':
-            sym_label = r'$p_-$'
-        elif syms == 's':
-            sym_label = r'$s$'
-        elif syms == 'pz':
-            sym_label = r'$p_\mathrm{z}$'
+        if esym == 'all':
+            esym_label = 'all'
+        elif esym == 'p+':
+            esym_label = r'$p_+$'
+        elif esym == 'p-':
+            esym_label = r'$p_-$'
+        elif esym == 's':
+            esym_label = r'$s$'
+        elif esym == 'pz':
+            esym_label = r'$p_\mathrm{z}$'
+        else:
+            esym_label = esym
     else:
-        sym_label = sym
+        esym_label = esym
+
+    if use_tex:
+        if vsym == 'all':
+            vsym_label = 'all'
+        elif vsym == 'Sigma_g':
+            vsym_label = r'$\Sigma_\mathrm{g}^+$'
+            #vsym_label = r'\tiny{$\Sigma_\mathrm{g}^+$}'
+        elif vsym == 'Sigma_u':
+            vsym_label = r'$\Sigma_\mathrm{u}^+$'
+        elif vsym == 'Pi_g':
+            vsym_label = r'$\Pi_\mathrm{g}$'
+        elif vsym == 'Pi_u':
+            vsym_label = r'$\Pi_\mathrm{u}$'
+        elif vsym == 'Delta_g':
+            vsym_label = r'$\Delta_\mathrm{g}$'
+        elif vsym == 'Delta_u':
+            vsym_label = r'$\Delta_\mathrm{u}$'
+        else:
+            vsym_label = vsym
+    else:
+        vsym_label = vsym
 
     if use_tex:
         plt.rcParams['text.latex.preamble'] = [r'\usepackage{lmodern}', r'\usepackage{bm}']
@@ -593,20 +640,30 @@ def plot_2Dspect(ex, ey, spectrum, settings):
     ax.set_title(title)
 
     # calculation info
-    info = 'Symmetries = ' + sym_label
-    info += '\nELoss FWHM = ' + str(round(1000 * fwhm_eloss)) + ' meV'
+    info = 'Electron symmetry = ' + esym_label
+    info += '\nVibrational symmetry = ' + vsym_label
+    ax.text(0.47, 0.33, info, transform=ax.transAxes, fontsize=8, linespacing=1.2)
+   
+    if use_other_max:
+        norm_label = 'wrt full'
+    else:
+        norm_label = 'independent'
+
+    info = 'ELoss FWHM = ' + str(round(1000 * fwhm_eloss)) + ' meV'
     info += '\nEIncident FWHM = ' + str(round(1000 * fwhm_ein)) + ' meV'
-    info += '\nLower cut-off = ' + str('%0.1e' % lower_cutoff) + ' a.u.'
+    info += '\nSpectrum max = ' + str('%0.2e' % maxval)
+    info += '\nNormalization = ' + norm_label
+    info += '\nLower cut-off = ' + str('%0.1e' % lower_cutoff)
     info += '\nSaturation = ' + str('%0.1f' % saturation)
-    ax.text(0.45, 0.1, info, transform=ax.transAxes, fontsize=8, linespacing=1.5)
-    
-    # colormap
+    ax.text(0.47, 0.08, info, transform=ax.transAxes, fontsize=8, linespacing=1.5)
+
+     # colormap
     cm = colorcet.cm['linear_worb_100_25_c53']
     #cm = colorcet.cm['rainbow_bgyr_35_85_c73']
     #cm = colorcet.cm['bmy']
-    #cm = colorcet.cm['isolum']
 
-    im = ax.pcolormesh(X, Y, spectrum, cmap=cm, rasterized=True)
+    im = ax.pcolormesh(X, Y, spectrum, cmap=cm, rasterized=True,
+            vmin=0.0, vmax=1.0)
   
     # colorbar
     box = [0.82, 0.15, 0.02, 0.4]
@@ -630,6 +687,11 @@ def plot_2Dspect(ex, ey, spectrum, settings):
 
 
 def save_2D_spectrum(ex, ey, spect, settings):
+    '''
+    Save raw 2D spectrum - save eloss energies (x axis),
+    incident energies (y axis), and pstrum values (z axis 
+    represented by colormap).
+    '''
 
     output_dir = settings['output_dir'] 
     eloss_filename = settings['eloss_filename']
@@ -676,6 +738,11 @@ def save_2D_spectrum(ex, ey, spect, settings):
 
 
 def load_2D_spectrum_from_files(settings):
+    '''
+    Load raw 2D spectrum from files - load eloss energies (x axis),
+    incident energies (y axis), and pstrum values (z axis represented by 
+    colormap).
+    '''
 
     eloss_filename = settings['eloss_filename']
     ein_filename = settings['ein_filename']
@@ -744,25 +811,43 @@ def get_2Dspect(data):
 
 def collect_2D_spectrum(data, save_dir, spect_settings):
 
-    eloss, ein, cs = data
+    ein, eloss, cs = data
 
     save_settings = {}
     save_settings['output_dir'] = save_dir
     save_settings['eloss_filename'] = 'eloss_energies.dt'
     save_settings['ein_filename'] = 'ein_energies.dt'
-    save_settings['spectrum_filename'] = 'spectrum.dt'
+    #save_settings['spectrum_filename'] = 'spectrum.dt'
     save_settings['info_filename'] = 'spectrum_info.dt'
     save_settings['fwhm_eloss'] = spect_settings['fwhm_eloss']
     save_settings['fwhm_ein'] = spect_settings['fwhm_ein']
 
     sym_components = ['total', 'p+', 's', 'p-', 'pz']
+    vf_syms = ['all', 'Sigma_g', 'Sigma_u', 'Pi_g', 'Pi_u', 'Delta_g',
+            'Delta_u']
+
+
+    decomp_eloss, decomp_cs = gen_cs.decompose_cs_in_vf_syms(eloss, cs['total'])
 
     for esym in sym_components:
 
-        data = eloss, ein, cs[esym]
+        #data = eloss, ein, cs[esym]
+        # decompose cs according to symmetries of final vib states
+        decomp_eloss, decomp_cs = gen_cs.decompose_cs_in_vf_syms(eloss, cs[esym])
 
-        print('Calculating 2D spectrum from {} cross sections...'.format(esym))
-        ex, ey, spect = calculate_2D_spectrum(data, spect_settings)
-        save_settings['spectrum_filename'] = 'spectrum_' + esym + '.dt'
-        save_2D_spectrum(ex, ey, spect, save_settings)
+        for vsym in vf_syms:
+
+            data = ein, decomp_eloss[vsym], decomp_cs[vsym]
+
+            print()
+            print('Calculating 2D spectrum:')
+            print('  electron symmetry = ', esym)
+            print('  vf symmetry = ', vsym)
+            print()
+                   
+            ex, ey, spect = calculate_2D_spectrum(data, spect_settings)
+
+            fname = 'spectrum_' + esym + '_' + vsym + '.dt'
+            save_settings['spectrum_filename'] = fname
+            save_2D_spectrum(ex, ey, spect, save_settings)
 
