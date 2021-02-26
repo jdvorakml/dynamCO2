@@ -168,8 +168,29 @@ def eloss_spectra():
        # gen_spectrum.calc_eloss_spectrum(data, settings)
 
     
+   # output_dir = 'spect'
+   # filename = 'eloss_spectrum.pdf'
+   # #filename = 'eloss_spectrum_ef3.8eV.pdf'
+   # plot_settings = {}
+   # plot_settings['use_tex'] = True
+   # plot_settings['save'] = True
+   # plot_settings['filename'] = os.path.join(output_dir, filename)
+   # plot_settings['show'] = False
+   # plot_settings['fwhm'] = 0.007 # in eV
+   # plot_settings['ef'] = 0.05 # in eV
+
+   # filename = os.path.join(output_dir, 'eloss_spectrum_ef0.05eV.emax4.95eV.dt')
+   # eloss1, spect1 = np.loadtxt(filename, unpack=True)
+   # filename = os.path.join(output_dir, 'eloss_spectrum_ef3.8eV.emax1.2eV.dt')
+   # eloss2, spect2 = np.loadtxt(filename, unpack=True)
+
+   # elosses = [eloss1, eloss2]
+   # spectra = [spect1, spect2]
+   # gen_spectrum.plot_eloss_spectrum1(elosses, spectra, plot_settings)
+
+
     output_dir = 'spect'
-    filename = 'eloss_spectrum.pdf'
+    filename = 'eloss_spectrum2.pdf'
     #filename = 'eloss_spectrum_ef3.8eV.pdf'
     plot_settings = {}
     plot_settings['use_tex'] = True
@@ -180,13 +201,9 @@ def eloss_spectra():
     plot_settings['ef'] = 0.05 # in eV
 
     filename = os.path.join(output_dir, 'eloss_spectrum_ef0.05eV.emax4.95eV.dt')
-    eloss1, spect1 = np.loadtxt(filename, unpack=True)
-    filename = os.path.join(output_dir, 'eloss_spectrum_ef3.8eV.emax1.2eV.dt')
-    eloss2, spect2 = np.loadtxt(filename, unpack=True)
+    eloss, spect = np.loadtxt(filename, unpack=True)
 
-    elosses = [eloss1, eloss2]
-    spectra = [spect1, spect2]
-    gen_spectrum.plot_eloss_spectrum1(elosses, spectra, plot_settings)
+    gen_spectrum.plot_eloss_spectrum2(eloss, spect, plot_settings)
 
 
 

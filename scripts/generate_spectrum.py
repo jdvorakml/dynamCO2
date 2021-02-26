@@ -248,6 +248,108 @@ def plot_eloss_spectrum1(elosses, spectra, settings):
     plt.close()
 
 
+def plot_eloss_spectrum2(eloss, spectrum, settings):
+
+    use_tex = settings['use_tex']
+    #model = settings['model']
+    #variant = settings['variant']
+    fwhm = settings['fwhm']
+    ef = settings['ef']
+
+    save = settings['save']
+    filename = settings['filename']
+    show = settings['show']
+
+    if use_tex:
+        plt.rcParams['text.latex.preamble'] = [r'\usepackage{lmodern}', r'\usepackage{bm}']
+        params = {'text.usetex' : True,
+                'font.size' : 10,
+                'font.family': 'serif',
+                #'text.latex.unicode': True
+                }
+        plt.rcParams.update(params)
+    
+    fig = plt.figure()
+    ax = fig.add_subplot(111)
+
+    ax.xaxis.set_minor_locator(AutoMinorLocator(4))
+    ax.yaxis.set_minor_locator(AutoMinorLocator(4))
+    ax.xaxis.set_ticks_position('both')
+    ax.yaxis.set_ticks_position('both')
+
+    ax.set_yticks([], [])
+
+    ax.set_xlabel('Electron energy loss (eV)')
+    ax.set_ylabel('Eloss spectrum (arb. units)')
+    title = 'Electron energy loss spectrum of CO$_2$ for fixed electron energy'
+    ax.set_title(title)
+
+    ax.set_xlim([-0.05, 1.0])
+    ax.set_ylim([-5, 80])
+
+    # plot
+    label = r'$\epsilon_\mathrm{f} = 0.05$ eV'
+    ax.text(0.82, 0.93, label, transform=ax.transAxes)
+
+    dashes = [4,2]
+    ax.plot(eloss, spectrum)
+
+    def add_vib_label(e, state_label):
+        y1 = 40
+        y2 = 70
+        y = y1 + 10
+        de = 0.004
+        ax.plot([e, e], [y1, y2], 'black', linewidth=0.6)
+        ax.text(e + de, y, state_label, fontsize=6, rotation=90)
+
+    add_vib_label(0.1102, gen_cs.get_vib_state_string(0,0,1,1))
+    label = gen_cs.get_vib_state_string(1,0,0,0) + ', '
+    label += gen_cs.get_vib_state_string(0,0,2,0)
+    add_vib_label(0.2205, label)
+    add_vib_label(0.3078, gen_cs.get_vib_state_string(0,1,0,0))
+    label = gen_cs.get_vib_state_string(1,0,1,1) + ', '
+    label += gen_cs.get_vib_state_string(0,0,3,1)
+    add_vib_label(0.3307, label)
+    add_vib_label(0.418, gen_cs.get_vib_state_string(0,1,1,1))
+    label = gen_cs.get_vib_state_string(2,0,0,0) + ', '
+    label += gen_cs.get_vib_state_string(1,0,2,0)
+    add_vib_label(0.4409, label)
+
+    label = gen_cs.get_vib_state_string(1,1,0,0) + ', '
+    label += gen_cs.get_vib_state_string(0,1,2,0)
+    add_vib_label(0.5282, label)
+    add_vib_label(0.6155, gen_cs.get_vib_state_string(0,2,0,0))
+    label = gen_cs.get_vib_state_string(3,0,0,0) + ', '
+    label += gen_cs.get_vib_state_string(2,0,2,0)
+    add_vib_label(0.6614, label)
+    label = gen_cs.get_vib_state_string(4,0,0,0) + ', '
+    label += gen_cs.get_vib_state_string(3,0,2,0)
+    add_vib_label(0.8819, label)
+
+
+    dy = 5
+    f = 16
+    e = 0.32
+    mask = eloss > e
+    eloss2 = eloss[mask]
+    spectrum2 = spectrum[mask]
+    ax.plot(eloss2, spectrum2 * f + dy)
+    label = 'x16'
+    ax.text(0.37, 6, label, color='C1')
+
+    #ax.legend(frameon=False)
+
+    if save:
+        print('Saving spectrum to "{}"'.format(filename))
+        fig.savefig(filename, bbox_inches='tight', dpi=300)
+   
+    if show:
+        plt.show()
+    plt.close()
+
+
+
+
 
 def calculate_2D_spectrum(data, settings):
     '''
