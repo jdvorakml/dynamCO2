@@ -84,14 +84,6 @@ def get_cs_model1_test(save_cs):
     return ele, eloss, cs
 
 
-def decompose():
-
-    data = get_cs_model1_test(save_cs=False)
-    ele, eloss, cs = data
-
-
-    gen_cs.decompose_cs_in_vf_syms(eloss, cs['total'])
-
 
 def spectra():
 
@@ -313,15 +305,75 @@ def get_cs():
     return ele, eloss, cs
 
 
+def decompose():
+
+    data = get_cs_model1_test(save_cs=False)
+    ele, eloss, cs = data
+
+    gen_cs.decompose_cs_in_vf_syms(eloss, cs['total'])
+
+
+def polyad_cs():
+
+    max_order = 22
+    sym = 'Delta_g'
+
+    output_dir = '/home/jdvor/projects/CO2/results/model1/figs/cs_polyads'
+    cs_dir = '/home/jdvor/projects/CO2/results/model1/cs'
+    fdtools.create_dir_if_not_exist(output_dir)
+
+    polyads = gen_cs.get_polyad_vib_states(sym, max_order)
+    print(polyads.keys())
+
+    for key in polyads.keys():
+        print(key)
+        print(polyads[key])
+        print()
+
+   # data = get_cs_model1_test(save_cs=False)
+   # ele, eloss, cs = data
+
+   # polyad_eloss, polyad_cs = gen_cs.get_polyad_cs('Sigma_g', eloss, cs['total'])
+
+   # print(polyad_eloss.keys())
+
+   # for key in polyad_cs.keys():
+   #     print(key)
+   #     print(polyad_cs[key].keys())
+   #     print()
+
+
+    settings = {}
+    settings['use_tex'] = True
+    settings['sym'] = sym
+    settings['cs_dir'] = cs_dir
+
+    settings['save'] = True
+    settings['show'] = False
+
+    for i in range(1, max_order+1):
+        polyad_order = i
+        key = 'polyad_' + str(polyad_order)
+
+        settings['polyad_order'] = polyad_order
+
+        filename = 'cs_' + sym + '_polyad_' + str(polyad_order) + '.pdf'
+        settings['filename'] = os.path.join(output_dir, filename)
+   
+        gen_cs.plot_polyad_cs(polyads[key], settings)
+
+   
 def main():
 
     #spectra()
     #eloss_spectra()
     #cs_plot()
 
+    #get_cs()
     #decompose()
+    polyad_cs()
 
-    get_cs()
+    #gen_cs.get_sigma_g_polyads_cs()
 
 
 if __name__ == '__main__':

@@ -35,6 +35,15 @@ def get_vib_state_number(vib_string):
     return tuple(a)
 
 
+def get_vib_state_save_string(vib_string):
+
+    num = get_vib_state_number(vib_string)
+    save_str = str(num[0]) + '.' + str(num[1]) + '.'
+    save_str += str(num[2]) + '.' + str(num[3])
+
+    return save_str
+
+
 def determine_vib_state_sym(vib_string):
     '''
     Return symmetry of the vibrational state (ns,nt,nb,lb).
@@ -315,9 +324,11 @@ def save_cross_sections(data, output_dir, tmat_dir=None):
         if key == 'fermi_1' or key == 'fermi_2':
             filename = 'integral_cs.vf_' + key + '.dt'
         else:
-            vib = get_vib_state_number(key)
-            filename = 'integral_cs.vf_' + str(vib[0]) + '.' + str(vib[1])
-            filename += '.' + str(vib[2]) + '.' + str(vib[3]) + '.dt'
+            #vib = get_vib_state_number(key)
+            #filename = 'integral_cs.vf_' + str(vib[0]) + '.' + str(vib[1])
+            #filename += '.' + str(vib[2]) + '.' + str(vib[3]) + '.dt'
+            vib_str = get_vib_state_save_string(key)
+            filename = 'integral_cs.vf_' + vib_str + '.dt'
 
         filename = os.path.join(cs_dir, filename)
         header = 'Integral cross section of vibrational excitations of CO2\n'
@@ -335,6 +346,30 @@ def save_cross_sections(data, output_dir, tmat_dir=None):
         data = np.column_stack((energies, cs['total'][key], cs['p+'][key],
             cs['s'][key], cs['p-'][key], cs['pz'][key]))
         np.savetxt(filename, data, header=header) 
+
+
+def load_integral_cs_from_file(vib_state, cs_dir):
+    '''
+    Load electron energies and integral cross sections of given 
+    vibrational state from file. Also return decomposition of cs
+    to electron partial waves.
+    '''
+
+    fname = 'integral_cs.vf_' + get_vib_state_save_string(vib_state) + '.dt'
+    fname = os.path.join(cs_dir, fname)
+
+    # parse eloss energy
+    with open(fname) as f:
+        f.readline()
+        f.readline()
+        line = f.readline()
+        line = line.strip()
+        eloss = float(line.split()[-1])
+
+    ele, cs, cs_pp, cs_s, cs_pm, cs_pz = np.loadtxt(fname, unpack=True)
+
+    return eloss, ele, cs, cs_pp, cs_s, cs_pm, cs_pz
+        
 
 
 def collect_cs(settings):
@@ -430,6 +465,213 @@ def decompose_cs_in_vf_syms(eloss, cs):
         print()
 
     return decomp_eloss, decomp_cs # dict, dict of dicts
+
+
+
+def get_polyad_vib_states(sym, max_order):
+    '''
+    Generate polyad vibrational state strings.
+
+    Sigma_g polyads: (n, 0, 2*m, 0), n + m = fixed = order
+        e.g. for order = 2 we get triad: (2, 0, 0, 0), (1, 0, 2, 0), 
+            (0, 0, 4, 0).
+
+    Pi_u polyads: (n, 0, 2*m+1, 0), n + m = fixed = order
+        e.g. for order = 2 we get triad: (2, 0, 1, 0), (1, 0, 3, 0), 
+            (0, 0, 5, 0).
+
+    Delta_g polyads: (n, 0, 2*m, 2), n + m = fixed = order
+        e.g. for order = 2 we get triad: (2, 0, 0, 2), (1, 0, 2, 2), 
+            (0, 0, 4, 2).
+    '''
+
+    polyads = {}
+    polyads['all'] = []
+
+    if sym == 'Sigma_g':
+        vib_state = get_vib_state_string(ns, 0, 2*mb, 0)
+
+        for nsum in range(1, max_order+1):
+            ns = nsum
+            mb = 0
+            key = 'polyad_' + str(nsum)
+            polyads[key] = []
+
+            for i in range(nsum + 1):
+                ns = nsum - i
+                mb = i
+                vib_state = get_vib_state_string(ns, 0, 2*mb, 0)
+                polyads[key].append(vib_state)
+                polyads['all'].append(vib_state)
+
+    elif sym == 'Pi_u':
+
+        for nsum in range(1, max_order+1):
+            ns = nsum
+            mb = 0
+            key = 'polyad_' + str(nsum)
+            polyads[key] = []
+
+            for i in range(nsum + 1):
+                ns = nsum - i
+                mb = i
+                vib_state = get_vib_state_string(ns, 0, 2*mb+1, 1)
+                polyads[key].append(vib_state)
+                polyads['all'].append(vib_state)
+
+    elif sym == 'Delta_g':
+
+        for nsum in range(1, max_order+1):
+            ns = nsum
+            mb = 0
+            key = 'polyad_' + str(nsum)
+            polyads[key] = []
+
+            for i in range(nsum + 1):
+                ns = nsum - i
+                mb = i
+                if mb == 0:
+                    continue
+
+                vib_state = get_vib_state_string(ns, 0, 2*mb, 2)
+                polyads[key].append(vib_state)
+                polyads['all'].append(vib_state)
+
+    else:
+        print('get_polyad_cs: Uknown symmetry! STOP!')
+        raise SystemExit()
+
+    return polyads
+
+
+def get_polyad_cs(sym, eloss, cs):
+
+
+    if sym == 'Sigma_g':
+
+        polyad_eloss = {}
+        polyad_cs = {}
+        polyad_eloss['all'] = {}
+        polyad_cs['all'] = {}
+
+        for nsum in range(1, 100):
+            ns = nsum
+            mb = 0
+            vib_state = get_vib_state_string(ns, 0, 2*mb, 0)
+            if vib_state in cs:
+                key = 'polyad_' + str(nsum)
+                polyad_eloss[key] = {}
+                polyad_cs[key] = {}
+                print('Getting ' + key)
+            else:
+                break
+
+            for i in range(nsum + 1):
+                ns = nsum - i
+                mb = i
+                vib = get_vib_state_string(ns, 0, 2*mb, 0)
+                polyad_eloss[key][vib] = eloss[vib]
+                polyad_cs[key][vib] = cs[vib]
+                polyad_eloss['all'][vib] = eloss[vib]
+                polyad_cs['all'][vib] = cs[vib]
+
+
+    else:
+        print('get_polyad_cs: Uknown symmetry! STOP!')
+        raise SystemExit()
+
+
+    return polyad_eloss, polyad_cs
+
+
+def plot_polyad_cs(vib_states, settings):
+
+    use_tex = settings['use_tex']
+    sym = settings['sym']
+    polyad_order = settings['polyad_order']
+    cs_dir = settings['cs_dir']
+
+    save = settings['save']
+    filename = settings['filename']
+    show = settings['show']
+
+    if use_tex:
+        plt.rcParams['text.latex.preamble'] = [r'\usepackage{lmodern}', r'\usepackage{bm}']
+        params = {'text.usetex' : True,
+                'font.size' : 10,
+                'font.family': 'serif',
+                #'text.latex.unicode': True
+                }
+        plt.rcParams.update(params)
+      
+    if use_tex:
+        if sym == 'all':
+            sym_label = 'all'
+        elif sym == 'Sigma_g':
+            sym_label = r'$\Sigma_\mathrm{g}^+$'
+        elif sym == 'Sigma_u':
+            sym_label = r'$\Sigma_\mathrm{u}^+$'
+        elif sym == 'Pi_g':
+            sym_label = r'$\Pi_\mathrm{g}$'
+        elif sym == 'Pi_u':
+            sym_label = r'$\Pi_\mathrm{u}$'
+        elif sym == 'Delta_g':
+            sym_label = r'$\Delta_\mathrm{g}$'
+        elif sym == 'Delta_u':
+            sym_label = r'$\Delta_\mathrm{u}$'
+        else:
+            sym_label = sym
+    else:
+        sym_label = sym
+
+
+    fig = plt.figure()
+    ax = fig.add_subplot(111)
+    ax.xaxis.set_minor_locator(AutoMinorLocator(4))
+    ax.yaxis.set_minor_locator(AutoMinorLocator(4))
+    ax.xaxis.set_ticks_position('both')
+    ax.yaxis.set_ticks_position('both')
+
+    ax.set_xlabel('Incident Electron Energy (eV)')
+    ax.set_ylabel(r'Cross section ($10^{-16}$ cm$^2$)')
+
+    if sym == 'Sigma_g':
+        t = '($n$, 0, $2m$, 0)'
+    if sym == 'Pi_u':
+        t = '($n$, 0, $2m+1$, 1)'
+    if sym == 'Delta_g':
+        t = '($n$, 0, $2m$, 2)'
+
+    title = r'VE cross sections of CO$_2$ - ' + sym_label
+    title += ' polyad ' + t + ' with $n + m =$ ' + str(polyad_order)
+    ax.set_title(title)
+
+    eloss, ele, cs, cs_pp, cs_s, cs_pm, cs_pz = load_integral_cs_from_file(
+            vib_states[0], cs_dir)
+
+    eloss_label = '%.2f' % eloss
+
+    ax.text(0.05, 0.93, 'Eloss = ' + eloss_label + ' eV', transform=ax.transAxes)
+    ind = 0
+    for i in range(len(ele)):
+        if cs[i] == 0.0:
+            ind = i
+
+    for vib in vib_states:
+        eloss, ele, cs, cs_pp, cs_s, cs_pm, cs_pz = load_integral_cs_from_file(
+            vib, cs_dir)
+        ax.plot(ele[ind:], cs[ind:], label=vib)
+
+    ax.legend(frameon=False)
+
+    if save:
+        print('Saving cs plot to "{}"'.format(filename))
+        fig.savefig(filename, bbox_inches='tight')
+   
+    if show:
+        plt.show()
+    plt.close()
+
 
 
 def plot_cs(vib_states, cs_files, settings):
