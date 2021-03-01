@@ -297,13 +297,31 @@ def cs_plot():
     gen_cs.plot_cs(vib_states, cs_files, settings)
 
 
+def get_cs():
+
+    settings = {}
+    model_dir = 'run_model3.frozen_asym.0.001eV-60-0.6eV.30-1-60.1.00e-03_14'
+    main_dir = '/home/jdvor/projects/CO2/dynamics/dynamCO2/tmp'
+    settings['tmat_dir'] = os.path.join(main_dir, model_dir, 'tmatrix')
+    output_dir = os.path.join(main_dir, model_dir, 'cs')
+    fdtools.create_dir_if_not_exist(output_dir)
+    settings['output_dir'] = output_dir
+    settings['save_cs'] = True
+
+    ele, eloss, cs = gen_cs.calc_integral_cross_sections(settings)
+
+    return ele, eloss, cs
+
+
 def main():
 
-    spectra()
+    #spectra()
     #eloss_spectra()
     #cs_plot()
 
     #decompose()
+
+    get_cs()
 
 
 if __name__ == '__main__':
