@@ -147,6 +147,13 @@ module model_typedef
             call freeze_sym_in_hd_params(self%hd_params, model%hd_params)
             call freeze_sym_in_vde_params(self%vde_params, model%vde_params)
 
+        else if (trim(variant) == 'frozen_sym_and_asym') then
+            call freeze_sym_and_asym_in_hd_params(self%hd_params, model%hd_params)
+            call freeze_sym_and_asym_in_vde_params(self%vde_params, model%vde_params)
+
+        else if (trim(variant) == 'frozen_bending_and_asym') then
+            call freeze_bending_and_asym_in_hd_params(self%hd_params, model%hd_params)
+            call freeze_bending_and_asym_in_vde_params(self%vde_params, model%vde_params)
         else
             STOP 'TModel: Uknown model variant!!! STOP'
         end if
@@ -313,6 +320,119 @@ module model_typedef
             & alpp, vde_params%vsz%b, 'vsz')
 
     end subroutine freeze_sym_in_vde_params
+
+    ! extract parameters of resonant energy with frozen symmetric
+    !  and asymmetric stretches from full parameters
+    subroutine freeze_sym_and_asym_in_hd_params(hd_params, frozen_hd_params)
+        type(THdParams), intent(in) :: hd_params
+        type(THdParams), intent(out) :: frozen_hd_params
+
+        frozen_hd_params%Ep0 = TPoly([hd_params%Ep0%coefs(1)], 'Ep0')
+        frozen_hd_params%Ep2b = TPoly([hd_params%Ep2b%coefs(1)], 'Ep2b')
+        frozen_hd_params%Ep2u = TPoly([0.0_rp], 'Ep2u')
+        frozen_hd_params%Ep4b = TPoly([hd_params%Ep4b%coefs(1)], 'Ep4b')
+        frozen_hd_params%Es0 = TPoly([hd_params%Es0%coefs(1)], 'Es0')
+        frozen_hd_params%Es2b = TPoly([hd_params%Es2b%coefs(1)], 'Es2b')
+        frozen_hd_params%Es2u = TPoly([0.0_rp], 'Es2u')
+        frozen_hd_params%Es4b = TPoly([hd_params%Es4b%coefs(1)], 'Es4b')
+        frozen_hd_params%Es4u = TPoly([0.0_rp], 'Es4u')
+        frozen_hd_params%Es4bu = TPoly([0.0_rp], 'Es4bu')
+        frozen_hd_params%Es6b = TPoly([hd_params%Es6b%coefs(1)], 'Es6b')
+        frozen_hd_params%lbd = TPoly([hd_params%lbd%coefs(1)], 'lbd')
+        frozen_hd_params%g = TPoly([hd_params%g%coefs(1)], 'g')
+        frozen_hd_params%kappa = TPoly([hd_params%kappa%coefs(1)], 'kappa')
+
+    end subroutine freeze_sym_and_asym_in_hd_params
+
+    ! extract parameters of continuum coupling with frozen symmetric
+    !  and asymmetric stretches from full parameters
+     subroutine freeze_sym_and_asym_in_vde_params(vde_params, &
+             & frozen_vde_params)
+        type(TVdeParams), intent(in) :: vde_params
+        type(TVdeParams), intent(out) :: frozen_vde_params
+        real(rp) :: alpp, alps
+
+        alpp = 0.75_rp
+        alps = 0.25_rp
+
+        frozen_vde_params%vpp0 = TVdeTerm([vde_params%vpp0%a%coefs(1)], &
+            & alpp, vde_params%vpp0%b, 'vpp0')
+        frozen_vde_params%vpp2b = TVdeTerm2([vde_params%vpp2b%a1%coefs(1)], &
+            & alpp, vde_params%vpp2b%b1, [vde_params%vpp2b%a2%coefs(1)], &
+            & alpp, vde_params%vpp2b%b2, 'vpp2b')
+        frozen_vde_params%vpp2u = TVdeTerm([0.0_rp], alpp, 1.0_rp, 'vpp2u')
+        frozen_vde_params%vss0 = TVdeTerm([vde_params%vss0%a%coefs(1)], &
+            & alps, vde_params%vss0%b, 'vss0')
+        frozen_vde_params%vss2b = TVdeTerm([vde_params%vss2b%a%coefs(1)], &
+            & alps, vde_params%vss2b%b, 'vss2b')
+        frozen_vde_params%vss2u = TVdeTerm([0.0_rp], alps, 1.0_rp, 'vss2u')
+        frozen_vde_params%vps = TVdeTerm([vde_params%vps%a%coefs(1)], &
+            & alps, vde_params%vps%b, 'vps')
+        frozen_vde_params%wps = TVdeTerm([0.0_rp], alps, 1.0_rp, 'wps')
+        frozen_vde_params%wpp = TVdeTerm2([vde_params%wpp%a1%coefs(1)], &
+            & alpp, vde_params%wpp%b1, [vde_params%wpp%a2%coefs(1)], &
+            & alpp, vde_params%wpp%b2, 'wpp')
+        frozen_vde_params%vpz = TVdeTerm([0.0_rp], alpp, 1.0_rp, 'vpz')
+        frozen_vde_params%vsp = TVdeTerm([vde_params%vsp%a%coefs(1)], &
+            & alpp, vde_params%vsp%b, 'vsp')
+        frozen_vde_params%vsz = TVdeTerm([0.0_rp], alpp, 1.0_rp, 'vsz')
+
+    end subroutine freeze_sym_and_asym_in_vde_params
+
+
+    ! extract parameters of resonant energy with frozen bending and
+    !  asymmetric stretch from full parameters
+    subroutine freeze_bending_and_asym_in_hd_params(hd_params, &
+            & frozen_hd_params)
+        type(THdParams), intent(in) :: hd_params
+        type(THdParams), intent(out) :: frozen_hd_params
+
+        ! parameters
+        frozen_hd_params%Ep0 = hd_params%Ep0
+        frozen_hd_params%Ep2b = TPoly([0.0_rp], 'Ep2b')
+        frozen_hd_params%Ep2u = TPoly([0.0_rp], 'Ep2u')
+        frozen_hd_params%Ep4b = TPoly([0.0_rp], 'Ep4b')
+        frozen_hd_params%Es0 = hd_params%Es0
+        frozen_hd_params%Es2b = TPoly([0.0_rp], 'Es2b')
+        frozen_hd_params%Es2u = TPoly([0.0_rp], 'Es2u')
+        frozen_hd_params%Es4b = TPoly([0.0_rp], 'Es4b')
+        frozen_hd_params%Es4u = TPoly([0.0_rp], 'Es4u')
+        frozen_hd_params%Es4bu = TPoly([0.0_rp], 'Es4bu')
+        frozen_hd_params%Es6b = TPoly([0.0_rp], 'Es6b')
+        frozen_hd_params%lbd = TPoly([0.0_rp], 'lbd')
+        frozen_hd_params%g = TPoly([0.0_rp], 'g')
+        frozen_hd_params%kappa = TPoly([0.0_rp], 'kappa')
+
+    end subroutine freeze_bending_and_asym_in_hd_params
+
+    ! extract parameters of continuum coupling with frozen bending and
+    !  asymmetric stretch from full parameters
+    subroutine freeze_bending_and_asym_in_vde_params(vde_params, &
+            & frozen_vde_params)
+        type(TVdeParams), intent(in) :: vde_params
+        type(TVdeParams), intent(out) :: frozen_vde_params
+        real(rp) :: alpp, alps
+
+        alpp = 0.75_rp
+        alps = 0.25_rp
+
+        frozen_vde_params%vpp0 = vde_params%vpp0
+        frozen_vde_params%vpp2b = TVdeTerm2([0.0_rp], alpp, 1.0_rp, [0.0_rp], &
+            & alpp, 1.0_rp, 'vpp2b')
+        frozen_vde_params%vpp2u = TVdeTerm([0.0_rp], alpp, 1.0_rp, 'vpp2u')
+        frozen_vde_params%vss0 = vde_params%vss0
+        frozen_vde_params%vss2b = TVdeTerm([0.0_rp], alps, 1.0_rp, 'vss2b')
+        frozen_vde_params%vss2u = TVdeTerm([0.0_rp], alps, 1.0_rp, 'vss2u')
+        frozen_vde_params%vps = TVdeTerm([0.0_rp], alps, 1.0_rp, 'vps')
+        frozen_vde_params%wps = TVdeTerm([0.0_rp], alps, 1.0_rp, 'wps')
+        frozen_vde_params%wpp = TVdeTerm2([0.0_rp], alpp, 1.0_rp, [0.0_rp], &
+            & alpp, 1.0_rp, 'wpp')
+        frozen_vde_params%vpz = TVdeTerm([0.0_rp], alpp, 1.0_rp, 'vpz')
+        frozen_vde_params%vsp = TVdeTerm([0.0_rp], alpp, 1.0_rp, 'vsp')
+        frozen_vde_params%vsz = TVdeTerm([0.0_rp], alpp, 1.0_rp, 'vsz')
+
+    end subroutine freeze_bending_and_asym_in_vde_params
+
 
 
     ! print info about all parameters of hd term of hamiltonian
