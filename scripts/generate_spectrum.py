@@ -612,6 +612,21 @@ def plot_2Dspect(ex, ey, spectrum, settings):
     else:
         vsym_label = vsym
 
+
+    if variant == 'full':
+        variant_label = 'full'
+    elif variant == 'frozen_asym':
+        variant_label = 'frozen asym'
+
+    elif variant == 'frozen_bending_and_asym':
+        variant_label = 'frozen bending and asym'
+
+    elif variant == 'frozen_sym_and_asym':
+        variant_label = 'frozen sym and asym'
+
+    else: 
+        variant_label = variant
+
     if use_tex:
         plt.rcParams['text.latex.preamble'] = [r'\usepackage{lmodern}', r'\usepackage{bm}']
         params = {'text.usetex' : True,
@@ -636,7 +651,7 @@ def plot_2Dspect(ex, ey, spectrum, settings):
     ax.set_xlabel('Electron Energy Loss (eV)')
     ax.set_ylabel('Incident Electron Energy (eV)')
 
-    title = r'2D VE spectrum of CO$_2$ - ' + model + ', ' + variant
+    title = r'2D VE spectrum of CO$_2$ - ' + model + ', ' + variant_label
     ax.set_title(title)
 
     # calculation info
@@ -813,6 +828,8 @@ def collect_2D_spectrum(data, save_dir, spect_settings):
 
     ein, eloss, cs = data
 
+    variant = spect_settings['variant']
+
     save_settings = {}
     save_settings['output_dir'] = save_dir
     save_settings['eloss_filename'] = 'eloss_energies.dt'
@@ -822,9 +839,20 @@ def collect_2D_spectrum(data, save_dir, spect_settings):
     save_settings['fwhm_eloss'] = spect_settings['fwhm_eloss']
     save_settings['fwhm_ein'] = spect_settings['fwhm_ein']
 
+
     sym_components = ['total', 'p+', 's', 'p-', 'pz']
-    vf_syms = ['all', 'Sigma_g', 'Sigma_u', 'Pi_g', 'Pi_u', 'Delta_g',
+
+    if variant == 'full':
+        vf_syms = ['all', 'Sigma_g', 'Sigma_u', 'Pi_g', 'Pi_u', 'Delta_g',
             'Delta_u']
+    elif variant == 'frozen_asym':
+        vf_syms = ['all', 'Sigma_g', 'Pi_u', 'Delta_g']
+
+    elif variant == 'frozen_bending_and_asym':
+        vf_syms = ['all']
+
+    elif variant == 'frozen_sym_and_asym':
+        vf_syms = ['all', 'Sigma_g', 'Pi_u', 'Delta_g']
 
 
     decomp_eloss, decomp_cs = gen_cs.decompose_cs_in_vf_syms(eloss, cs['total'])

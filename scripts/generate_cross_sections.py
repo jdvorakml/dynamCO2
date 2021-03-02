@@ -226,8 +226,13 @@ def calc_integral_cross_sections(settings):
     for esym in cs.keys():
         cs[esym]['fermi_1'] = np.zeros_like(energies)
         cs[esym]['fermi_2'] = np.zeros_like(energies)
-    elosses['fermi_1'] = elosses['(1,0,0,0)']
-    elosses['fermi_2'] = elosses['(1,0,0,0)']
+
+    try:
+        elosses['fermi_1'] = elosses['(1,0,0,0)']
+        elosses['fermi_2'] = elosses['(1,0,0,0)']
+    except KeyError:
+        elosses['fermi_1'] = elosses['(0,0,2,0)']
+        elosses['fermi_2'] = elosses['(0,0,2,0)']
 
     # cycle over initial energies
     for ie in range(ne):
@@ -448,7 +453,6 @@ def decompose_cs_in_vf_syms(eloss, cs):
         decomp_eloss[s] = {}
         decomp_cs[s] = {}
 
-
     print(decomp_eloss)
 
     for state in cs.keys():
@@ -466,6 +470,51 @@ def decompose_cs_in_vf_syms(eloss, cs):
 
     return decomp_eloss, decomp_cs # dict, dict of dicts
 
+
+def decompose_cs_in_nt_quanta(eloss, cs):
+    '''
+    Decompose cross sections according to number of quanta in
+    asymmetric stretch.
+    '''
+
+    decomp_eloss = {}
+    decomp_cs = {}
+    decomp_eloss['all'] = eloss
+    decomp_cs['all'] = cs
+
+    # first find max nt
+    nt_max = 0
+    for state in cs.keys():
+        if state[0] != '(' and state[-1] != ')':
+            continue
+
+        ns, nt, nb, lb = get_vib_state_number(state)
+        if nt > nt_max:
+            nt_max = nt
+
+    # create subdicts
+    for nt in range(nt_max + 1):
+        key = 'nt_' + str(nt)
+        decomp_eloss[key] = {}
+        decomp_cs[key] = {}
+
+    for state in cs.keys():
+        if state[0] != '(' and state[-1] != ')':
+            continue
+
+        ns, nt, nb, lb = get_vib_state_number(state)
+        key = 'nt_' + str(nt)
+
+        decomp_eloss[key][state] = eloss[state]
+        decomp_cs[key][state] = cs[state]
+
+    for nt in range(nt_max+1):
+        print('nt = ', nt)
+        key = 'nt_' + str(nt)
+        print(decomp_cs[key].keys())
+        print()
+
+    return decomp_eloss, decomp_cs # dict, dict of dicts
 
 
 def get_polyad_vib_states(sym, max_order):
