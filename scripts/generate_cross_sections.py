@@ -779,3 +779,120 @@ def plot_cs(vib_states, cs_files, settings):
         plt.show()
     plt.close()
 
+
+def plot_compare_cs_frozen_models():
+
+    output_dir = 'cs_frozen_models'
+   # use_tex = settings['use_tex']
+
+   # save = settings['save']
+   # filename = settings['filename']
+   # show = settings['show']
+
+    use_tex = True
+    save = True
+    show = False
+
+    if use_tex:
+        plt.rcParams['text.latex.preamble'] = [r'\usepackage{lmodern}', r'\usepackage{bm}']
+        params = {'text.usetex' : True,
+                'font.size' : 10,
+                'font.family': 'serif',
+                #'text.latex.unicode': True
+                }
+        plt.rcParams.update(params)
+      
+
+    fig = plt.figure()
+    ax = fig.add_subplot(111)
+    #ax.set_xlim([-0.1 + ex[0], ex[-1]])
+    #ax.set_ylim([-0.1 + ey[0], ey[-1]])
+    ax.xaxis.set_minor_locator(AutoMinorLocator(4))
+    ax.yaxis.set_minor_locator(AutoMinorLocator(4))
+    ax.xaxis.set_ticks_position('both')
+    ax.yaxis.set_ticks_position('both')
+
+    ax.set_xlabel('Incident Electron Energy (eV)')
+    ax.set_ylabel(r'Cross section ($10^{-16}$ cm$^2$)')
+
+    title = r'VE cross sections of CO$_2$ - model 1'
+    ax.set_title(title)
+
+    vib = get_vib_state_string(0,0,9,1)
+
+    filename = 'cs_comparison_frozen_models_vib_'
+    filename += get_vib_state_save_string(vib) + '_partial_waves.pdf'
+    filename = os.path.join(output_dir, filename)
+
+    cs_dir = '/home/jdvor/projects/CO2/results/model1/full/cs'
+    eloss, ele, cs, cs_pp, cs_s, cs_pm, cs_pz = load_integral_cs_from_file(vib, cs_dir)
+    label0 = 'full ' + vib
+    label = label0
+    col = 'C0'
+    ax.plot(ele, cs, col, label=label)
+    label = label0 + ', $p_+$'
+    dashes = [4,2]
+    ax.plot(ele, cs_pp, col, label=label, dashes=dashes)
+    label = label0 + ', $s$'
+    dashes = [1,1]
+    ax.plot(ele, cs_s, col, label=label, dashes=dashes)
+    #label = label0 + ', $p_\mathrm{z}$'
+    #ax.plot(ele, cs_pz, col, label=label)
+
+
+  #  cs_dir = '/home/jdvor/projects/CO2/results/model1/frozen_bending_and_asym/cs'
+  #  eloss, ele, cs, cs_pp, cs_s, cs_pm, cs_pz = load_integral_cs_from_file(vib, cs_dir)
+  #  label0 = 'frozen bending, asym ' + vib
+  #  label = label0
+  #  col = 'C1'
+  #  ax.plot(ele, cs, col, label=label)
+  #  label = label0 + ', $p_+$'
+  #  dashes = [4,2]
+  #  ax.plot(ele, cs_pp, col, label=label, dashes=dashes)
+  #  label = label0 + ', $s$'
+  #  dashes = [1,1]
+  #  ax.plot(ele, cs_s, col, label=label, dashes=dashes)
+
+    cs_dir = '/home/jdvor/projects/CO2/results/model1/frozen_sym_and_asym/cs'
+    eloss, ele, cs, cs_pp, cs_s, cs_pm, cs_pz = load_integral_cs_from_file(vib, cs_dir)
+    label0 = 'frozen sym, asym ' + vib
+    label = label0
+    col = 'C1'
+    ax.plot(ele, cs, col, label=label)
+    label = label0 + ', $p_+$'
+    dashes = [4,2]
+    ax.plot(ele, cs_pp, col, label=label, dashes=dashes)
+    label = label0 + ', $s$'
+    dashes = [1,1]
+    ax.plot(ele, cs_s, col, label=label, dashes=dashes)
+
+
+   # cs_dir = '/home/jdvor/projects/CO2/results/model1/frozen_asym/cs'
+   # eloss, ele, cs, cs_pp, cs_s, cs_pm, cs_pz = load_integral_cs_from_file(vib, cs_dir)
+   # label = 'frozen asym ' + vib
+   # ax.plot(ele, cs, label=label)
+
+   # cs_dir = '/home/jdvor/projects/CO2/results/model1/frozen_bending_and_asym/cs'
+   # eloss, ele, cs, cs_pp, cs_s, cs_pm, cs_pz = load_integral_cs_from_file(vib, cs_dir)
+   # label = 'frozen bending, asym ' + vib
+   # ax.plot(ele, cs, label=label)
+
+   # cs_dir = '/home/jdvor/projects/CO2/results/model1/frozen_sym_and_asym/cs'
+   # eloss, ele, cs, cs_pp, cs_s, cs_pm, cs_pz = load_integral_cs_from_file(vib, cs_dir)
+   # label = 'frozen sym, asym ' + vib
+   # ax.plot(ele, cs, label=label)
+
+
+    ax.legend(frameon=False)
+
+    if save:
+        print('Saving cs plot to "{}"'.format(filename))
+        fig.savefig(filename, bbox_inches='tight')
+   
+    if show:
+        plt.show()
+    plt.close()
+
+
+if __name__ == '__main__':
+    plot_compare_cs_frozen_models()
