@@ -141,19 +141,30 @@ module model_typedef
 
         else if (trim(variant) == 'frozen_bending') then
             call freeze_bending_in_hd_params(self%hd_params, model%hd_params)
-            call freeze_bending_in_vde_params(self%vde_params, model%vde_params)
+            call freeze_bending_in_vde_params(self%vde_params, &
+                & model%vde_params)
 
         else if (trim(variant) == 'frozen_sym') then
             call freeze_sym_in_hd_params(self%hd_params, model%hd_params)
             call freeze_sym_in_vde_params(self%vde_params, model%vde_params)
 
         else if (trim(variant) == 'frozen_sym_and_asym') then
-            call freeze_sym_and_asym_in_hd_params(self%hd_params, model%hd_params)
-            call freeze_sym_and_asym_in_vde_params(self%vde_params, model%vde_params)
+            call freeze_sym_and_asym_in_hd_params(self%hd_params, &
+                & model%hd_params)
+            call freeze_sym_and_asym_in_vde_params(self%vde_params, &
+                & model%vde_params)
 
         else if (trim(variant) == 'frozen_bending_and_asym') then
-            call freeze_bending_and_asym_in_hd_params(self%hd_params, model%hd_params)
-            call freeze_bending_and_asym_in_vde_params(self%vde_params, model%vde_params)
+            call freeze_bending_and_asym_in_hd_params(self%hd_params, &
+                & model%hd_params)
+            call freeze_bending_and_asym_in_vde_params(self%vde_params, &
+                & model%vde_params)
+
+        else if (trim(variant) == 'frozen_asym_and_Sigma_state') then
+            call freeze_asym_and_Sigma_state_in_hd_params(self%hd_params, &
+                & model%hd_params)
+            call freeze_asym_and_Sigma_state_in_vde_params(self%vde_params, &
+                & model%vde_params)
         else
             STOP 'TModel: Uknown model variant!!! STOP'
         end if
@@ -432,6 +443,56 @@ module model_typedef
         frozen_vde_params%vsz = TVdeTerm([0.0_rp], alpp, 1.0_rp, 'vsz')
 
     end subroutine freeze_bending_and_asym_in_vde_params
+
+    ! extract parameters of resonant energy with frozen asymmetric
+    !  stretch from full parameters
+    subroutine freeze_asym_and_Sigma_state_in_hd_params(hd_params, &
+            & frozen_hd_params)
+        type(THdParams), intent(in) :: hd_params
+        type(THdParams), intent(out) :: frozen_hd_params
+
+        frozen_hd_params%Ep0 = hd_params%Ep0
+        frozen_hd_params%Ep2b = hd_params%Ep2b
+        frozen_hd_params%Ep2u = TPoly([0.0_rp], 'Ep2u')
+        frozen_hd_params%Ep4b = hd_params%Ep4b
+        frozen_hd_params%Es0 = hd_params%Es0
+        frozen_hd_params%Es2b = hd_params%Es2b
+        frozen_hd_params%Es2u = TPoly([0.0_rp], 'Es2u')
+        frozen_hd_params%Es4b = hd_params%Es4b
+        frozen_hd_params%Es4u = TPoly([0.0_rp], 'Es4u')
+        frozen_hd_params%Es4bu = TPoly([0.0_rp], 'Es4bu')
+        frozen_hd_params%Es6b = hd_params%Es6b
+        frozen_hd_params%lbd = TPoly([0.0_rp], 'lbd')
+        frozen_hd_params%g = hd_params%g
+        frozen_hd_params%kappa = hd_params%kappa
+
+    end subroutine freeze_asym_and_Sigma_state_in_hd_params
+
+    ! extract parameters of continuum coupling with frozen asymmetric
+    !  stretch from full parameters
+     subroutine freeze_asym_and_Sigma_state_in_vde_params(vde_params, &
+             & frozen_vde_params)
+        type(TVdeParams), intent(in) :: vde_params
+        type(TVdeParams), intent(out) :: frozen_vde_params
+        real(rp) :: alpp, alps
+
+        alpp = 0.75_rp
+        alps = 0.25_rp
+
+        frozen_vde_params%vpp0 = vde_params%vpp0
+        frozen_vde_params%vpp2b = vde_params%vpp2b
+        frozen_vde_params%vpp2u = TVdeTerm([0.0_rp], alpp, 1.0_rp, 'vpp2u')
+        frozen_vde_params%vss0 = TVdeTerm([0.0_rp], alps, 1.0_rp, 'vss0')
+        frozen_vde_params%vss2b = TVdeTerm([0.0_rp], alps, 1.0_rp, 'vss2b')
+        frozen_vde_params%vss2u = TVdeTerm([0.0_rp], alps, 1.0_rp, 'vss2u')
+        frozen_vde_params%vps = vde_params%vps
+        frozen_vde_params%wps = TVdeTerm([0.0_rp], alps, 1.0_rp, 'wps')
+        frozen_vde_params%wpp = vde_params%wpp
+        frozen_vde_params%vpz = TVdeTerm([0.0_rp], alpp, 1.0_rp, 'vpz')
+        frozen_vde_params%vsp = TVdeTerm([0.0_rp], alpp, 1.0_rp, 'vsp')
+        frozen_vde_params%vsz = TVdeTerm([0.0_rp], alpp, 1.0_rp, 'vsz')
+
+    end subroutine freeze_asym_and_Sigma_state_in_vde_params
 
 
 
