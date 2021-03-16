@@ -151,7 +151,8 @@ def read_tmatrix_file(filename):
     #print(data)
     f.close()
 
-    return ele_in, data # float, dict with vib states as keys
+    return ele_in, data # float, dict with vib states as keys of
+                                                    # tuples (eloss, tmat)
 
 
 def calc_integral_cross_sections(settings):
@@ -340,7 +341,8 @@ def save_cross_sections(data, output_dir, tmat_dir=None):
         header += 'VE (0,0,0,0) --> (ns,nt,nb,lb) = ' + key + '\n'
         header += 'electron energy loss (in eV) = '
         header += str(round(elosses[key], 8)) + '\n'
-        header += 'T-matrix data: ' + os.path.abspath(tmat_dir) + '\n'
+        if tmat_dir is not None:
+            header += 'T-matrix data: ' + os.path.abspath(tmat_dir) + '\n'
         header += 'cross section is decomposed to contributions by the '
         header += 'symmetry of the incoming electron (p+, s, p-, pz)\n'
         header += 'electron energy (eV), total cross section (ang^2), '
@@ -374,7 +376,210 @@ def load_integral_cs_from_file(vib_state, cs_dir):
     ele, cs, cs_pp, cs_s, cs_pm, cs_pz = np.loadtxt(fname, unpack=True)
 
     return eloss, ele, cs, cs_pp, cs_s, cs_pm, cs_pz
+
+
+def load_all_tmatrices(tmat_dirs):
+    '''
+    Load all T-matrices from files and return them in arrays indexed by 
+    incident electron energies for all final vibrational states that are 
+    available.
+
+    Input - list of T-matrix directories.
+    '''
+
+    print('-' * 79)
+    print('Loading all T-matrices')
+    print('-' * 79)
+
+    # search for tmat files 
+    print('T-matrix directories:')
+    for d in tmat_dirs:
+        print('  ', d)
+
+    penergies = []
+    tfiles = []
+    # search tmat directories for tmat files
+    # parse electron energies and save paths to tfiles list
+    for folder in reversed(tmat_dirs):
+        for dirpath, dirnames, fnames in os.walk(folder):
+            for f in fnames:
+                if fnmatch.fnmatch(f, 'tmat.ei*eV.dt'):
+                    # extract initial electron energy from filename
+                    s = f.replace('eV.dt', '')
+                    e = s.replace('tmat.ei', '')
+                    if e in penergies:
+                        continue
+                    else:
+                        penergies.append(e)
+                        tfiles.append(os.path.join(dirpath, f))
+
+    penergies = [float(e) for e in penergies]
+
+    # sort electron energies in ascending order and 
+    #  tfiles in correspondence to that
+    penergies = np.array(penergies)
+    tfiles = np.array(tfiles)
+    inds = penergies.argsort()
+    penergies = penergies[inds]
+    tfiles = tfiles[inds]
+
+    ne = len(penergies)
+    emin = penergies[0]
+    emax = penergies[-1]
+
+    energies = np.zeros(ne, dtype=float)
+    print('  number of T-matrix files = ', ne)
+    print('  emin = ', emin, ' eV')
+    print('  emax = ', emax, ' eV')
+
+    # tmats
+    tmats = {}
+
+    # dict of electron energy losses
+    elosses = {}
+
+    e, data = read_tmatrix_file(tfiles[-1])
+    print('  number of final vib states = ', len(data))
+    for key in data.keys():
+        tmats[key] = np.zeros((ne, 4, 4), dtype=complex)
+        elosses[key] = data[key][0] * phys_h0 # in eV
+
+    # cycle over initial energies
+    for ie in range(ne):
+
+        pe = penergies[ie]
+        tmat_file = tfiles[ie]
+
+        # read T-matrices
+        ele_in, data = read_tmatrix_file(tmat_file) # in a.u.
+
+        energies[ie] = ele_in * phys_h0
+        print('loading T-matrices for e = ', '%0.4f' % energies[ie] , ' eV')
+
+        # cycle over final vib states
+        for key in data.keys():
+
+            tmat = data[key][1]
+            tmats[key][ie] = tmat
+
+    print('#' * 79)
+
+    # in eV, eV, 
+    return energies, elosses, tmats # vector, dict, dict of dicts
+
+
+def calc_all_integral_cs(settings):
+    '''
+    Calculate integral cross sections for electron energies
+    from emin to emax (number of energies = ne) and for all
+    final vibrational state accessible at emax from T-matrices.
+
+    Integral VE cross section for vib_i --> vib_f
+    sigma(e) = 2*pi**3 / e * \sum_{i,j=1}^4 |T_ij|^2.
+
+    The cross section can be decomposed to contributions of individual
+    dynamics symmetries determined by the incoming electron. 
+    sigma_j(e) = 2*pi**3 / e * \sum_{i=1}^4 |T_ij|^2 where column
+    index j determines the symmetry of the incoming electron. 
+    The full cross section is then
+    sigma(e) = \sum_{j=1}^4 sigma_j(e).
+
+
+    '''
+
+    tmat_dirs = settings['tmat_dirs']
+    output_dir = settings['output_dir']
+    save_cs = settings['save_cs']
+
+    print('-' * 79)
+    print('Integral cross sections')
+    print('-' * 79)
+
+    # load T-matrices
+    energies, elosses, tmats = load_all_tmatrices(tmat_dirs)
+    # cross sections
+    cs = {}
+    sym_components = ['total', 'p+', 's', 'p-', 'pz']
+    for c in sym_components:
+        cs[c] = {}
+
+    ne = len(energies)
+    for esym in cs:
+        for vib in tmats:
+            cs[esym][vib] = np.zeros(ne, dtype=float)
+
+    i = 1
+    nv = len(tmats.keys())
+    for key in tmats:
+
+        pp = '[' + str(i) + '/' + str(nv) + ']'
+        print(pp, 'calculating cs for vib = ', key)
         
+        # tmat vector
+        tmat = tmats[key]
+
+        ele_in = energies / phys_h0
+        # 2*pi**3/ele_in
+        prefactor = 2 * np.pi**3 / ele_in
+        # conversion to angstroem^2
+        prefactor = prefactor * phys_a0**2
+
+        # calculate \sum_{i,j=1}^4 |T_ij|^2 = trace(T^*T * T), where
+        #  T^*T is hermitian conjugate of T
+        tmath = np.conjugate(np.transpose(tmat, axes=(0,2,1)))
+        hlp = [np.trace(np.dot(tmath[i], tmat[i])) for i in range(ne)]
+        hlp = np.array(hlp)
+        cs['total'][key] = prefactor * hlp.real
+
+        for isym in range(4):
+            esym = sym_components[isym+1]
+
+            hlp = [np.dot(np.conjugate(tmat[i,:,isym]), tmat[i,:,isym]) 
+                    for i in range(ne)]
+            #pp = tmat[:,isym]
+            #hlp = np.dot(np.conjugate(pp), pp)
+            hlp = np.array(hlp)
+            cs[esym][key] = prefactor * hlp.real
+
+        i += 1
+
+    if save_cs:
+
+        data = energies, elosses, cs
+        save_cross_sections(data, output_dir)
+
+    print('#' * 79)
+
+    # in eV, eV, angstrom^2
+    return energies, elosses, cs # vector, dict, dict of dicts
+
+
+
+def test():
+
+    dirs = [
+            'run_model1.full.0.01eV-500-1.0eV.30-20-60.1.00e-03',
+            'run_model1.full.1.0eV-200-1.6eV.30-20-80.1.00e-04',
+            'run_model1.full.1.6eV-200-2.0eV.30-20-80.1.00e-03',
+            'run_model1.full.2.0eV-150-2.5eV.30-20-100.dbi_prec.1.00e-03',
+            'run_model1.full.2.5eV-150-3.0eV.30-20-100.dbi_prec.1.00e-03',
+            'run_model1.full.3.0eV-100-3.5eV.35-25-120.dbi_prec.1.00e-03',
+            'run_model1.full.3.5eV-100-4.0eV.35-25-120.dbi_prec.1.00e-03',
+            'run_model1.full.4.0eV-30-4.2929eV.40-30-140.dbi_prec.1.00e-03',
+            'run_model1.full.4.2929eV-70-5.0eV.40-30-140.dbi_prec.1.00e-03',
+            ]
+
+    main_dir = '/home/jdvor/projects/CO2/results/model1/full/tmatrices'
+    tmat_dirs = [os.path.join(main_dir, d) for d in dirs]
+
+    output_dir = '/home/jdvor/projects/CO2/results/model1/full/cs2'
+    fdtools.create_dir_if_not_exist(output_dir)
+    settings = {}
+    settings['tmat_dirs'] = tmat_dirs
+    settings['output_dir'] = output_dir
+    settings['save_cs'] = True
+
+    calc_all_integral_cs(settings)
 
 
 def collect_cs(settings):
@@ -1087,4 +1292,6 @@ def plot_compare_cs_frozen_models3():
 
 
 if __name__ == '__main__':
-    plot_compare_cs_frozen_models2()
+    #plot_compare_cs_frozen_models2()
+
+    test()
