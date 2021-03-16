@@ -624,6 +624,9 @@ def plot_2Dspect(ex, ey, spectrum, settings):
     elif variant == 'frozen_sym_and_asym':
         variant_label = 'frozen sym and asym'
 
+    elif variant == 'frozen_asym_and_Sigma_state':
+        variant_label = 'frozen asym and Sigma state'
+
     else: 
         variant_label = variant
 
@@ -852,6 +855,9 @@ def collect_2D_spectrum(data, save_dir, spect_settings):
         vf_syms = ['all']
 
     elif variant == 'frozen_sym_and_asym':
+        vf_syms = ['all', 'Sigma_g', 'Pi_u', 'Delta_g']
+
+    elif variant == 'frozen_asym_and_Sigma_state':
         vf_syms = ['all', 'Sigma_g', 'Pi_u', 'Delta_g']
 
 

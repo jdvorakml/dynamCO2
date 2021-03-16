@@ -753,7 +753,8 @@ def plot_cs(vib_states, cs_files, settings):
     ax.set_xlabel('Incident Electron Energy (eV)')
     ax.set_ylabel(r'Cross section ($10^{-16}$ cm$^2$)')
 
-    title = r'VE cross sections of CO$_2$ - model 1 (solid lines), model 2 (dashed lines)'
+    #title = r'VE cross sections of CO$_2$ - model 1 (solid lines), model 2 (dashed lines)'
+    title = r'VE cross sections of CO$_2$ - effect of the $\Sigma$ discrete state'
     ax.set_title(title)
 
     for i in range(len(cs_files)):
@@ -761,11 +762,18 @@ def plot_cs(vib_states, cs_files, settings):
         energies, cs = np.loadtxt(cs_files[i], unpack=True, usecols=(0,1))
 
         label = r'$\nu_\mathrm{f} = $' + vib_states[i][1]
+        if vib_states[i][0] == 'with Sigma':
+            label += r', with $\Sigma$ state'
+        elif vib_states[i][0] == 'without Sigma':
+            label += r', without $\Sigma$ state'
        
-        if vib_states[i][0] == 'model1':
-            dashes = [1,0]
-        elif vib_states[i][0] == 'model2':
-            dashes = [4,2]
+        #if vib_states[i][0] == 'model1':
+        #    dashes = [1,0]
+        #elif vib_states[i][0] == 'model2':
+        #    dashes = [4,2]
+        dashes = [1,0]
+        #if vib_states[i][0] == 'without Sigma':
+        #    dashes = [4,2]
 
         ax.plot(energies, cs, label=label, dashes=dashes)
 
@@ -894,5 +902,189 @@ def plot_compare_cs_frozen_models():
     plt.close()
 
 
+def plot_compare_cs_frozen_models2():
+
+    output_dir = 'cs_pure_sym_stretch'
+   # use_tex = settings['use_tex']
+
+   # save = settings['save']
+   # filename = settings['filename']
+   # show = settings['show']
+
+    use_tex = True
+    save = True
+    show = False
+
+    if use_tex:
+        plt.rcParams['text.latex.preamble'] = [r'\usepackage{lmodern}', r'\usepackage{bm}']
+        params = {'text.usetex' : True,
+                'font.size' : 10,
+                'font.family': 'serif',
+                #'text.latex.unicode': True
+                }
+        plt.rcParams.update(params)
+      
+
+    fig = plt.figure(figsize=(8,11))
+    ax = fig.add_subplot(111)
+    #ax.set_xlim([-0.1 + ex[0], ex[-1]])
+    #ax.set_ylim([-0.1 + ey[0], ey[-1]])
+    ax.xaxis.set_minor_locator(AutoMinorLocator(4))
+    ax.yaxis.set_minor_locator(AutoMinorLocator(4))
+    ax.xaxis.set_ticks_position('both')
+    ax.yaxis.set_ticks_position('both')
+    ax.yaxis.set_ticklabels([])
+
+    ax.set_xlabel('Incident Electron Energy (eV)')
+    ax.set_ylabel(r'Cross section (arb. units)')
+
+    ax.set_xlim([2.8, 5.0])
+    ax.set_ylim([-1.5, 25.0])
+
+    #title = r'VE cross sections of CO$_2$ - model 1 - 1D sym stretch model'
+    title = r'VE cross sections of CO$_2$ - model 1 - full model'
+    ax.set_title(title)
+
+    vib = get_vib_state_string(1,0,0,0)
+
+    #filename = 'cs_1D_sym_model_2.pdf'
+    filename = 'cs_full_model_2.pdf'
+    #filename += get_vib_state_save_string(vib) + '.pdf'
+    filename = os.path.join(output_dir, filename)
+
+   # cs_dir = '/home/jdvor/projects/CO2/results/model1/full/cs'
+   # eloss, ele, cs, cs_pp, cs_s, cs_pm, cs_pz = load_integral_cs_from_file(vib, cs_dir)
+   # label = 'full ' + vib
+   # col = 'C0'
+   # ax.plot(ele, cs, col, label=label)
+
+    cs_dir = '/home/jdvor/projects/CO2/results/model1/full/cs'
+   # cs_dir = '/home/jdvor/projects/CO2/results/model1/frozen_bending_and_asym/cs'
+
+    vion_vib_energies = np.loadtxt('./vion_vib_energies_sym_stretch.dt')
+    for i in range(9):
+        e = vion_vib_energies[i] * phys_h0
+        ax.vlines(e, -1.0, 25.0, alpha=0.5, linewidth=0.5)
+        label = r'$\nu_\mathrm{s}=$ ' + str(i)
+        ax.text(e + 0.015, -1.2, label, rotation=90)
+
+    dy = 1.1
+    x1 = 4.79
+    x2 = 2.93
+    for i in range(23):
+        vib = get_vib_state_string(i,0,0,0)
+        col = 'C' + str(i)
+        eloss, ele, cs, cs_pp, cs_s, cs_pm, cs_pz = load_integral_cs_from_file(vib, cs_dir)
+        label = vib
+        cs = cs / np.amax(cs) + i * dy
+        ax.plot(ele, cs, color=col, label=label)
+        
+        x = x1
+        if i > 10:
+            x = x2
+
+        ax.text(x, i * dy + 0.2, vib, color=col)
+
+    #ax.legend(frameon=False)
+
+    if save:
+        print('Saving cs plot to "{}"'.format(filename))
+        fig.savefig(filename, bbox_inches='tight')
+   
+    if show:
+        plt.show()
+    plt.close()
+
+
+def plot_compare_cs_frozen_models3():
+
+    output_dir = 'cs_pure_sym_stretch'
+   # use_tex = settings['use_tex']
+
+   # save = settings['save']
+   # filename = settings['filename']
+   # show = settings['show']
+
+    use_tex = True
+    save = True
+    show = False
+
+    if use_tex:
+        plt.rcParams['text.latex.preamble'] = [r'\usepackage{lmodern}', r'\usepackage{bm}']
+        params = {'text.usetex' : True,
+                'font.size' : 10,
+                'font.family': 'serif',
+                #'text.latex.unicode': True
+                }
+        plt.rcParams.update(params)
+      
+
+    fig = plt.figure()
+    ax = fig.add_subplot(111)
+    #ax.set_xlim([-0.1 + ex[0], ex[-1]])
+    #ax.set_ylim([-0.1 + ey[0], ey[-1]])
+    ax.xaxis.set_minor_locator(AutoMinorLocator(4))
+    ax.yaxis.set_minor_locator(AutoMinorLocator(4))
+    ax.xaxis.set_ticks_position('both')
+    ax.yaxis.set_ticks_position('both')
+    ax.xaxis.set_ticklabels([])
+
+    ax.set_ylabel('Incident Electron Energy (eV)')
+    ax.set_xlabel(r'Cross section (arb. units)')
+
+    #ax.set_ylim([2.8, 5.0])
+
+    #title = r'VE cross sections of CO$_2$ - model 1 - 1D sym stretch model'
+    title = r'VE cross sections of CO$_2$ - model 1 - full model'
+    ax.set_title(title)
+
+    vib = get_vib_state_string(1,0,0,0)
+
+    #filename = 'cs_1D_sym_model_v2.pdf'
+    filename = 'cs_full_model_v1.pdf'
+    #filename += get_vib_state_save_string(vib) + '.pdf'
+    filename = os.path.join(output_dir, filename)
+    #filename = fdtools.create_new_filename(filename)
+
+   # cs_dir = '/home/jdvor/projects/CO2/results/model1/full/cs'
+   # eloss, ele, cs, cs_pp, cs_s, cs_pm, cs_pz = load_integral_cs_from_file(vib, cs_dir)
+   # label = 'full ' + vib
+   # col = 'C0'
+   # ax.plot(ele, cs, col, label=label)
+
+    cs_dir = '/home/jdvor/projects/CO2/results/model1/full/cs'
+   # cs_dir = '/home/jdvor/projects/CO2/results/model1/frozen_bending_and_asym/cs'
+
+    dx = 1.1
+    y1 = 0.1 + 2.8
+    y2 = 4.7
+    y1 = 0.1
+    for i in range(23):
+        vib = get_vib_state_string(i,0,0,0)
+        col = 'C' + str(i)
+        eloss, ele, cs, cs_pp, cs_s, cs_pm, cs_pz = load_integral_cs_from_file(vib, cs_dir)
+        label = vib
+        cs = -cs / np.amax(cs) + i * dx
+        ax.plot(cs, ele, color=col, label=label)
+       
+        label = r'\scriptsize{' + vib + '}'
+        y = y1
+        #if i < 11:
+        #    y = y2
+        ax.text((i -1) * dx + 0.2, y, label, color=col, rotation=90)
+
+    #ax.legend(frameon=False)
+
+    if save:
+        print('Saving cs plot to "{}"'.format(filename))
+        fig.savefig(filename, bbox_inches='tight')
+   
+    if show:
+        plt.show()
+    plt.close()
+
+
+
+
 if __name__ == '__main__':
-    plot_compare_cs_frozen_models()
+    plot_compare_cs_frozen_models2()

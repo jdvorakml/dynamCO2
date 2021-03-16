@@ -118,6 +118,25 @@ def get_cs_model2(save_cs):
     return ele, eloss, cs
 
 
+def get_cs_model1_frozen_asym_and_Sigma_state(save_cs):
+
+    settings = {}
+    settings['model_dirs'] = [
+            'run_model1.frozen_asym_and_Sigma_state.0.001eV-500-1.0eV.30-1-60.1.00e-03',
+            'run_model1.frozen_asym_and_Sigma_state.1.0eV-200-1.5eV.30-1-80.1.00e-03',
+            'run_model1.frozen_asym_and_Sigma_state.1.5eV-200-2.0eV.30-1-80.dbi_prec.1.00e-03',
+            'run_model1.frozen_asym_and_Sigma_state.2.0eV-300-3.0eV.30-1-100.dbi_prec.1.00e-03',
+            'run_model1.frozen_asym_and_Sigma_state.3.0eV-200-4.0eV.35-1-120.dbi_prec.1.00e-03',
+            'run_model1.frozen_asym_and_Sigma_state.4.0eV-100-5.0eV.40-1-140.dbi_prec.1.00e-03',
+            ]
+
+    settings['main_dir'] = '/home/jdvor/projects/CO2/results/model1/frozen_asym_and_Sigma_state'
+    settings['cs_dir_name'] = 'cs'
+    settings['save_cs'] = save_cs
+
+    ele, eloss, cs = gen_cs.collect_cs(settings)
+
+    return ele, eloss, cs
 
 def get_cs_model1_test(save_cs):
 
@@ -147,7 +166,7 @@ def get_cs_model1_test(save_cs):
 def spectra():
 
     model = 'model1'
-    variant = 'frozen_sym_and_asym'
+    variant = 'frozen_asym_and_Sigma_state'
    
     calc_spect = True
     save_cs = True
@@ -162,7 +181,8 @@ def spectra():
             spect_dir = '/home/jdvor/projects/CO2/results/model1/frozen_bending_and_asym/spectrum'
         elif variant == 'frozen_sym_and_asym':
             spect_dir = '/home/jdvor/projects/CO2/results/model1/frozen_sym_and_asym/spectrum'
-
+        elif variant == 'frozen_asym_and_Sigma_state':
+            spect_dir = '/home/jdvor/projects/CO2/results/model1/frozen_asym_and_Sigma_state/spectrum'
 
     elif model == 'model2':
         spect_dir = '/home/jdvor/projects/CO2/results/model2/spectrum'
@@ -179,6 +199,8 @@ def spectra():
                 data = get_cs_model1_frozen_bending_and_asym(save_cs=save_cs)
             elif variant == 'frozen_sym_and_asym':
                 data = get_cs_model1_frozen_sym_and_asym(save_cs=save_cs)
+            elif variant == 'frozen_asym_and_Sigma_state':
+                data = get_cs_model1_frozen_asym_and_Sigma_state(save_cs=save_cs)
 
         elif model == 'model2':
             data = get_cs_model2(save_cs=save_cs)
@@ -208,6 +230,8 @@ def spectra():
     elif variant == 'frozen_sym_and_asym':
         vf_syms = ['all', 'Sigma_g', 'Pi_u', 'Delta_g']
 
+    elif variant == 'frozen_asym_and_Sigma_state':
+        vf_syms = ['all', 'Sigma_g', 'Pi_u', 'Delta_g']
 
     norm_to_full_spectrum = True
     full_max = 0.0
@@ -439,23 +463,25 @@ def eloss_spectra():
 
 def cs_plot():
 
-    output_dir = 'cs'
+    output_dir = 'cs_Sigma_state'
     fdtools.create_dir_if_not_exist(output_dir)
 
-
-    cs_dir1 = '/home/jdvor/projects/CO2/results/model1/cs'
-    cs_dir2 = '/home/jdvor/projects/CO2/results/model2/cs'
+    cs_dir1 = '/home/jdvor/projects/CO2/results/model1/frozen_asym/cs'
+    cs_dir2 = '/home/jdvor/projects/CO2/results/model1/frozen_asym_and_Sigma_state/cs'
     
     vib_states = []
     cs_files = []
-    cs_files.append(os.path.join(cs_dir1, 'integral_cs.vf_0.0.1.1.dt'))
-    cs_files.append(os.path.join(cs_dir2, 'integral_cs.vf_0.0.1.1.dt'))
 
-    vib = gen_cs.get_vib_state_string(0,0,1,1)
-    vib_states.append(('model1', vib))
-    vib_states.append(('model2', vib))
+    vib = gen_cs.get_vib_state_string(10,0,11,1)
+    svib = gen_cs.get_vib_state_save_string(vib)
+    fname = 'integral_cs.vf_' + svib + '.dt'
+    cs_files.append(os.path.join(cs_dir1, fname))
+    cs_files.append(os.path.join(cs_dir2, fname))
 
-    filename = 'cs_one_bend.pdf'
+    vib_states.append(('with Sigma', vib))
+    vib_states.append(('without Sigma', vib))
+
+    filename = 'cs_vf_' + svib + '.pdf'
     settings = {}
     settings['use_tex'] = True
     settings['save'] = True
@@ -468,8 +494,10 @@ def cs_plot():
 def get_cs():
 
     settings = {}
-    model_dir = 'run_model3.frozen_asym.0.001eV-60-0.6eV.30-1-60.1.00e-03_14'
-    main_dir = '/home/jdvor/projects/CO2/dynamics/dynamCO2/tmp'
+    model_dir = 'run_model1.frozen_bending_and_asym.0.001eV-500-5.0eV.50-1-1.1.00e-03'
+    #model_dir = 'run_model3.frozen_asym.0.0001eV-60-0.6eV.30-1-60.1.00e-03_10'
+    #model_dir = 'run_model3.frozen_bending.0.0001eV-60-0.6eV.30-20-1.1.00e-03'
+    main_dir = '/home/jdvor/projects/CO2/dynamics/dynamCO2/results'
     settings['tmat_dir'] = os.path.join(main_dir, model_dir, 'tmatrix')
     output_dir = os.path.join(main_dir, model_dir, 'cs')
     fdtools.create_dir_if_not_exist(output_dir)
@@ -542,11 +570,11 @@ def polyad_cs():
    
 def main():
 
-    spectra()
+    #spectra()
     #eloss_spectra()
     #cs_plot()
 
-    #get_cs()
+    get_cs()
     #decompose()
     #polyad_cs()
     #nt_quanta()

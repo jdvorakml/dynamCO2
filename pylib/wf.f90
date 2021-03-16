@@ -418,6 +418,7 @@ module wf
                 end do
             end do
         end do
+        close(id)
 
     end subroutine load_wf_from_file
 

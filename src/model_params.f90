@@ -387,18 +387,32 @@ module model_params
             & 0.5_rp * aB, alpp, bB, 'vpp2b')
         model%vde_params%vpp2u = TVdeTerm([0.0016150696_rp, 3.22618e-05_rp, &
             & -8.639e-07_rp], alpp, 3.38146532_rp, 'vpp2u')
+
         model%vde_params%vss0 = TVdeTerm([0.1009982139_rp, -0.0378807471_rp, &
             & 0.0031372557_rp], alps, 6.9267071344_rp, 'vss0')
+
+        !model%vde_params%vss0 = TVdeTerm([0.1009982139_rp, -0.0378807471_rp, &
+        !    & 0.0031372557_rp], alps, 100.0_rp, 'vss0')
+
         model%vde_params%vss2b = TVdeTerm([0.025906654_rp, -0.0030301855_rp, &
             & -0.0003253054_rp, 0.000104089_rp, 1.40944e-05_rp], alps, &
             & 12.6179009243_rp, 'vss2b')
+
+        !model%vde_params%vss2b = TVdeTerm([0.05_rp, -0.0030301855_rp, &
+        !    & -0.0003253054_rp, 0.000104089_rp, 1.40944e-05_rp], alps, &
+        !    & 100.0_rp, 'vss2b')
+
         model%vde_params%vss2u = TVdeTerm([0.0507492759_rp, 0.0064009298_rp, &
             & -2.49521e-05_rp], alps, 199.99999998_rp, 'vss2u')
+
+        !model%vde_params%vss2u = TVdeTerm([0.207492759_rp, 0.0064009298_rp, &
+        !    & -2.49521e-05_rp], alps, 200.0_rp, 'vss2u')
+
         !model%vde_params%vps = TVdeTerm([-0.0710755659_rp, 0.0043420435_rp, &
         !    & -0.0001789985_rp], alps, 0.6006995528_rp, 'vps')
 
-        model%vde_params%vps = TVdeTerm([-0.0410755659_rp, 0.0043420435_rp, &
-            & -0.0001789985_rp], alps, 10.0_rp, 'vps')
+        model%vde_params%vps = TVdeTerm([-0.0710755659_rp, 0.0043420435_rp, &
+            & -0.0001789985_rp], 0.25_rp, 100.0_rp, 'vps')
 
         model%vde_params%wps = TVdeTerm([-0.0001172378_rp, -4.7692e-05_rp, &
             & 7.7191e-06_rp], alps, 1.8082484513_rp, 'wps')

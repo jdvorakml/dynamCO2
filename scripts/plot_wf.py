@@ -6,15 +6,22 @@ sys.path.append('/home/jdvor/projects/python_scripts')
 import numpy as np
 import scipy.special
 import scipy.interpolate
+import scipy.integrate
 import matplotlib.pyplot as plt
 import matplotlib
 import timeit
 import colorcet
+import fnmatch
+from matplotlib.ticker import AutoMinorLocator
+from mpl_toolkits.axes_grid1.inset_locator import inset_axes
+import matplotlib.widgets as wg
 
 import libwf
 import fdtools
+import interact_legend_multi
 
 phys_h0 = 27.2113961
+phys_a0 = 0.52917706
 
 # vibrational frequencies of V0
 OMG_BEND = 0.004051
@@ -607,9 +614,369 @@ def test_psi_sym():
 
 
 
+def sym_stretch_1d():
+
+    dirname = 'wf'
+    fname = './wf/wf.ei5.0000eV.sym_all.dt'
+    #fname = './wf/wf.ei1.0015eV.sym_all.dt'
+    psi = WaveFunction()
+    psi.load_coefs_from_file(fname)
+
+    sym = 'p+'
+    d = 0
+    xs = np.linspace(-1.0, 1.0, 500)
+    xt = 0.0
+    xr = 0.0
+    phi = 0.0
+
+    y = []
+    z = []
+    for x in xs:
+        y.append(psi.eval(sym, d, x, xt, xr, phi, s0=X0_SYM))
+        z.append(libwf.wf.lho_basis_fn(10, x, x0=X0_SYM))
+
+    y = np.array(y, dtype=complex)
+    z = np.array(z, dtype=float)
+
+    x = xs[::-1]
+    y = y[::-1]
+    z = z[::-1]
+
+    plt.plot(xs, y.real)
+    plt.plot(xs, y.imag)
+    plt.plot(xs, np.abs(y)**2)
+    plt.plot(xs, z)
+
+    plt.show()
+
+
+def cs_overlaps_1d():
+
+    dirname = 'wf'
+    output_dir = 'overlaps'
+
+    sym = 'p+'
+    d = 0
+    xt = 0.0
+    xr = 0.0
+    phi = 0.0
+
+    nvf = 23
+
+    # search for wf files 
+    print('Wf directory = {}'.format(dirname))
+    energies = []
+    for f in os.listdir(dirname):
+        if fnmatch.fnmatch(f, 'wf.ei*eV.sym_all.dt'):
+            # extract initial electron energy from filename
+            s = f.replace('eV.sym_all.dt', '')
+            e = s.replace('wf.ei', '')
+            energies.append(float(e))
+
+    # sort energies in ascending order
+    energies.sort()
+    ne = len(energies)
+    emin = energies[0]
+    emax = energies[-1]
+
+    print('  number of Wf files = ', ne)
+    print('  emin = ', emin, ' eV')
+    print('  emax = ', emax, ' eV')
+
+    for vf in range(nvf):
+        mcs = []
+        for e in energies:
+            fname = 'wf.ei' + '%.4f' % e + 'eV.sym_all.dt'
+            fname = os.path.join(dirname, fname)
+            wf = WaveFunction()
+            wf.load_coefs_from_file(fname)
+
+            def psi(x):
+                return wf.eval(sym, d, x, xt, xr, phi, s0=X0_SYM)
+
+            def vib(x):
+                return libwf.wf.lho_basis_fn(vf, x, x0=X0_SYM)
+
+            def fr(x):
+
+                return np.real(psi(x) * vib(x))
+
+            def fi(x):
+
+                return np.imag(psi(x) * vib(x))
+
+            rtmat = scipy.integrate.quad(fr, -np.inf, np.inf)
+            itmat = scipy.integrate.quad(fi, -np.inf, np.inf)
+            tmat = rtmat[0] + 1j * itmat[0]
+
+            #prefactor = 2.0 * np.pi**3 / e * phys_h0 * phys_a0**2
+            #mcs.append(prefactor * np.abs(tmat)**2)
+            mcs.append(np.abs(tmat)**2)
+            print()
+
+        fname = 'overlap_vf' + str(vf) + '.dt'
+        fname = os.path.join(output_dir, fname)
+        header = 'model 1 - 1D sym stretch\n'
+        header += 'electron energy (eV), overlap |<vf|psi>|^2 (arb.units)'
+        np.savetxt(fname, np.column_stack((energies, mcs)), header=header)
+
+
+   # mcs = np.array(mcs)
+   # plt.plot(energies, mcs)
+   # plt.show()
+
+
+def interact_plot():
+
+    wf_dirname = 'wf'
+    cs_dir = 'data'
+    overlap_dir = 'overlaps'
+    use_tex = True
+
+    sym = 'p+'
+    d = 0
+    xt = 0.0
+    xr = 0.0
+    phi = 0.0
+
+    if use_tex:
+        plt.rcParams['text.latex.preamble'] = [r'\usepackage{lmodern}', r'\usepackage{bm}']
+        params = {'text.usetex' : True,
+                'font.size' : 10,
+                'font.family': 'serif',
+                #'text.latex.unicode': True
+                }
+        plt.rcParams.update(params)
+
+    fig = plt.figure()
+    gs = fig.add_gridspec(14,2)
+    ax = fig.add_subplot(gs[0:10,:])
+    bx = fig.add_subplot(gs[11:,1])
+    #ax = fig.add_subplot(111)
+    plt.subplots_adjust(left=0.1, bottom=0.1, top=0.93)
+
+    # potential plot
+    ax.xaxis.set_minor_locator(AutoMinorLocator(4))
+    ax.yaxis.set_minor_locator(AutoMinorLocator(4))
+    ax.xaxis.set_ticks_position('both')
+    ax.yaxis.set_ticks_position('both')
+    ax.set_xlim([-0.8, 0.8])
+    ax.set_ylim([-0.2, 10.0])
+    ax.set_xlabel(r'Symmetric stretch coordinate $S_1$ (bohr)')
+    ax.set_ylabel(r'Incident electron energy (eV)')
+
+    s1, v0, vloc, gam = np.loadtxt('./data/potential_sym_stretch_B_sym.dt',
+            unpack=True)
+
+
+    # vib energies of V0
+    def En(n):
+        omg_s = 0.22
+        return omg_s * (n + 0.5)
+
+    # vib states of V0
+    def vib(n):
+        y = []
+        for x in xs:
+            y.append(libwf.wf.lho_basis_fn(n, x, x0=X0_SYM))
+        y = np.array(y)
+        return y 
+
+    def vib_norm(n):
+        y = vib(n)
+        return y /np.amax(y) / 2.0 + En(n) - En(0)
+
+    # search for wf files 
+    print('Wf directory = {}'.format(wf_dirname))
+    energies = []
+    for f in os.listdir(wf_dirname):
+        if fnmatch.fnmatch(f, 'wf.ei*eV.sym_all.dt'):
+            # extract initial electron energy from filename
+            s = f.replace('eV.sym_all.dt', '')
+            e = s.replace('wf.ei', '')
+            energies.append(float(e))
+
+    # sort energies in ascending order
+    energies.sort()
+    ne = len(energies)
+    emin = energies[0]
+    emax = energies[-1]
+    energies = np.array(energies)
+
+    print('  number of Wf files = ', ne)
+    print('  emin = ', emin, ' eV')
+    print('  emax = ', emax, ' eV')
+
+    # ionic scattering wave function
+    def psi(energy):
+        y = []
+
+        a = np.abs(energies - energy)
+        ind = a.argmin()
+        print('energy = ', energy, ', closest = ', energies[ind])
+        fname = 'wf.ei' + '%.4f' % energies[ind] + 'eV.sym_all.dt'
+        fname = os.path.join(wf_dirname, fname)
+        wf = WaveFunction()
+        wf.load_coefs_from_file(fname)
+        for x in xs:
+            y.append(wf.eval(sym, d, x, xt, xr, phi, s0=X0_SYM))
+
+        y = np.array(y[::-1])
+        return y, ind
+
+    # |scattering wf|^2 and shifted to electron energy
+    def psi2(energy):
+        y, ind = psi(energy)
+        y = np.abs(y)**2
+        #y = y.real
+        #return y / np.amax(y) * 3 + En(0) + energies[ind]
+        return y + energies[ind]
+
+    def integrand(energy, vf):
+        y, ind = psi(energy)
+        v = vib(vf)
+        return y * v, ind
+
+    def integrand2(energy, vf):
+        y, ind = integrand(energy, vf)
+        y = np.abs(y)**2
+        #y = y.real
+        #return y / np.amax(y) * 3 + En(0) + energies[ind]
+        return y /np.amax(y) * 3 + energies[ind]
+
+
+    v0 = v0[::-1] * phys_h0 - En(0)
+    vloc = vloc[::-1] * phys_h0 - En(0)
+    gam = gam[::-1] * phys_h0
+
+    nx = 800
+    xs = np.linspace(s1[0], s1[-1], nx)
+
+    mask = s1 > -0.75
+    ax.plot(s1[mask], v0[mask], 'C3', label=r'$V_0$')
+    ax.plot(s1, vloc, label=r'$V_\mathrm{ion}$')
+    ax.fill_between(s1, vloc-0.5*gam, vloc+0.5*gam, alpha=0.5, 
+            label=r'$\Gamma_\mathrm{loc}$')
+
+    vib_en = np.loadtxt('./vion_vib_energies_sym_stretch.dt')
+    vib_en = vib_en * phys_h0
+    for i in range(11):
+        y = np.full_like(s1, vib_en[i])
+        mask = y - vloc > 0.0
+        ax.plot(s1[mask], y[mask], 'C0', dashes=[1,1])
+
+    ax.plot(xs, vib_norm(0), label=r'$\chi_0$')
+
+    vf = 7
+    plt_vf, = ax.plot(xs, vib_norm(vf), label=r'$\chi_{\nu_\mathrm{f}}$')
+
+    energy = 3.0
+    wf = psi2(energy)
+    plt_psi, = ax.plot(xs, wf, 'C4', label=r'$\vert\Psi\vert^2$')
+
+    plt_f, = ax.plot(xs, integrand2(energy,vf), 'C4', dashes=[4,2], 
+            label=r'$\vert\chi_{\nu_\mathrm{f}}(x)\Psi(x)\vert^2$')
+
+    plt_vline, = ax.plot((xs[0], xs[-1]), (wf[0], wf[-1]), 'C4', dashes=[3,1,1,1])
+
+    leg_a = ax.legend(frameon=False, loc='upper left')
+
+
+    # cs plot
+    bx.xaxis.set_minor_locator(AutoMinorLocator(4))
+    bx.yaxis.set_minor_locator(AutoMinorLocator(4))
+    bx.xaxis.set_ticks_position('both')
+    bx.yaxis.set_ticks_position('both')
+    #bx.set_xlim([-0.8, 0.8])
+    #bx.set_ylim([-0.1, 7.0])
+    bx.set_xlabel(r'Incident electron energy (eV)')
+    bx.set_ylabel(r'Cross section (arb. units)')
+
+    def get_cs(vf):
+
+        vf = int(vf)
+        fname = 'integral_cs.vf_' + str(vf) + '.0.0.0.dt'
+        fname = os.path.join(cs_dir, fname)
+        ele, cs = np.loadtxt(fname, unpack=True, usecols=(0,1))
+        return ele, cs / np.amax(cs)
+
+    def get_overlap(vf):
+
+        vf = int(vf)
+        fname = 'overlap_vf' + str(vf) + '.dt'
+        fname = os.path.join(overlap_dir, fname)
+        ele, overlap = np.loadtxt(fname, unpack=True)
+        return ele, overlap / np.amax(overlap)
+
+    ele, cs = get_cs(vf)
+    plt_cs, = bx.plot(ele, cs, label=r'$\sigma_{\nu_\mathrm{f}}$')
+    ele2, overlap = get_overlap(vf)
+    plt_overlap, = bx.plot(ele2, overlap, 
+            label=r'$\vert\langle\chi_{\nu_\mathrm{f}}\vert\Psi\rangle\vert^2$')
+    plt_line, = bx.plot((energy, energy), (0.0, 1.0), 'k', dashes=[4,2], 
+            label=r'$\epsilon$')
+    leg_b = bx.legend(frameon=False, loc='upper left')
+
+    # interactive legend
+    int_legend = interact_legend_multi.InteractiveLegend()
+    int_legend.add_legends(leg_a)
+    int_legend.add_legends(leg_b)
+    int_legend.init_legends()
+
+    # -------------------------------------------------------------------------
+    # sliders
+    # -------------------------------------------------------------------------
+    axcolor = 'lightgoldenrodyellow'
+
+    sbox_hstart = 0.12
+    sbox_vstart = 0.2
+    sbox_vsize = 0.020
+    sbox_hsize = 0.30
+    sbox_step = sbox_vsize + 0.015
+    
+    def box(n):
+        return plt.axes([sbox_hstart, sbox_vstart - n * sbox_step, sbox_hsize,
+            sbox_vsize], facecolor=axcolor)
+    
+    vf_slider = wg.Slider(box(0), r'$\nu_\mathrm{f}$', 0, 22, valinit=vf, 
+            valstep=1, valfmt='%0.0f')
+    e_slider = wg.Slider(box(1), r'$\epsilon$ (eV)', 0.001, 5.0, valinit=energy,
+            valstep=0.001)
+
+
+    def update(val):
+
+        vf = vf_slider.val
+        e = e_slider.val
+
+        plt_vf.set_ydata(vib_norm(vf))
+        wf = psi2(e)
+        plt_psi.set_ydata(wf)
+        plt_f.set_ydata(integrand2(e, vf))
+        plt_vline.set_ydata((wf[0], wf[-1]))
+
+        ele, cs = get_cs(vf)
+        plt_cs.set_ydata(cs)
+
+        ele2, overlap = get_overlap(vf)
+        plt_overlap.set_ydata(overlap)
+
+        plt_line.set_xdata((e, e))
+
+        fig.canvas.draw_idle()
+
+    vf_slider.on_changed(update)
+    e_slider.on_changed(update)
+
+    plt.show()
+
 
 
 def main():
+
+    #sym_stretch_1d()
+    #cs_overlaps_1d()
+    interact_plot()
 
     sym = 's'
     d = 0
@@ -631,10 +998,10 @@ def main():
 
     #test_psi_sym()
 
-    fig_dir = fdtools.create_dir_if_not_exist('figs')
+    #fig_dir = fdtools.create_dir_if_not_exist('figs')
     #get_sym_bend_figs('./psi_in.ei1.0000eV_all.dt', fig_dir)
     #get_sym_bend_figs('./psi_in.ei2.0000eV_all.dt', fig_dir)
-    get_sym_bend_figs('./wf.ei3.0000eV.sym_sp.dt', fig_dir)
+    #get_sym_bend_figs('./wf.ei3.0000eV.sym_sp.dt', fig_dir)
 
     #get_sym_asym_figs('./wf.ei1.0000eV.sym_all.dt', fig_dir)
     #get_sym_asym_figs('./wf.ei2.0000eV.sym_all.dt', fig_dir)
