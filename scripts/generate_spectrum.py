@@ -365,6 +365,7 @@ def calculate_2D_spectrum(data, settings):
     # electron energies, eloss energies for all vib states, cross sections
     energies, elosses, cs_data = data
 
+    vib_states_type = settings['vib_states_type']
     neloss = settings['neloss']
     fwhm_ein = settings['fwhm_ein']
     fwhm_eloss = settings['fwhm_eloss']
@@ -378,8 +379,10 @@ def calculate_2D_spectrum(data, settings):
 
     ndigits = 10
     for key in elosses:
-        if key[0] != '(':
-            continue
+
+        if vib_states_type == 'harmonic':
+            if key[0] != '(':
+                continue
 
         eloss_char = str(round(elosses[key], ndigits))
         if eloss_char in eloss_energies:
@@ -468,25 +471,10 @@ def calculate_2D_spectrum(data, settings):
         spectrum[:,i] = np.convolve(spectrum[:,i], gauss_ein, 
                 mode='full')[m:m+len(energies)]
 
-  #  # normalization
-  #  maxval = np.amax(spectrum)
-  #  maxpos = np.unravel_index(np.argmax(spectrum), spectrum.shape)
-  #  spectrum /= maxval
-  #  
-  #  # saturation
-  #  mask = spectrum > satur
-  #  spectrum[mask] = 1.0
-  #  spectrum[np.logical_not(mask)] /= satur
-    
-    # convert spectrum in floats to integers
-    #spect = np.zeros((len(energies), neloss), dtype=int)
-    #spect = np.ceil(spectrum * 999)
-    spect = spectrum
-
     ex = eloss_vector
     ey = energies
 
-    return ex, ey, spect
+    return ex, ey, spectrum
 
 
 def normalize_spectrum(ex, ey, spect, settings):
@@ -570,6 +558,7 @@ def plot_2Dspect(ex, ey, spectrum, settings):
     lower_cutoff = settings['lower_cutoff']
     saturation = settings['saturation']
     use_other_max = settings['use_other_max']
+    use_ein_min_cut = settings['use_ein_min_cut']
 
     save = settings['save_spectrum']
     filename = settings['spectrum_filename']
@@ -607,8 +596,29 @@ def plot_2Dspect(ex, ey, spectrum, settings):
             vsym_label = r'$\Delta_\mathrm{g}$'
         elif vsym == 'Delta_u':
             vsym_label = r'$\Delta_\mathrm{u}$'
+
+        elif vsym == 'all_FR':
+            vsym_label = r'FR all'
+        elif vsym == 'Sigma_g_nt0':
+            vsym_label = r'FR $\Sigma_\mathrm{g}^+,~n_\mathrm{t}=0$'
+        elif vsym == 'Sigma_g_nt2':
+            vsym_label = r'FR $\Sigma_\mathrm{g}^+,~n_\mathrm{t}=2$'
+        elif vsym == 'Sigma_u_nt1':
+            vsym_label = r'FR $\Sigma_\mathrm{u}^+,~n_\mathrm{t}=1$'
+        elif vsym == 'Pi_u_nt0':
+            vsym_label = r'FR $\Pi_\mathrm{u},~n_\mathrm{t}=0$'
+        elif vsym == 'Pi_u_nt2':
+            vsym_label = r'FR $\Pi_\mathrm{u},~n_\mathrm{t}=2$'
+        elif vsym == 'Pi_g_nt1':
+            vsym_label = r'FR $\Pi_\mathrm{g},~n_\mathrm{t}=1$'
+        elif vsym == 'Delta_g_nt0':
+            vsym_label = r'FR $\Delta_\mathrm{g},~n_\mathrm{t}=0$'
+        elif vsym == 'Delta_g_nt2':
+            vsym_label = r'FR $\Delta_\mathrm{g},~n_\mathrm{t}=2$'
+
         else:
             vsym_label = vsym
+
     else:
         vsym_label = vsym
 
@@ -646,6 +656,9 @@ def plot_2Dspect(ex, ey, spectrum, settings):
     ax = fig.add_subplot(111)
     ax.set_xlim([-0.1 + ex[0], ex[-1]])
     ax.set_ylim([-0.1 + ey[0], ey[-1]])
+    if use_ein_min_cut:
+        ax.set_ylim([2.8, ey[-1]])
+
     ax.xaxis.set_minor_locator(AutoMinorLocator(4))
     ax.yaxis.set_minor_locator(AutoMinorLocator(4))
     ax.xaxis.set_ticks_position('both')
@@ -659,7 +672,8 @@ def plot_2Dspect(ex, ey, spectrum, settings):
 
     # calculation info
     info = 'Electron symmetry = ' + esym_label
-    info += '\nVibrational symmetry = ' + vsym_label
+    #info += '\nVibrational symmetry = ' + vsym_label
+    info += '\nVib symmetry = ' + vsym_label
     ax.text(0.47, 0.33, info, transform=ax.transAxes, fontsize=8, linespacing=1.2)
    
     if use_other_max:
@@ -875,6 +889,48 @@ def collect_2D_spectrum(data, save_dir, spect_settings):
 
             print()
             print('Calculating 2D spectrum:')
+            print('  electron symmetry = ', esym)
+            print('  vf symmetry = ', vsym)
+            print()
+                   
+            ex, ey, spect = calculate_2D_spectrum(data, spect_settings)
+
+            fname = 'spectrum_' + esym + '_' + vsym + '.dt'
+            save_settings['spectrum_filename'] = fname
+            save_2D_spectrum(ex, ey, spect, save_settings)
+
+
+def collect_anharmonic_2D_spectrum(data, save_dir, spect_settings):
+
+    ein, eloss_all, cs_all = data
+
+    variant = spect_settings['variant']
+
+    save_settings = {}
+    save_settings['output_dir'] = save_dir
+    save_settings['eloss_filename'] = 'eloss_energies.dt'
+    save_settings['ein_filename'] = 'ein_energies.dt'
+    #save_settings['spectrum_filename'] = 'spectrum.dt'
+    save_settings['info_filename'] = 'spectrum_info.dt'
+    save_settings['fwhm_eloss'] = spect_settings['fwhm_eloss']
+    save_settings['fwhm_ein'] = spect_settings['fwhm_ein']
+
+
+    esyms = ['total', 'p+', 's', 'p-', 'pz']
+    vsyms = ['all_FR', 'Sigma_g_nt0', 'Sigma_g_nt2', 'Pi_u_nt0', 'Pi_u_nt2',
+            'Delta_g_nt0', 'Delta_g_nt2', 'Sigma_u_nt1', 'Pi_g_nt1']
+
+    for vsym in vsyms:
+
+        eloss = eloss_all[vsym]
+        for esym in esyms:
+
+            cs = cs_all[vsym][esym]
+
+            data = ein, eloss, cs
+
+            print()
+            print('Calculating anharmonic 2D spectrum:')
             print('  electron symmetry = ', esym)
             print('  vf symmetry = ', vsym)
             print()

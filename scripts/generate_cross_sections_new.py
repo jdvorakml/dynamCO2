@@ -538,6 +538,38 @@ def calc_integral_anharmonic_cs(data, settings):
         dirname = os.path.join(output_dir, 'other_harmonic')
         fdtools.create_dir_if_not_exist(dirname)
 
+        filename = 'README.txt'
+        filename = os.path.join(output_dir, filename)
+        with open(filename, 'w') as f:
+            f.write('This directory contains integral VE cross sections ')
+            f.write('of CO2\n')
+            f.write('The final vibrational states are members of Fermi polyads')
+            f.write(' of symmetries Sigma_g^+, Sigma_u^+, Pi_g, Pi_u, Delta_g.\n')
+            f.write('In addition, the states are separated based on number ')
+            f.write('of quanta of asymmetric stretch nt.\n')
+            f.write('We consider nt = 0, 1, 2 since states with nt > 2 ')
+            f.write('contribute negligible to the 2D spectrum.\n')
+            f.write('In total, we have 8 groups:\n')
+            f.write('  Sigma_g^+ with nt = 0\n')
+            f.write('  Sigma_g^+ with nt = 2\n')
+            f.write('  Sigma_u^+ with nt = 1\n')
+            f.write('  Pi_u with nt = 0\n')
+            f.write('  Pi_u with nt = 2\n')
+            f.write('  Pi_g with nt = 1\n')
+            f.write('  Delta_g with nt = 0\n')
+            f.write('  Delta_g with nt = 2\n')
+            f.write('\n')
+            f.write('NOTE that if lb /= 0, then only states with lb > 0 are ')
+            f.write('stored. Total cross sections for states with lb < 0 are ')
+            f.write('the same.\n')
+            f.write('\n')
+            f.write('NOTE that each polyad subdirectory contains overview ')
+            f.write('about anharmonic states.\n')
+            f.write('\n')
+            f.write('The subdirectory other_harmonic contains cross sections ')
+            f.write('to the rest of harmonic states (nt > 2).')
+            
+
     cs = {}
     eloss = {}
     for vs in vsyms:
@@ -546,10 +578,10 @@ def calc_integral_anharmonic_cs(data, settings):
         for es in esyms:
             cs[vs][es] = {}
 
-    eloss['all'] = {}
-    cs['all'] = {}
+    eloss['all_FR'] = {}
+    cs['all_FR'] = {}
     for es in esyms:
-        cs['all'][es] = {}
+        cs['all_FR'][es] = {}
 
     eloss['other'] = {}
     cs['other'] = {}
@@ -640,15 +672,31 @@ def calc_integral_anharmonic_cs(data, settings):
 
             key = 'fermi_' + vsym + '_' + str(nu+1)
             print(key)
-       
+      
+            # for states with |lb| > 0, multiply total cs by factor 2 to 
+            #  take into account states with |lb| and -|lb|
+            # decomposition to electron partial waves is only for states
+            #  lb > 0, i.e. doesn't include the factor 2
+            # saved cs don't include the factor 2
+            if vsym in ['Pi_u_nt0', 'Pi_u_nt2', 'Pi_g_nt1', 'Delta_g_nt0',
+                    'Delta_g_nt2']:
+                factor_lb = 2.0
+            else:
+                factor_lb = 1.0
+
             peloss = en[nu]
-            eloss['all'][key] = peloss
+            eloss['all_FR'][key] = peloss
             eloss[vsym][key] = peloss
             i = 0
             for esym in esyms:
-                cs['all'][esym][key] = pcs[i]
-                cs[vsym][esym][key] = pcs[i]
+                if esym == 'total':
+                    cs['all_FR'][esym][key] = factor_lb * pcs[i]
+                    cs[vsym][esym][key] = factor_lb * pcs[i]
+                else:
+                    cs['all_FR'][esym][key] = pcs[i]
+                    cs[vsym][esym][key] = pcs[i]
                 i += 1
+
 
             if save_cs:
                 line = str(nu+1) + '   ' + '%0.4f' % peloss 
@@ -661,11 +709,21 @@ def calc_integral_anharmonic_cs(data, settings):
 
         if save_cs:
             f.close()
-
+    
+    # calculate cs for harmonic states that are not coupled through
+    # the Fermi resonance
     for vib in polyads['other']:
 
         if determine_vib_state_sym(vib) == 'Delta_u':
             continue
+
+        ns, nt, nb, lb = get_vib_state_number(vib)
+        if lb < 0:
+            continue
+
+        if nt < 3:
+            print('harmonic state ' + vib + ' is not coupled through', 
+                ' Fermi dyad')
 
         tmat = tmats[vib]
         pcs = get_integral_cs_from_tmat(energies, tmat)
@@ -772,7 +830,7 @@ def save_one_anharmonic_cs(vstate, data, output_dir):
     np.savetxt(filename, data, header=header) 
 
 
-def test():
+def get_all_integral_cs():
 
     dirs = [
             'run_model1.full.0.01eV-500-1.0eV.30-20-60.1.00e-03',
@@ -794,9 +852,11 @@ def test():
 
     data = energies, elosses, tmats
 
-    pp = '/home/jdvor/projects/CO2/results/model1/full/cs3'
-    fdtools.create_dir_if_not_exist(pp)
-    output_dir = os.path.join(pp, 'harmonic_cs')
+    main_output_dir = '/home/jdvor/projects/CO2/results/model1/full/integral_cs'
+
+    # harmonic final states
+    fdtools.create_dir_if_not_exist(main_output_dir)
+    output_dir = os.path.join(main_output_dir, 'harmonic_cs')
     fdtools.create_dir_if_not_exist(output_dir)
 
     settings = {}
@@ -805,8 +865,9 @@ def test():
 
     ein, eloss, cs = calc_integral_harmonic_cs(data, settings)
 
-    fdtools.create_dir_if_not_exist(pp)
-    output_dir = os.path.join(pp, 'anharmonic_cs')
+    # anharmonic final states
+    fdtools.create_dir_if_not_exist(main_output_dir)
+    output_dir = os.path.join(main_output_dir, 'anharmonic_cs')
     fdtools.create_dir_if_not_exist(output_dir)
 
     settings = {}
@@ -816,29 +877,56 @@ def test():
 
     ein, eloss, cs = calc_integral_anharmonic_cs(data, settings)
 
+    for key in cs.keys():
+        print('KEY = ', key)
+        print(cs[key]['total'].keys())
+        print()
 
-    plt.plot(ein, cs['Sigma_g_nt0']['total']['fermi_Sigma_g_nt0_4'])
-    plt.plot(ein, cs['Sigma_g_nt0']['total']['fermi_Sigma_g_nt0_5'])
-    plt.plot(ein, cs['Sigma_g_nt0']['total']['fermi_Sigma_g_nt0_6'])
-    plt.show()
-    print(cs.keys())
+
+def get_anharmonic_integral_cs(main_output_dir, save_cs=False):
+
+    dirs = [
+            'run_model1.full.0.01eV-500-1.0eV.30-20-60.1.00e-03',
+            'run_model1.full.1.0eV-200-1.6eV.30-20-80.1.00e-04',
+            'run_model1.full.1.6eV-200-2.0eV.30-20-80.1.00e-03',
+            'run_model1.full.2.0eV-150-2.5eV.30-20-100.dbi_prec.1.00e-03',
+            'run_model1.full.2.5eV-150-3.0eV.30-20-100.dbi_prec.1.00e-03',
+            'run_model1.full.3.0eV-100-3.5eV.35-25-120.dbi_prec.1.00e-03',
+            'run_model1.full.3.5eV-100-4.0eV.35-25-120.dbi_prec.1.00e-03',
+            'run_model1.full.4.0eV-30-4.2929eV.40-30-140.dbi_prec.1.00e-03',
+            'run_model1.full.4.2929eV-70-5.0eV.40-30-140.dbi_prec.1.00e-03',
+            ]
+
+    main_dir = '/home/jdvor/projects/CO2/results/model1/full/tmatrices'
+    tmat_dirs = [os.path.join(main_dir, d) for d in dirs]
+
+    energies, elosses, tmats = load_all_tmatrices(tmat_dirs)
+    vib_states = tmats.keys()
+
+    data = energies, elosses, tmats
+
+    #main_output_dir = '/home/jdvor/projects/CO2/results/model1/full/integral_cs'
+
+    # anharmonic final states
+    fdtools.create_dir_if_not_exist(main_output_dir)
+    output_dir = os.path.join(main_output_dir, 'anharmonic_cs')
+    fdtools.create_dir_if_not_exist(output_dir)
+
+    settings = {}
+    settings['coef_dir'] = './anharmonic_states_coefs'
+    settings['output_dir'] = output_dir
+    settings['save_cs'] = save_cs
+
+    ein, eloss, cs = calc_integral_anharmonic_cs(data, settings)
 
     for key in cs.keys():
         print('KEY = ', key)
         print(cs[key]['total'].keys())
         print()
-   # calc_integral_cs(data, settings)
 
+    return ein, eloss, cs
 
-   # polyads = sort_vib_states_to_polyads(vib_states)
-   # for key in polyads:
-   #     print('KEY = ', key)
-   #     print(polyads[key])
-   #     print()
-
-   # for key in polyads['other']:
-   #     print(determine_vib_state_sym(key))
 
 if __name__ == '__main__':
 
-    test()
+    get_all_integral_cs()
