@@ -558,7 +558,7 @@ def plot_2Dspect(ex, ey, spectrum, settings):
     lower_cutoff = settings['lower_cutoff']
     saturation = settings['saturation']
     use_other_max = settings['use_other_max']
-    use_ein_min_cut = settings['use_ein_min_cut']
+    xy_limits = settings['xy_limits']
 
     save = settings['save_spectrum']
     filename = settings['spectrum_filename']
@@ -654,10 +654,18 @@ def plot_2Dspect(ex, ey, spectrum, settings):
     
     fig = plt.figure()
     ax = fig.add_subplot(111)
-    ax.set_xlim([-0.1 + ex[0], ex[-1]])
-    ax.set_ylim([-0.1 + ey[0], ey[-1]])
-    if use_ein_min_cut:
+
+    if xy_limits == 'full':
+        ax.set_xlim([-0.1 + ex[0], ex[-1]])
+        ax.set_ylim([-0.1 + ey[0], ey[-1]])
+
+    elif xy_limits == 'upper_part':
+        ax.set_xlim([-0.1 + ex[0], ex[-1]])
         ax.set_ylim([2.8, ey[-1]])
+
+    elif xy_limits == 'inset':
+        ax.set_xlim([1.7, 2.1])
+        ax.set_ylim([3.4, 4.1])
 
     ax.xaxis.set_minor_locator(AutoMinorLocator(4))
     ax.yaxis.set_minor_locator(AutoMinorLocator(4))
@@ -716,6 +724,193 @@ def plot_2Dspect(ex, ey, spectrum, settings):
     if show:
         plt.show()
     plt.close()
+
+
+def plot_2Dspect_no_info(ex, ey, spectrum, settings):
+    '''
+    Plot 2D spectrum.
+    '''
+
+    use_tex = settings['use_tex']
+    model = settings['model']
+    variant = settings['variant']
+    esym = settings['esym']
+    vsym = settings['vsym']
+    maxval = settings['maxval']
+    fwhm_eloss = settings['fwhm_eloss']
+    fwhm_ein = settings['fwhm_ein']
+    lower_cutoff = settings['lower_cutoff']
+    saturation = settings['saturation']
+    use_other_max = settings['use_other_max']
+    xy_limits = settings['xy_limits']
+
+    save = settings['save_spectrum']
+    filename = settings['spectrum_filename']
+    show = settings['show_spectrum']
+
+    if use_tex:
+        if esym == 'all':
+            esym_label = 'all'
+        elif esym == 'p+':
+            esym_label = r'$p_+$'
+        elif esym == 'p-':
+            esym_label = r'$p_-$'
+        elif esym == 's':
+            esym_label = r'$s$'
+        elif esym == 'pz':
+            esym_label = r'$p_\mathrm{z}$'
+        else:
+            esym_label = esym
+    else:
+        esym_label = esym
+
+    if use_tex:
+        if vsym == 'all':
+            vsym_label = 'all'
+        elif vsym == 'Sigma_g':
+            vsym_label = r'$\Sigma_\mathrm{g}^+$'
+            #vsym_label = r'\tiny{$\Sigma_\mathrm{g}^+$}'
+        elif vsym == 'Sigma_u':
+            vsym_label = r'$\Sigma_\mathrm{u}^+$'
+        elif vsym == 'Pi_g':
+            vsym_label = r'$\Pi_\mathrm{g}$'
+        elif vsym == 'Pi_u':
+            vsym_label = r'$\Pi_\mathrm{u}$'
+        elif vsym == 'Delta_g':
+            vsym_label = r'$\Delta_\mathrm{g}$'
+        elif vsym == 'Delta_u':
+            vsym_label = r'$\Delta_\mathrm{u}$'
+
+        elif vsym == 'all_FR':
+            vsym_label = r'FR all'
+        elif vsym == 'Sigma_g_nt0':
+            vsym_label = r'FR $\Sigma_\mathrm{g}^+,~n_\mathrm{t}=0$'
+        elif vsym == 'Sigma_g_nt2':
+            vsym_label = r'FR $\Sigma_\mathrm{g}^+,~n_\mathrm{t}=2$'
+        elif vsym == 'Sigma_u_nt1':
+            vsym_label = r'FR $\Sigma_\mathrm{u}^+,~n_\mathrm{t}=1$'
+        elif vsym == 'Pi_u_nt0':
+            vsym_label = r'FR $\Pi_\mathrm{u},~n_\mathrm{t}=0$'
+        elif vsym == 'Pi_u_nt2':
+            vsym_label = r'FR $\Pi_\mathrm{u},~n_\mathrm{t}=2$'
+        elif vsym == 'Pi_g_nt1':
+            vsym_label = r'FR $\Pi_\mathrm{g},~n_\mathrm{t}=1$'
+        elif vsym == 'Delta_g_nt0':
+            vsym_label = r'FR $\Delta_\mathrm{g},~n_\mathrm{t}=0$'
+        elif vsym == 'Delta_g_nt2':
+            vsym_label = r'FR $\Delta_\mathrm{g},~n_\mathrm{t}=2$'
+
+        else:
+            vsym_label = vsym
+
+    else:
+        vsym_label = vsym
+
+
+    if variant == 'full':
+        variant_label = 'full'
+    elif variant == 'frozen_asym':
+        variant_label = 'frozen asym'
+
+    elif variant == 'frozen_bending_and_asym':
+        variant_label = 'frozen bending and asym'
+
+    elif variant == 'frozen_sym_and_asym':
+        variant_label = 'frozen sym and asym'
+
+    elif variant == 'frozen_asym_and_Sigma_state':
+        variant_label = 'frozen asym and Sigma state'
+
+    else: 
+        variant_label = variant
+
+    if use_tex:
+        plt.rcParams['text.latex.preamble'] = [r'\usepackage{lmodern}', r'\usepackage{bm}']
+        params = {'text.usetex' : True,
+                'font.size' : 11,
+                'font.family': 'serif',
+                #'text.latex.unicode': True
+                }
+        plt.rcParams.update(params)
+      
+
+    X, Y = np.meshgrid(ex, ey)
+   
+    cm = 1.0 / 2.54
+    #fig = plt.figure(figsize=(7.8*cm, 5.5*cm))
+    fig = plt.figure()
+    ax = fig.add_subplot(111)
+
+    if xy_limits == 'full':
+        ax.set_xlim([-0.1 + ex[0], ex[-1]])
+        ax.set_ylim([-0.1 + ey[0], ey[-1]])
+
+    elif xy_limits == 'upper_part':
+        ax.set_xlim([-0.1 + ex[0], ex[-1]])
+        ax.set_ylim([2.8, ey[-1]])
+
+    elif xy_limits == 'inset':
+        ax.set_xlim([1.7, 2.1])
+        ax.set_ylim([3.4, 4.1])
+
+    ax.xaxis.set_minor_locator(AutoMinorLocator(4))
+    ax.yaxis.set_minor_locator(AutoMinorLocator(4))
+    ax.xaxis.set_ticks_position('both')
+    ax.yaxis.set_ticks_position('both')
+
+    ax.set_xlabel('Electron Energy Loss (eV)')
+    ax.set_ylabel('Incident Electron Energy (eV)')
+
+    #title = r'2D VE spectrum of CO$_2$ - ' + model + ', ' + variant_label
+    #ax.set_title(title)
+
+    ## calculation info
+    #info = 'Electron symmetry = ' + esym_label
+    ##info += '\nVibrational symmetry = ' + vsym_label
+    #info += '\nVib symmetry = ' + vsym_label
+    #ax.text(0.47, 0.33, info, transform=ax.transAxes, fontsize=8, linespacing=1.2)
+   
+    #if use_other_max:
+    #    norm_label = 'wrt full'
+    #else:
+    #    norm_label = 'independent'
+
+    #info = 'ELoss FWHM = ' + str(round(1000 * fwhm_eloss)) + ' meV'
+    #info += '\nEIncident FWHM = ' + str(round(1000 * fwhm_ein)) + ' meV'
+    #info += '\nSpectrum max = ' + str('%0.2e' % maxval)
+    #info += '\nNormalization = ' + norm_label
+    #info += '\nLower cut-off = ' + str('%0.1e' % lower_cutoff)
+    #info += '\nSaturation = ' + str('%0.1f' % saturation)
+    #ax.text(0.47, 0.08, info, transform=ax.transAxes, fontsize=8, linespacing=1.5)
+
+     # colormap
+    cm = colorcet.cm['linear_worb_100_25_c53']
+    #cm = colorcet.cm['rainbow_bgyr_35_85_c73']
+    #cm = colorcet.cm['bmy']
+
+    im = ax.pcolormesh(X, Y, spectrum, cmap=cm, rasterized=True,
+            vmin=0.0, vmax=1.0)
+  
+    # colorbar
+    box = [0.82, 0.15, 0.02, 0.4]
+    cbaxes = fig.add_axes(box)
+    #cbaxes = inset_axes(ax, width='100%', height='100%', 
+    #        bbox_to_anchor=box, bbox_transform=ax.transAxes)
+    #cbaxes.yaxis.tick_left()
+    cb = fig.colorbar(im, cax=cbaxes)
+    #cb.ax.yaxis.set_ticks_position('left')
+    cb.ax.tick_params(labelsize=8)
+    cb.set_label('log$_{10}$(Spectrum) (arb. units)', labelpad=-41, fontsize=8)
+    #fig.tight_layout()
+
+    if save:
+        print('Saving spectrum to "{}"'.format(filename))
+        fig.savefig(filename, bbox_inches='tight', dpi=300)
+   
+    if show:
+        plt.show()
+    plt.close()
+
 
 
 def save_2D_spectrum(ex, ey, spect, settings):
@@ -841,7 +1036,7 @@ def get_2Dspect(data):
     plot_2Dspect(ex, ey, spectrum)
 
 
-def collect_2D_spectrum(data, save_dir, spect_settings):
+def collect_2D_spectrum(esyms, vsyms, data, save_dir, spect_settings):
 
     ein, eloss, cs = data
 
@@ -857,33 +1052,33 @@ def collect_2D_spectrum(data, save_dir, spect_settings):
     save_settings['fwhm_ein'] = spect_settings['fwhm_ein']
 
 
-    sym_components = ['total', 'p+', 's', 'p-', 'pz']
+   # sym_components = ['total', 'p+', 's', 'p-', 'pz']
 
-    if variant == 'full':
-        vf_syms = ['all', 'Sigma_g', 'Sigma_u', 'Pi_g', 'Pi_u', 'Delta_g',
-            'Delta_u']
-    elif variant == 'frozen_asym':
-        vf_syms = ['all', 'Sigma_g', 'Pi_u', 'Delta_g']
+   # if variant == 'full':
+   #     vf_syms = ['all', 'Sigma_g', 'Sigma_u', 'Pi_g', 'Pi_u', 'Delta_g',
+   #         'Delta_u']
+   # elif variant == 'frozen_asym':
+   #     vf_syms = ['all', 'Sigma_g', 'Pi_u', 'Delta_g']
 
-    elif variant == 'frozen_bending_and_asym':
-        vf_syms = ['all']
+   # elif variant == 'frozen_bending_and_asym':
+   #     vf_syms = ['all']
 
-    elif variant == 'frozen_sym_and_asym':
-        vf_syms = ['all', 'Sigma_g', 'Pi_u', 'Delta_g']
+   # elif variant == 'frozen_sym_and_asym':
+   #     vf_syms = ['all', 'Sigma_g', 'Pi_u', 'Delta_g']
 
-    elif variant == 'frozen_asym_and_Sigma_state':
-        vf_syms = ['all', 'Sigma_g', 'Pi_u', 'Delta_g']
+   # elif variant == 'frozen_asym_and_Sigma_state':
+   #     vf_syms = ['all', 'Sigma_g', 'Pi_u', 'Delta_g']
 
 
     decomp_eloss, decomp_cs = gen_cs.decompose_cs_in_vf_syms(eloss, cs['total'])
 
-    for esym in sym_components:
+    for esym in esyms:
 
         #data = eloss, ein, cs[esym]
         # decompose cs according to symmetries of final vib states
         decomp_eloss, decomp_cs = gen_cs.decompose_cs_in_vf_syms(eloss, cs[esym])
 
-        for vsym in vf_syms:
+        for vsym in vsyms:
 
             data = ein, decomp_eloss[vsym], decomp_cs[vsym]
 
@@ -900,7 +1095,7 @@ def collect_2D_spectrum(data, save_dir, spect_settings):
             save_2D_spectrum(ex, ey, spect, save_settings)
 
 
-def collect_anharmonic_2D_spectrum(data, save_dir, spect_settings):
+def collect_anharmonic_2D_spectrum(esyms, vsyms, data, save_dir, spect_settings):
 
     ein, eloss_all, cs_all = data
 
@@ -916,9 +1111,9 @@ def collect_anharmonic_2D_spectrum(data, save_dir, spect_settings):
     save_settings['fwhm_ein'] = spect_settings['fwhm_ein']
 
 
-    esyms = ['total', 'p+', 's', 'p-', 'pz']
-    vsyms = ['all_FR', 'Sigma_g_nt0', 'Sigma_g_nt2', 'Pi_u_nt0', 'Pi_u_nt2',
-            'Delta_g_nt0', 'Delta_g_nt2', 'Sigma_u_nt1', 'Pi_g_nt1']
+    #esyms = ['total', 'p+', 's', 'p-', 'pz']
+    #vsyms = ['all_FR', 'Sigma_g_nt0', 'Sigma_g_nt2', 'Pi_u_nt0', 'Pi_u_nt2',
+    #        'Delta_g_nt0', 'Delta_g_nt2', 'Sigma_u_nt1', 'Pi_g_nt1']
 
     for vsym in vsyms:
 

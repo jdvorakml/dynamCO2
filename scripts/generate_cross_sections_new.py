@@ -627,6 +627,16 @@ def calc_integral_anharmonic_cs(data, settings):
         col = np.argwhere(mask)
         dominant_states = [get_column_state(col[j], vsym) for j in range(len(col))]
 
+        # our symmetric stretch is defined with -1 wrt the approach of Chedin79
+        # thus, it is necessary to change sign of coefficients with odd quanta
+        # of symmetric stretch ns
+        i = 0
+        for vib in dominant_states:
+            ns, nt, nb, lb = get_vib_state_number(vib)
+            if ns % 2 == 1:
+                dominant_coefs[i] = -1.0 * dominant_coefs[i]
+            i += 1
+
         return dominant_coefs, dominant_states
 
     # anharmonic T-matrix of state v is given by
@@ -642,7 +652,7 @@ def calc_integral_anharmonic_cs(data, settings):
             else:
                 if vib not in polyads[vsym]:
                     print('state ', vib, ' is not in polyad')
-                
+
                 tmat += c_n[i] * tmats[states[i]]
         return tmat, c_n, states
 

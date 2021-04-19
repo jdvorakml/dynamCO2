@@ -166,15 +166,34 @@ def get_cs_model1_test(save_cs):
 def spectra():
 
     model = 'model1'
-    variant = 'frozen_asym_and_Sigma_state'
+    variant = 'full'
    
-    calc_spect = True
-    save_cs = True
+    calc_spect = False
+    save_cs = False
+
+    
+    esyms = ['total', 'p+', 's', 'p-', 'pz']
+
+    if variant == 'full':
+        vf_syms = ['all', 'Sigma_g', 'Sigma_u', 'Pi_g', 'Pi_u', 'Delta_g',
+            'Delta_u']
+    elif variant == 'frozen_asym':
+        vf_syms = ['all', 'Sigma_g', 'Pi_u', 'Delta_g']
+
+    elif variant == 'frozen_bending_and_asym':
+        vf_syms = ['all']
+
+    elif variant == 'frozen_sym_and_asym':
+        vf_syms = ['all', 'Sigma_g', 'Pi_u', 'Delta_g']
+
+    elif variant == 'frozen_asym_and_Sigma_state':
+        vf_syms = ['all', 'Sigma_g', 'Pi_u', 'Delta_g']
+
 
     #spect_dir = 'spect'
     if model == 'model1':
         if variant == 'full':
-            spect_dir = '/home/jdvor/projects/CO2/results/model1/full/spectrum3'
+            spect_dir = '/home/jdvor/projects/CO2/results/model1/full/spectrum4'
         elif variant == 'frozen_asym':
             spect_dir = '/home/jdvor/projects/CO2/results/model1/frozen_asym/spectrum'
         elif variant == 'frozen_bending_and_asym':
@@ -206,35 +225,21 @@ def spectra():
             data = get_cs_model2(save_cs=save_cs)
 
         spect_settings = {}
+        spect_settings['vib_states_type'] = 'harmonic'
         spect_settings['neloss'] = 10000
         spect_settings['fwhm_ein'] = 0.02 # in eV
         spect_settings['fwhm_eloss'] = 0.03 # in eV
         spect_settings['variant'] = variant
 
-        gen_spectrum.collect_2D_spectrum(data, spect_dir, spect_settings)
+        gen_spectrum.collect_2D_spectrum(esyms, vf_syms, data, spect_dir,
+                spect_settings)
 
         #raise SystemExit()
 
     # LOAD SPECTRUM from files
-    esyms = ['total', 'p+', 's', 'p-', 'pz']
-
-    if variant == 'full':
-        vf_syms = ['all', 'Sigma_g', 'Sigma_u', 'Pi_g', 'Pi_u', 'Delta_g',
-            'Delta_u']
-    elif variant == 'frozen_asym':
-        vf_syms = ['all', 'Sigma_g', 'Pi_u', 'Delta_g']
-
-    elif variant == 'frozen_bending_and_asym':
-        vf_syms = ['all']
-
-    elif variant == 'frozen_sym_and_asym':
-        vf_syms = ['all', 'Sigma_g', 'Pi_u', 'Delta_g']
-
-    elif variant == 'frozen_asym_and_Sigma_state':
-        vf_syms = ['all', 'Sigma_g', 'Pi_u', 'Delta_g']
-
     norm_to_full_spectrum = True
     full_max = 0.0
+    xy_limits = 'full' # full, upper_part, inset
     for esym in esyms:
         for vsym in vf_syms:
 
@@ -293,6 +298,7 @@ def spectra():
             plot_settings['lower_cutoff'] = norm_settings['lower_cutoff']
             plot_settings['saturation'] = norm_settings['saturation']
             plot_settings['use_other_max'] = norm_settings['use_other_max']
+            plot_settings['xy_limits'] = xy_limits
             plot_settings['save_fig'] = True
             fname = 'spectrum_' + plot_settings['model'] + '_'
             fname += plot_settings['esym'] + '_'
@@ -570,11 +576,11 @@ def polyad_cs():
    
 def main():
 
-    #spectra()
+    spectra()
     #eloss_spectra()
     #cs_plot()
 
-    get_cs()
+    #get_cs()
     #decompose()
     #polyad_cs()
     #nt_quanta()
