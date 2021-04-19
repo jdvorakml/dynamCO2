@@ -139,6 +139,7 @@ test_modules = [
         'test_iter_methods',
         'test_lho',
         'test_lho_operators',
+        'test_model_params',
         'test_preconditioning',
         'test_psi_operators',
         'test_restricted_emh0_operator',

@@ -169,7 +169,7 @@ module typedef
             id = stdout_unit
         end if
 
-        write(id, '(A, A, *(G0.8, 2X))') self%id, ': coefs = ', self%coefs
+        write(id, '(A, A, *(G0.18, 2X))') self%id, ': coefs = ', self%coefs
 
     end subroutine print_TPoly
     ! #########################################################################
@@ -275,8 +275,8 @@ module typedef
             id = stdout_unit
         end if
 
-        write(id, '(A, A, *(G0.8, 2X))') self%id, ': coefs_a = ', self%a%coefs 
-        write(id, '(A, A, G0.2, A, G0.8)') repeat(' ', len(self%id)+2), 'alp = ',&
+        write(id, '(A, A, *(G0.18, 2X))') self%id, ': coefs_a = ', self%a%coefs 
+        write(id, '(A, A, G0.2, A, G0.18)') repeat(' ', len(self%id)+2), 'alp = ',&
             & self%alp, ', b = ', self%b
 
     end subroutine print_TVdeTerm
@@ -398,12 +398,12 @@ module typedef
             id = stdout_unit
         end if
 
-        write(id, '(A, A, *(G0.8, 2X))') self%id, ': coefs_a1 = ', self%a1%coefs 
-        write(id, '(A, A, G0.2, A, G0.8)') repeat(' ', len(self%id)+2), &
+        write(id, '(A, A, *(G0.18, 2X))') self%id, ': coefs_a1 = ', self%a1%coefs 
+        write(id, '(A, A, G0.2, A, G0.18)') repeat(' ', len(self%id)+2), &
             & 'alp1 = ', self%alp1, ', b1 = ', self%b1
-        write(id, '(A, A, *(G0.8, 2X))') repeat(' ', len(self%id)+2), &
+        write(id, '(A, A, *(G0.18, 2X))') repeat(' ', len(self%id)+2), &
             & 'coefs_a2 = ', self%a2%coefs 
-        write(id, '(A, A, G0.2, A, G0.8)') repeat(' ', len(self%id)+2), &
+        write(id, '(A, A, G0.2, A, G0.18)') repeat(' ', len(self%id)+2), &
             & 'alp2 = ', self%alp2, ', b2 = ', self%b2
 
     end subroutine print_TVdeTerm2

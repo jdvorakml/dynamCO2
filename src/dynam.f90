@@ -70,8 +70,9 @@ module dynam
     contains
 
     ! run whole calculation for one initial electron energy
-    subroutine run_one_energy(ele_in, settings)
+    subroutine run_one_energy(ele_in, all_params, settings)
         real(rp), intent(in) :: ele_in
+        type(TAllParams), intent(in) :: all_params
         type(TDynamSettings), intent(in) :: settings
         type(TModel) :: model_params
         type(TBasisMask) :: basis_mask
@@ -109,8 +110,10 @@ module dynam
         write(id, '(2A)') 'tmat_dirname = ', trim(settings%tmat_dirname)
         write(id, *)
 
-        call get_model_parameters(settings%model_name, &
-            & settings%model_variant, model_params)
+        call all_params%get_params(trim(settings%model_variant), model_params) 
+
+        !call get_model_parameters(settings%model_name, &
+        !    & settings%model_variant, model_params)
 
         write(id, '(A)') repeat('-', 79)
         write(id, '(A)') 'Vibrational frequencies of neutral potential'

@@ -22,6 +22,8 @@ module config_def
         integer :: nb = 60
         ! reduce basis
         logical :: reduce_basis = .false.
+        ! path to directory with model parameters
+        character(200) :: model_dir_path = '../models'
         ! model name
         character(200) :: model_name = 'model1'
         ! model variant
@@ -90,6 +92,8 @@ module config_def
         write(id, '(2A)') '#', repeat('-', 70)
         write(id, '(A)') '# Model'
         write(id, '(2A)') '#', repeat('-', 70)
+        write(id, '(A)') '# path to directory with model parameters:'
+        write(id, '(A)') trim(self%model_dir_path)
         write(id, '(A)') '# model name:'
         write(id, '(A)') trim(self%model_name)
         write(id, '(A)') '# model variant:'
@@ -159,6 +163,8 @@ module config_def
         do i = 1, 4
             read(id, *) c
         end do
+        read(id, '(A)') self%model_dir_path
+        read(id, *)
         read(id, '(A)') self%model_name
         read(id, *)
         read(id, '(A)') self%model_variant

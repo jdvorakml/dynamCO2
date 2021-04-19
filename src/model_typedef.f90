@@ -92,6 +92,7 @@ module model_typedef
         type(TEigphBgB) :: bg_params_B
 
         contains
+            procedure, pass :: print => print_TAllParams
             ! get various variants of the model
             procedure, pass :: get_params
             
@@ -114,6 +115,56 @@ module model_typedef
     end type TModel
 
     contains
+
+    ! print parameters in TAllParams
+    subroutine print_TAllParams(self, print_unit_id)
+        class(TAllParams), intent(in) :: self
+        integer, optional, intent(in) :: print_unit_id
+        integer :: id
+
+        if (present(print_unit_id)) then
+            id = print_unit_id
+        else
+            id = stdout_unit
+        end if
+
+        write(id, '(A)') repeat('=', 79)
+        write(id, '(2A)') 'Parameters of ', self%model_name
+        write(id, '(A)') repeat('=', 79)
+        write(id, '(A)') repeat('-', 79)
+        write(id, '(A)') 'Vibrational frequencies of V0'
+        write(id, '(A)') repeat('-', 79)
+        write(id, '(A, F8.4)') 'omg_sym = ', self%omg_sym
+        write(id, '(A, F8.4)') 'omg_bend = ', self%omg_bend
+        write(id, '(A, F8.4)') 'omg_asym = ', self%omg_asym
+       
+        call print_hd_params(self%hd_params, print_unit_id=id)
+        call print_vde_params(self%vde_params, print_unit_id=id)
+
+        write(id, '(A)') repeat('-', 79)
+        write(id, '(A)') 'Parameters of background - A symmetry'
+        write(id, '(A)') repeat('-', 79)
+        call self%bg_params_A%a_bg%print(id)
+        call self%bg_params_A%a_bg1b%print(id)
+        call self%bg_params_A%a_bg2u%print(id)
+        call self%bg_params_A%b_bg%print(id)
+        call self%bg_params_A%b_bg1b%print(id)
+        call self%bg_params_A%b_bg2u%print(id)
+        call self%bg_params_A%b_bg3bu%print(id)
+        write(id, '(A)') repeat('#', 79)
+
+        write(id, '(A)') repeat('-', 79)
+        write(id, '(A)') 'Parameters of background - B symmetry'
+        write(id, '(A)') repeat('-', 79)
+        call self%bg_params_B%a_bg%print(id)
+        call self%bg_params_B%b_bg%print(id)
+        call self%bg_params_B%b_bg2b%print(id)
+        call self%bg_params_B%b_bg2u%print(id)
+        write(id, '(A)') repeat('#', 79)
+
+
+    end subroutine print_TAllParams
+
 
     ! get various variants of the model
     ! variant so far:

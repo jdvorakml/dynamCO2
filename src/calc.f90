@@ -10,6 +10,7 @@ module calc
 
     use envir
     use config_def
+    use model_params
     use dynam
     use omp_lib
 
@@ -80,6 +81,7 @@ module calc
     ! parallel run for electron energies using OpenMP
     subroutine run()
         type(TConfig) :: config
+        type(TAllParams) :: all_params
         type(TDynamSettings) :: settings
         real(rp) :: ele_in, emin, emax, elapsed_time
         integer :: i, ne, id, thread_id, nthreads
@@ -135,6 +137,9 @@ module calc
         settings%wf_dirname = join_paths(trim(config%calc_dir), 'wf')
         settings%tmat_dirname = join_paths(trim(config%calc_dir), 'tmatrix')
 
+        call load_model_parameters_from_config(config%model_name, &
+            & all_params, path=config%model_dir_path)
+
         print *
         print '(A)', 'Calculating T-matrix of Vibrational Excitations'
         print '(A,G0.6,A)', '  minimal electron energy = ', emin * phys_h0, &
@@ -152,7 +157,7 @@ module calc
         ! parallelization over initial electron energies
         !$omp parallel default(none) &
         !$omp & private(i, ele_in, cthread, logfile, id) &
-        !$omp & firstprivate(emin, emax, ne, settings, nthreads, thread_id) &
+        !$omp & firstprivate(emin, emax, ne, all_params, settings, nthreads, thread_id) &
         !$omp & shared(config)
 
         ! get number of threads
@@ -194,7 +199,7 @@ module calc
                 & ': RUNNING [', i, '/', ne, '] ele_in = ', ele_in * phys_h0, ' eV'
             print *
             flush(stdout_unit)
-            call run_one_energy(ele_in, settings)
+            call run_one_energy(ele_in, all_params, settings)
 
         end do
         !$omp end do

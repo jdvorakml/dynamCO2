@@ -9,6 +9,13 @@ module model_params
     use model_typedef
 
     implicit none
+    integer, parameter, private :: max_line_length = 200
+    ! default path to directory with model parameter config files
+    ! e.g. for model1, parameters are stored in
+    !  model_params_dir_path/model1/global_parameters_A.dt
+    !  model_params_dir_path/model1/global_parameters_B.dt
+    ! default path is overridden by path from run config
+    character(len=max_line_length), protected :: default_model_params_path = '../models'
     ! all parameters are in atomic units
     ! masses
     real(rp), parameter :: MASS_C = 21874.66_rp
@@ -50,23 +57,876 @@ module model_params
         type(TModel), intent(out) :: model
         type(TAllParams) :: all_params
 
-        if (trim(model_name) == 'model1') then
-            call init_parameters_of_model1(all_params)
-            call all_params%get_params(trim(model_variant), model) 
+        call load_model_parameters_from_config(trim(model_name), all_params)
+        call all_params%get_params(trim(model_variant), model) 
 
-        else if (trim(model_name) == 'model2') then
-            call init_parameters_of_model2(all_params)
-            call all_params%get_params(trim(model_variant), model) 
+        !if (trim(model_name) == 'model1') then
+        !    call init_parameters_of_model1(all_params)
+        !    call all_params%get_params(trim(model_variant), model) 
 
-        else if (trim(model_name) == 'model3') then
-            call init_parameters_of_model3(all_params)
-            call all_params%get_params(trim(model_variant), model) 
+        !else if (trim(model_name) == 'model2') then
+        !    call init_parameters_of_model2(all_params)
+        !    call all_params%get_params(trim(model_variant), model) 
 
-        else
-            STOP 'get_model_parameters: Uknown model name!!! STOP'
-        end if
+        !else if (trim(model_name) == 'model3') then
+        !    call init_parameters_of_model3(all_params)
+        !    call all_params%get_params(trim(model_variant), model) 
+
+        !else
+        !    STOP 'get_model_parameters: Uknown model name!!! STOP'
+        !end if
 
     end subroutine get_model_parameters
+
+    ! -------------------------------------------------------------------------
+    ! Load config file
+    ! -------------------------------------------------------------------------
+    ! model parameters in configuration file are in format
+    !   parameter_name = val1, val2, ...
+    !
+    ! first, 
+    !   if line starts with # of [, skip the line, i.e. return skip = True
+    !   else count number of values and return it in variable length
+
+    subroutine init_parse_one_config_line(line, length)
+        character(len=*), intent(in) :: line
+        integer, intent(out) :: length
+        character(len=max_line_length) ppline
+        integer :: loc
+
+        ! count number of values based on number of commas
+        length = 0
+        loc = -1
+        ppline = trim(line)
+        do while (loc /= 0)
+            loc = scan(ppline, ',')
+            ppline = trim(ppline(loc+1:))
+            length = length + 1
+        end do
+        
+    end subroutine init_parse_one_config_line
+
+    ! parse line in format
+    !   varname = val1, val2, ..., valn
+    ! number of values is calculated in subroutine above, so 
+    !  array of appropriate size is given
+    subroutine parse_one_config_line(line, varname, values)
+        character(len=*), intent(in) :: line
+        character(len=*), intent(out) :: varname
+        real(rp), intent(out) :: values(:)
+        character(len=:), allocatable :: ppline, sval
+        real(rp) :: val
+        integer :: loc, i, n
+
+        n = size(values)
+
+        allocate(character(1) :: ppline, sval)
+
+        ppline = trim(line)
+        loc = scan(ppline, '=')
+        if (loc == 0) then
+            varname = ''
+            values = 0.0_rp
+            return
+        end if
+
+        varname = ppline(1:loc-1)
+        ppline = trim(adjustl(ppline(loc+1:)))
+        do i = 1, n - 1
+            loc = scan(ppline, ',')
+            sval = trim(adjustl(ppline(1:loc-1)))
+            ppline = trim(adjustl(ppline(loc+1:)))
+            read(sval, *) val
+            values(i) = val
+        end do
+        sval = trim(adjustl(ppline))
+        read(sval, *) val
+        values(n) = val
+
+    end subroutine parse_one_config_line
+
+    subroutine load_model_parameters_from_config(model_name, all_params, path)
+        character(len=*), intent(in) :: model_name
+        type(TAllParams), intent(out) :: all_params
+        character(len=max_line_length), optional, intent(in) :: path
+        type(TPoly) :: ep2bA, ep2bB, ep4bA, ep4bB
+        type(TVdeTerm) :: vpp2bA, vpp2bB
+        character(:), allocatable :: dirname, filename
+        character(len=20) :: varname
+        character(len=max_line_length) :: dir_path, line
+        real(rp), allocatable :: values(:)
+        real(rp) :: alpp, alps, hlp(1)
+        integer :: id, i, n
+
+        if (present(path)) then
+            dir_path = trim(path)
+        else
+            dir_path = trim(default_model_params_path)
+        end if
+        
+        alpp = 0.75_rp
+        alps = 0.25_rp
+
+        allocate(character(1) :: dirname, filename)
+        dirname = join_paths(trim(dir_path), trim(model_name))
+
+        all_params%model_name = model_name
+
+        ! read global parameters of B symmetry
+        filename = join_paths(dirname, 'global_params_B.dt')
+
+        open(newunit=id, file=filename)
+        do i = 1, 6
+            read(id, '(A)') line
+        end do
+
+        ! Ep0
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'Ep0') then
+            all_params%hd_params%Ep0 = TPoly(values, 'Ep0')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' Ep0 was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! Ep2bB
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'Ep2b') then 
+            ep2bB = TPoly(values, 'Ep2bB')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' Ep2b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! Ep4bB
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'Ep4b') then 
+            ep4bB = TPoly(values, 'Ep4bB')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' Ep4b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! Ep2u
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'Ep2u') then 
+            all_params%hd_params%Ep2u = TPoly(values, 'Ep2u')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' Ep2u was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! vpp0_a & vpp0_b
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'vpp0_a') then 
+            continue
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vpp0_a was expected'
+            stop 'STOP'
+        end if
+        read(id, '(A)') line
+        call parse_one_config_line(line, varname, hlp)
+        if (trim(varname) == 'vpp0_b') then 
+            all_params%vde_params%vpp0 = TVdeTerm(values, alpp, hlp(1), 'vpp0')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vpp0_b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! vpp2b_a & vpp2b_b
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'vpp2b_a') then 
+            continue
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vpp2b_a was expected'
+            stop 'STOP'
+        end if
+        read(id, '(A)') line
+        call parse_one_config_line(line, varname, hlp)
+        if (trim(varname) == 'vpp2b_b') then 
+            vpp2bB = TVdeTerm(values, alpp, hlp(1), 'vpp2bB')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vpp2b_b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! vpp2u_a & vpp2u_b
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'vpp2u_a') then 
+            continue
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vpp2u was expected'
+            stop 'STOP'
+        end if
+        read(id, '(A)') line
+        call parse_one_config_line(line, varname, hlp)
+        if (trim(varname) == 'vpp2u_b') then 
+            all_params%vde_params%vpp2u = TVdeTerm(values, alpp, hlp(1), 'vpp2u')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vpp2u_b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! skip vpp4b
+        read(id, '(A)') line
+        read(id, '(A)') line
+
+        ! a_bg_B
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'a_bg') then
+            all_params%bg_params_B%a_bg = TPoly(values, 'a_bg_B')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' a_bg was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! skip a_bg_sqrt
+        read(id, '(A)') line
+
+        ! b_bg_B
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'b_bg') then
+            all_params%bg_params_B%b_bg = TPoly(values, 'b_bg_B')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' b_bg was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! b_bg2b_B
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'b_bg2b') then
+            all_params%bg_params_B%b_bg2b = TPoly(values, 'b_bg2b_B')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' b_bg2b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! b_bg2u_B
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'b_bg2u') then
+            all_params%bg_params_B%b_bg2u = TPoly(values, 'b_bg2u_B')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' b_bg2u was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! skip comment
+        read(id, '(A)') line
+
+        ! omg_sym
+        read(id, '(A)') line
+        call parse_one_config_line(line, varname, hlp)
+        if (trim(varname) == 'omg_sym') then 
+            all_params%omg_sym = hlp(1)
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' omg_sym was expected'
+            stop 'STOP'
+        end if
+
+        ! omg_bend
+        read(id, '(A)') line
+        call parse_one_config_line(line, varname, hlp)
+        if (trim(varname) == 'omg_bend') then 
+            all_params%omg_bend = hlp(1)
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' omg_bend was expected'
+            stop 'STOP'
+        end if
+
+        ! omg_asym
+        read(id, '(A)') line
+        call parse_one_config_line(line, varname, hlp)
+        if (trim(varname) == 'omg_asym') then 
+            all_params%omg_asym = hlp(1)
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' omg_asym was expected'
+            stop 'STOP'
+        end if
+
+        close(id)
+
+        
+        ! read global parameters of A symmetry
+        filename = join_paths(dirname, 'global_params_A.dt')
+
+        open(newunit=id, file=filename)
+        do i = 1, 6
+            read(id, '(A)') line
+        end do
+
+        ! Es0
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'Es0') then
+            all_params%hd_params%Es0 = TPoly(values, 'Es0')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' Es0 was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! skip Ep0
+        read(id, '(A)') line
+
+        ! Es2b
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'Es2b') then
+            all_params%hd_params%Es2b = TPoly(values, 'Es2b')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' Es2b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! Es4b
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'Es4b') then
+            all_params%hd_params%Es4b = TPoly(values, 'Es4b')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' Es4b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! Es6b
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'Es6b') then
+            all_params%hd_params%Es6b = TPoly(values, 'Es6b')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' Es6b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! Ep2bA
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'Ep2b') then 
+            ep2bA = TPoly(values, 'Ep2bA')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' Ep2b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! Ep4bA
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'Ep4b') then 
+            ep4bA = TPoly(values, 'Ep4bA')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' Ep4b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! Es2u
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'Es2u') then
+            all_params%hd_params%Es2u = TPoly(values, 'Es2u')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' Es2u was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! Es4u
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'Es4u') then
+            all_params%hd_params%Es4u = TPoly(values, 'Es4u')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' Es4u was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! Es4bu
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'Es4bu') then
+            all_params%hd_params%Es4bu = TPoly(values, 'Es4bu')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' Es4bu was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! skip Ep2u
+        read(id, '(A)') line
+
+        ! lbd
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'lbd') then
+            all_params%hd_params%lbd = TPoly(values, 'lbd')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' lbd was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! vss0_a & vss0_b
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'vss0_a') then 
+            continue
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vss0_a was expected'
+            stop 'STOP'
+        end if
+        read(id, '(A)') line
+        call parse_one_config_line(line, varname, hlp)
+        if (trim(varname) == 'vss0_b') then 
+            all_params%vde_params%vss0 = TVdeTerm(values, alps, hlp(1), 'vss0')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vpp0_b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! skip vpp0_a & vpp0_b
+        read(id, '(A)') line
+        read(id, '(A)') line
+
+         ! vss2b_a & vss2b_b
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'vss2b_a') then 
+            continue
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vss2b_a was expected'
+            stop 'STOP'
+        end if
+        read(id, '(A)') line
+        call parse_one_config_line(line, varname, hlp)
+        if (trim(varname) == 'vss2b_b') then 
+            all_params%vde_params%vss2b = TVdeTerm(values, alps, hlp(1), 'vss2b')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vss2b_b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+       ! vpp2b_a & vpp2b_b
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'vpp2b_a') then 
+            continue
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vpp2b_a was expected'
+            stop 'STOP'
+        end if
+        read(id, '(A)') line
+        call parse_one_config_line(line, varname, hlp)
+        if (trim(varname) == 'vpp2b_b') then 
+            vpp2bA = TVdeTerm(values, alpp, hlp(1), 'vpp2bB')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vpp2b_b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! vps_a & vps_b
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'vps_a') then 
+            continue
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vps_a was expected'
+            stop 'STOP'
+        end if
+        read(id, '(A)') line
+        call parse_one_config_line(line, varname, hlp)
+        if (trim(varname) == 'vps_b') then 
+            all_params%vde_params%vps = TVdeTerm(values, alps, hlp(1), 'vps')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vps_b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! wps_a & wps_b
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'wps_a') then 
+            continue
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' wps_a was expected'
+            stop 'STOP'
+        end if
+        read(id, '(A)') line
+        call parse_one_config_line(line, varname, hlp)
+        if (trim(varname) == 'wps_b') then 
+            all_params%vde_params%wps = TVdeTerm(values, alps, hlp(1), 'wps')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' wps_b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! vsp_a & vsp_b
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'vsp_a') then 
+            continue
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vsp_a was expected'
+            stop 'STOP'
+        end if
+        read(id, '(A)') line
+        call parse_one_config_line(line, varname, hlp)
+        if (trim(varname) == 'vsp_b') then 
+            all_params%vde_params%vsp = TVdeTerm(values, alpp, hlp(1), 'vsp')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vsp_b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+         ! vss2u_a & vss2u_b
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'vss2u_a') then 
+            continue
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vss2u_a was expected'
+            stop 'STOP'
+        end if
+        read(id, '(A)') line
+        call parse_one_config_line(line, varname, hlp)
+        if (trim(varname) == 'vss2u_b') then 
+            all_params%vde_params%vss2u = TVdeTerm(values, alps, hlp(1), 'vss2u')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vss2u_b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! skip vss2u2_a & vss2u_b
+        read(id, '(A)') line
+        read(id, '(A)') line
+
+        ! skip vpp2u_a & vpp2u_b
+        read(id, '(A)') line
+        read(id, '(A)') line
+
+        ! vsz_a & vsz_b
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'vsz_a') then 
+            continue
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vsz_a was expected'
+            stop 'STOP'
+        end if
+        read(id, '(A)') line
+        call parse_one_config_line(line, varname, hlp)
+        if (trim(varname) == 'vsz_b') then 
+            all_params%vde_params%vsz = TVdeTerm(values, alpp, hlp(1), 'vsz')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vsz_b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! vpz_a & vpz_b
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'vpz_a') then 
+            continue
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vpz_a was expected'
+            stop 'STOP'
+        end if
+        read(id, '(A)') line
+        call parse_one_config_line(line, varname, hlp)
+        if (trim(varname) == 'vpz_b') then 
+            all_params%vde_params%vpz = TVdeTerm(values, alpp, hlp(1), 'vpz')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' vpz_b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! a_bg
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'a_bg') then
+            all_params%bg_params_A%a_bg = TPoly(values, 'a_bg_A')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' a_bg was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! a_bg1b
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'a_bg1b') then
+            all_params%bg_params_A%a_bg1b = TPoly(values, 'a_bg1b_A')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' a_bg1b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! a_bg2u
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'a_bg2u') then
+            all_params%bg_params_A%a_bg2u = TPoly(values, 'a_bg2u_A')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' a_bg2u was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! b_bg
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'b_bg') then
+            all_params%bg_params_A%b_bg = TPoly(values, 'b_bg_A')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' b_bg was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! b_bg1b
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'b_bg1b') then
+            all_params%bg_params_A%b_bg1b = TPoly(values, 'b_bg1b_A')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' b_bg1b was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! b_bg2u
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'b_bg2u') then
+            all_params%bg_params_A%b_bg2u = TPoly(values, 'b_bg2u_A')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' b_bg2u was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        ! b_bg3bu
+        read(id, '(A)') line
+        call init_parse_one_config_line(line, n)
+        allocate(values(n))
+        call parse_one_config_line(line, varname, values)
+        if (trim(varname) == 'b_bg3bu') then
+            all_params%bg_params_A%b_bg3bu = TPoly(values, 'b_bg3bu_A')
+        else
+            print '(2A)', 'load_model_parameters_from_config: Bad input!', &
+                & ' b_bg3bu was expected'
+            stop 'STOP'
+        end if
+        deallocate(values)
+
+        close(id)
+
+        ! Ep2b = 0.5 * (Ep2bA + Ep2bB)
+        n = max(size(ep2bA%coefs), size(ep2bB%coefs))
+        allocate(values(n))
+        values = 0.0_rp
+        values(1:size(ep2bA%coefs)) = 0.5 * ep2bA%coefs
+        values(1:size(ep2bB%coefs)) = values(1:size(ep2bB%coefs)) &
+            & + 0.5 * ep2bB%coefs
+        all_params%hd_params%Ep2b = TPoly(values, 'Ep2b')
+
+        ! g = 0.5 * (Ep2bA - Ep2bB)
+        values = 0.0_rp
+        values(1:size(ep2bA%coefs)) = 0.5 * ep2bA%coefs
+        values(1:size(ep2bB%coefs)) = values(1:size(ep2bB%coefs)) &
+            & - 0.5 * ep2bB%coefs
+        all_params%hd_params%g = TPoly(values, 'g')
+        deallocate(values)
+
+        ! Ep4b = 0.5 * (Ep4bA + Ep4bB)
+        n = max(size(ep4bA%coefs), size(ep4bB%coefs))
+        allocate(values(n))
+        values = 0.0_rp
+        values(1:size(ep4bA%coefs)) = 0.5 * ep4bA%coefs
+        values(1:size(ep4bB%coefs)) = values(1:size(ep4bB%coefs)) &
+            & + 0.5 * ep4bB%coefs
+        all_params%hd_params%Ep4b = TPoly(values, 'Ep4b')
+
+        ! kappa = 0.5 * (Ep4bA - Ep4bB)
+        values = 0.0_rp
+        values(1:size(ep4bA%coefs)) = 0.5 * ep4bA%coefs
+        values(1:size(ep4bB%coefs)) = values(1:size(ep4bB%coefs)) &
+            & - 0.5 * ep4bB%coefs
+        all_params%hd_params%kappa = TPoly(values, 'kappa')
+        deallocate(values)
+
+        ! vpp2b = 0.5 * (vpp2bA + vpp2bB)
+        all_params%vde_params%vpp2b = TVdeTerm2(0.5 * vpp2bA%a%coefs, alpp, &
+            & vpp2bA%b, 0.5 * vpp2bB%a%coefs, alpp, vpp2bB%b, 'vpp2b')
+
+        ! wpp = 0.5 * (vpp2bA - vpp2bB)
+        all_params%vde_params%wpp = TVdeTerm2(0.5 * vpp2bA%a%coefs, alpp, &
+            & vpp2bA%b, -0.5 * vpp2bB%a%coefs, alpp, vpp2bB%b, 'wpp')
+
+        all_params%x0_sym = 1.0_rp / sqrt(REDUCED_MASS_1 * all_params%omg_sym)
+        all_params%x0_bend = 1.0_rp / sqrt(REDUCED_MASS_2 * all_params%omg_bend)        
+        all_params%x0_asym = 1.0_rp / sqrt(REDUCED_MASS_2 * all_params%omg_asym)
+
+    end subroutine load_model_parameters_from_config
 
 
     ! -------------------------------------------------------------------------

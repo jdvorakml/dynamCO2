@@ -73,7 +73,7 @@ def get_cmd_args():
     '''
 
     description = 'Run CO2 dynamics.'
-    parser = argparse.ArgumentParser(prog='run_local', 
+    parser = argparse.ArgumentParser(prog='run', 
             description=description)
 
     default_config = 'config.dt'
@@ -109,20 +109,20 @@ def create_dirs(configfile, path_option):
         emin = float(lines[7].strip())
         emax = float(lines[9].strip())
         ne = int(lines[11].strip())
-        model_name = lines[16].strip()
-        model_variant = lines[18].strip()
-        ns = int(lines[21].strip())
-        nt = int(lines[23].strip())
-        nb = int(lines[25].strip())
-        sym = lines[29].strip()
-        method = lines[34].strip()
-        use_dbi_prec = lines[36].strip()
-        tol = float(lines[38].strip())
+        model_name = lines[18].strip()
+        model_variant = lines[20].strip()
+        ns = int(lines[23].strip())
+        nt = int(lines[25].strip())
+        nb = int(lines[27].strip())
+        sym = lines[31].strip()
+        method = lines[36].strip()
+        use_dbi_prec = lines[38].strip()
+        tol = float(lines[40].strip())
         ctol = '%.2e' % tol
         # should be wave function saved?
-        save_wf = lines[47].strip()
+        save_wf = lines[49].strip()
         # main output dir
-        output_dir = lines[49].strip()
+        output_dir = lines[51].strip()
 
         # create directory name 
         #  "run_$MODEL_NAME.$MODEL_VARIANT.$EMINeV-$NE-$EMAXeV.$NS-$NT-$NB"
