@@ -9,13 +9,13 @@ module model_params
     use model_typedef
 
     implicit none
-    integer, parameter, private :: max_line_length = 200
+    integer, parameter :: max_line_length = 200
     ! default path to directory with model parameter config files
     ! e.g. for model1, parameters are stored in
     !  model_params_dir_path/model1/global_parameters_A.dt
     !  model_params_dir_path/model1/global_parameters_B.dt
     ! default path is overridden by path from run config
-    character(len=max_line_length), protected :: default_model_params_path = '../models'
+    character(len=max_line_length), private :: default_model_params_path = '../models'
     ! all parameters are in atomic units
     ! masses
     real(rp), parameter :: MASS_C = 21874.66_rp
@@ -51,12 +51,44 @@ module model_params
 
     end function neutral_energy
 
+
+    subroutine check_model_name(model_name)
+        character(*), intent(in) :: model_name
+        logical :: known_model
+
+        known_model = .false.
+
+        if (trim(model_name) == 'model1') then
+            known_model = .true.
+        else if (trim(model_name) == 'model2') then
+            known_model = .true.
+        else if (trim(model_name) == 'model3') then
+            known_model = .true.
+        else if (trim(model_name) == 'model4b') then
+            known_model = .true.
+        else if (trim(model_name) == 'model5b') then
+            known_model = .true.
+        else if (trim(model_name) == 'model6b') then
+            known_model = .true.
+        end if
+
+        if (.not. known_model) then
+            print '(4A)', 'Model "', trim(model_name), '" is not ', &
+                & 'known.'
+            print '(2A)', 'Known models: model1, model2, model3, model4b, ', &
+                & 'model5b, model6b.'
+            stop
+        end if
+
+    end subroutine check_model_name
+
     ! return model parameters of of given model and its variant
     subroutine get_model_parameters(model_name, model_variant, model)
         character(*), intent(in) :: model_name, model_variant
         type(TModel), intent(out) :: model
         type(TAllParams) :: all_params
 
+        call check_model_name(model_name)
         call load_model_parameters_from_config(trim(model_name), all_params)
         call all_params%get_params(trim(model_variant), model) 
 
@@ -84,10 +116,7 @@ module model_params
     ! model parameters in configuration file are in format
     !   parameter_name = val1, val2, ...
     !
-    ! first, 
-    !   if line starts with # of [, skip the line, i.e. return skip = True
-    !   else count number of values and return it in variable length
-
+    ! count number of values 
     subroutine init_parse_one_config_line(line, length)
         character(len=*), intent(in) :: line
         integer, intent(out) :: length
@@ -107,7 +136,7 @@ module model_params
     end subroutine init_parse_one_config_line
 
     ! parse line in format
-    !   varname = val1, val2, ..., valn
+    !   varname = values(1), values(2), ..., values(length)
     ! number of values is calculated in subroutine above, so 
     !  array of appropriate size is given
     subroutine parse_one_config_line(line, varname, values)
@@ -129,7 +158,7 @@ module model_params
             values = 0.0_rp
             return
         end if
-
+    
         varname = ppline(1:loc-1)
         ppline = trim(adjustl(ppline(loc+1:)))
         do i = 1, n - 1
@@ -145,6 +174,7 @@ module model_params
 
     end subroutine parse_one_config_line
 
+    ! load parameters from global_params_A.dt and global_params_B.dt files
     subroutine load_model_parameters_from_config(model_name, all_params, path)
         character(len=*), intent(in) :: model_name
         type(TAllParams), intent(out) :: all_params
@@ -157,6 +187,7 @@ module model_params
         real(rp), allocatable :: values(:)
         real(rp) :: alpp, alps, hlp(1)
         integer :: id, i, n
+        logical :: fexist
 
         if (present(path)) then
             dir_path = trim(path)
@@ -167,6 +198,10 @@ module model_params
         alpp = 0.75_rp
         alps = 0.25_rp
 
+        print '(A)', 'Loading model parameters'
+
+        call check_model_name(model_name)
+
         allocate(character(1) :: dirname, filename)
         dirname = join_paths(trim(dir_path), trim(model_name))
 
@@ -174,6 +209,13 @@ module model_params
 
         ! read global parameters of B symmetry
         filename = join_paths(dirname, 'global_params_B.dt')
+        inquire(file=filename, exist=fexist)
+        if (.not. fexist) then
+            print '(4A)', 'File "', trim(filename), '" does not exist.', &
+                & ' STOP'
+            stop
+        end if
+        print '(3A)', 'Reading parameters from "', trim(filename), '"'
 
         open(newunit=id, file=filename)
         do i = 1, 6
@@ -409,6 +451,13 @@ module model_params
         
         ! read global parameters of A symmetry
         filename = join_paths(dirname, 'global_params_A.dt')
+        inquire(file=filename, exist=fexist)
+        if (.not. fexist) then
+            print '(4A)', 'File "', trim(filename), '" does not exist.', &
+                & ' STOP'
+            stop
+        end if
+        print '(3A)', 'Reading parameters from "', trim(filename), '"'
 
         open(newunit=id, file=filename)
         do i = 1, 6

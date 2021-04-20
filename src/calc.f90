@@ -84,7 +84,7 @@ module calc
         type(TAllParams) :: all_params
         type(TDynamSettings) :: settings
         real(rp) :: ele_in, emin, emax, elapsed_time
-        integer :: i, ne, id, thread_id, nthreads
+        integer :: i, ne, id, thread_id, nthreads, j
         character(8) :: date
         character(10) :: time 
         character(5) :: zone 
@@ -153,12 +153,13 @@ module calc
 
         thread_id = 0
         nthreads = 1
+        j = 0
 
         ! parallelization over initial electron energies
         !$omp parallel default(none) &
         !$omp & private(i, ele_in, cthread, logfile, id) &
         !$omp & firstprivate(emin, emax, ne, all_params, settings, nthreads, thread_id) &
-        !$omp & shared(config)
+        !$omp & shared(config, j)
 
         ! get number of threads
         !$ nthreads = omp_get_num_threads()
@@ -199,7 +200,13 @@ module calc
                 & ': RUNNING [', i, '/', ne, '] ele_in = ', ele_in * phys_h0, ' eV'
             print *
             flush(stdout_unit)
+
             call run_one_energy(ele_in, all_params, settings)
+
+            j = j + 1
+            print *
+            print '(A, I0, A, I0, A)', 'CALCULATED [', j, '/', ne, ']'
+            flush(stdout_unit)
 
         end do
         !$omp end do

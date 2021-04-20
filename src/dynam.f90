@@ -110,10 +110,9 @@ module dynam
         write(id, '(2A)') 'tmat_dirname = ', trim(settings%tmat_dirname)
         write(id, *)
 
-        call all_params%get_params(trim(settings%model_variant), model_params) 
-
         !call get_model_parameters(settings%model_name, &
         !    & settings%model_variant, model_params)
+        call all_params%get_params(trim(settings%model_variant), model_params) 
 
         write(id, '(A)') repeat('-', 79)
         write(id, '(A)') 'Vibrational frequencies of neutral potential'
