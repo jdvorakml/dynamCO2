@@ -1,0 +1,30 @@
+# Global parameters for B symmetry (in atomic units)
+# multiple values for one parameters are coefficients of a polynomial
+# in dimensionless symmetric stretch coordinate s, eg.
+#     parameter = c0, c1, c2
+# means parameter(s) = c0 + c1 * s + c2 * s^2 
+[general]
+Ep0 = 0.1322917821, 0.0200849582, 0.0004012832
+Ep2b = -0.0016878129, -0.0001016394
+Ep4b = 6.2204e-06
+Ep2u = 0.0012713615
+vpp0_a = 0.1026519307, 0.0118671401, 0.0005757816
+vpp0_b = 2.9575293711
+vpp2b_a = 0.0019842309, -9.85765e-05, 1.797e-06
+vpp2b_b = 0.6809683564
+vpp2u_a = 0.0015974064
+vpp2u_b = 3.1650299803
+vpp4b_a = 0.0
+vpp4b_b = 5.0
+a_bg = -1.1584500039, -0.0209465441, 0.0003628698
+a_bg_sqrt = 0.0
+b_bg = 0.1044279864, 0.0010057863, -0.0001104825
+b_bg2b = -0.0004999262, 5.57403e-05, 5.7787e-06
+b_bg2u = 0.0015989083, 0.0001649776
+# Vibrational frequencies
+omg_sym = 0.0081387493
+omg_bend = 0.004051
+omg_asym = 0.01131
+# Reduced masses
+mu1 = 14578.475
+mu2 = 15907.4653014595

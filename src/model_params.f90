@@ -64,6 +64,8 @@ module model_params
             known_model = .true.
         else if (trim(model_name) == 'model3') then
             known_model = .true.
+        else if (trim(model_name) == 'model3b') then
+            known_model = .true.
         else if (trim(model_name) == 'model4b') then
             known_model = .true.
         else if (trim(model_name) == 'model5b') then
@@ -75,8 +77,8 @@ module model_params
         if (.not. known_model) then
             print '(4A)', 'Model "', trim(model_name), '" is not ', &
                 & 'known.'
-            print '(2A)', 'Known models: model1, model2, model3, model4b, ', &
-                & 'model5b, model6b.'
+            print '(2A)', 'Known models: model1, model2, model3, model3b, ', &
+                & 'model4b, model5b, model6b.'
             stop
         end if
 
