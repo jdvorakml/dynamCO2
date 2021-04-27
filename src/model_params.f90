@@ -90,7 +90,6 @@ module model_params
         type(TModel), intent(out) :: model
         type(TAllParams) :: all_params
 
-        call check_model_name(model_name)
         call load_model_parameters_from_config(trim(model_name), all_params)
         call all_params%get_params(trim(model_variant), model) 
 

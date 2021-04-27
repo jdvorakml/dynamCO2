@@ -158,8 +158,8 @@ module calc
         ! parallelization over initial electron energies
         !$omp parallel default(none) &
         !$omp & private(i, ele_in, cthread, logfile, id) &
-        !$omp & firstprivate(emin, emax, ne, all_params, settings, nthreads, thread_id) &
-        !$omp & shared(config, j)
+        !$omp & firstprivate(emin, emax, ne, settings, nthreads, thread_id) &
+        !$omp & shared(config, j, all_params)
 
         ! get number of threads
         !$ nthreads = omp_get_num_threads()

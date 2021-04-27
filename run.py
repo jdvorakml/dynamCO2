@@ -16,7 +16,6 @@ HOME = os.path.expanduser('~')
 # path to dynamCO2_executable
 EXE_PATH = os.path.join(HOME, 'projects/CO2/dynamics/dynamCO2/release_build/dynamCO2_exe')
 
-
 def get_cmd_args():
     '''
      Parse command line arguments
