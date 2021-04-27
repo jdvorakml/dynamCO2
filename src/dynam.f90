@@ -98,8 +98,8 @@ module dynam
         write(id, '(A, L)') 'reduce basis = ', settings%reduce_basis
         write(id, '(2A)') 'model name = ', trim(settings%model_name)
         write(id, '(2A)') 'model variant = ', trim(settings%model_variant)
-        write(id, '(2A)') 'symmetry = ', settings%sym
-        write(id, '(2A)') 'iterative method = ', settings%iter_method
+        write(id, '(2A)') 'symmetry = ', trim(settings%sym)
+        write(id, '(2A)') 'iterative method = ', trim(settings%iter_method)
         write(id, '(A, L)') 'use DirectBendInverse preconditioning = ', &
             & settings%use_dbi_prec
         write(id, '(A, G0.6)') 'tol = ', settings%tol

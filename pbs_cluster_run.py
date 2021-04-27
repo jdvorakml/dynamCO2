@@ -13,7 +13,7 @@ import aux_run
 # HOME directory
 HOME = os.path.expanduser('~')
 # path to job script
-JOB_SCRIPT_NAME = 'job_CO2.sh'
+JOB_SCRIPT_NAME = 'job_CO2_pbs.sh'
 JOB_PATH = os.path.join(HOME, 'projects/CO2/dynamCO2', JOB_SCRIPT_NAME)
 
 def get_cmd_args():

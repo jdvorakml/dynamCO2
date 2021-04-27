@@ -1,1 +1,1 @@
-option('use_mkl', type: 'boolean', value: false, description: 'Use MKL library.')
+option('use_mkl', type: 'boolean', value: true, description: 'Use MKL library.')
