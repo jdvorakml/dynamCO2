@@ -13,6 +13,155 @@ module eigenphase
 
     contains
 
+    real(rp) function v0(s, rho, t, omg_sym, omg_bend, omg_asym)
+        real(rp), intent(in) :: s, rho, t, omg_sym, omg_bend, omg_asym
+
+        v0 = 0.5_rp * omg_sym * s**2
+        v0 = v0 + 0.5_rp * omg_bend * rho**2
+        v0 = v0 + 0.5_rp * omg_asym * t**2
+
+    end function v0
+
+    ! local aproximation to optical potential Vd + F -> Vloc
+    complex(rp) function vloc_B(s, rho, t, params, emin, emax)
+        real(rp), intent(in) :: s, rho, t
+        type(TAllParams), intent(in) :: params
+        real(rp), optional, intent(in) :: emin, emax
+        real(rp), parameter :: eps = 1e-10_rp
+        real(rp) :: e_res, gm, vv, vv0, e1, e2, e0, f1, f2, f0, &
+            & omg_sym, omg_bend, omg_asym
+        !integer :: i
+
+
+        if (present(emin)) then
+            e1 = emin
+        else
+            e1 = -10.0_rp
+        end if
+
+        if (present(emax)) then
+            e2 = emax
+        else
+            e2 = 10.0_rp
+        end if
+
+        omg_sym = params%omg_sym
+        omg_bend = params%omg_bend
+        omg_asym = params%omg_asym
+
+        vv0 = v0(s, rho, t, omg_sym, omg_bend, omg_asym)
+        vv = res_energy_B(s, rho, t, params%hd_params)
+
+        ! find e_res with bisection
+        f1 = vv - e1 + real(fpot_B(e1, s, rho, t, params%vde_params))
+
+        !open(12, file='tt.dt')
+        !print *, rho * params%x0_bend
+        !do i = 0, 10000
+        !    e0 = e1 + i * (e2 - e1) / 10000
+        !    !f2 = vv - e0 + real(fpot_B(e0, s, rho, t, params%vde_params))
+        !    f2 = vv + real(fpot_B(e0, s, rho, t, params%vde_params))
+        !    write(12, *) e0, f2, f2 - e0
+        !end do
+        !close(12)
+        !stop
+
+
+        f2 = vv - e2 + real(fpot_B(e2, s, rho, t, params%vde_params))
+        if (f1*f2 > 0.0_rp) then
+            print *, 'vloc_B: Error in bisection for s, rho, t = ', s, rho, t
+        end if
+        do while ((e2-e1) > eps)
+            e0 = (e1+e2) * 0.5_rp
+            f0 =vv - e0 + real(fpot_B(e0, s, rho, t, params%vde_params))
+            if (f1*f0 < 0.0_rp) then
+                f2 = f0
+                e2 = e0
+            else
+                f1 = f0
+                e1 = e0
+            end if
+        end do
+
+        e_res = e0
+        gm = aimag(fpot_B(e_res, s, rho, t, params%vde_params))
+        vloc_B = cmplx(vv0 + e_res, gm, kind=rp)
+  
+    end function vloc_B
+
+
+    complex(rp) function v_adiab_A(sgn, e, s, rho, t, params)
+        real(rp), intent(in) :: sgn, e, s, rho, t
+        type(TAllParams), intent(in) :: params
+        real(rp) :: hd(2,2)
+        complex(rp) :: f(2,2), a(2,2), hlp, hlp2
+
+        hd = res_energy_A(s, rho, t, params%hd_params)
+        f = fpot_A(e, s, rho, t, params%vde_params)
+        a = hd + f
+
+        hlp = 0.5_rp * (a(1,1) + a(2,2))
+        hlp2 = 0.5_rp * sqrt((a(1,1) - a(2,2))**2 + 4.0_rp * a(1,2)**2)
+
+        v_adiab_A = hlp + sgn * hlp2
+
+    end function v_adiab_A
+
+
+    complex(rp) function vloc_A(sgn, s, rho, t, params, emin, emax)
+        real(rp), intent(in) :: sgn, s, rho, t
+        type(TAllParams), intent(in) :: params
+        real(rp), optional, intent(in) :: emin, emax
+        real(rp), parameter :: eps = 1e-10_rp
+        real(rp) :: e_res, gm, vv0, e1, e2, e0, f1, f2, f0, &
+            & omg_sym, omg_bend, omg_asym
+
+
+        if (present(emin)) then
+            e1 = emin
+        else
+            e1 = -10.0_rp
+        end if
+
+        if (present(emax)) then
+            e2 = emax
+        else
+            e2 = 0.0_rp
+        end if
+
+        omg_sym = params%omg_sym
+        omg_bend = params%omg_bend
+        omg_asym = params%omg_asym
+
+        vv0 = v0(s, rho, t, omg_sym, omg_bend, omg_asym)
+
+        ! find e_res with bisection
+        f1 = real(v_adiab_A(sgn, e1, s, rho, t, params)) - e1
+        f2 = real(v_adiab_A(sgn, e2, s, rho, t, params)) - e2
+        if (f1*f2 > 0.0_rp) then
+            !print *, 'vloc_B: Error in bisection for s, rho, t = ', s, rho, t
+            vloc_A = (0.0_rp, 0.0_rp)
+            return 
+        end if
+        do while ((e2-e1) > eps)
+            e0 = (e1+e2) * 0.5_rp
+            f0 = real(v_adiab_A(sgn, e0, s, rho, t, params)) - e0
+            if (f1*f0 < 0.0_rp) then
+                f2 = f0
+                e2 = e0
+            else
+                f1 = f0
+                e1 = e0
+            end if
+        end do
+
+        e_res = e0
+        gm = aimag(v_adiab_A(sgn, e_res, s, rho, t, params))
+        vloc_A = cmplx(vv0 + e_res, gm, kind=rp)
+  
+    end function vloc_A
+
+
     subroutine smooth(phi)
         real(rp), intent(inout) :: phi(:)
         real(rp) :: d, diff, seq(3)

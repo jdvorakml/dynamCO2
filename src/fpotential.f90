@@ -61,7 +61,7 @@ module fpotential
         else
             gm = pi * a * energy**alpha * exp(-beta * energy)
         end if
-        
+
         f_epart = del - imag_i * gm
 
     end function f_epart

@@ -842,19 +842,28 @@ def save_one_anharmonic_cs(vstate, data, output_dir):
 
 def get_all_integral_cs():
 
+    #dirs = [
+    #        'run_model1.full.0.01eV-500-1.0eV.30-20-60.1.00e-03',
+    #        'run_model1.full.1.0eV-200-1.6eV.30-20-80.1.00e-04',
+    #        'run_model1.full.1.6eV-200-2.0eV.30-20-80.1.00e-03',
+    #        'run_model1.full.2.0eV-150-2.5eV.30-20-100.dbi_prec.1.00e-03',
+    #        'run_model1.full.2.5eV-150-3.0eV.30-20-100.dbi_prec.1.00e-03',
+    #        'run_model1.full.3.0eV-100-3.5eV.35-25-120.dbi_prec.1.00e-03',
+    #        'run_model1.full.3.5eV-100-4.0eV.35-25-120.dbi_prec.1.00e-03',
+    #        'run_model1.full.4.0eV-30-4.2929eV.40-30-140.dbi_prec.1.00e-03',
+    #        'run_model1.full.4.2929eV-70-5.0eV.40-30-140.dbi_prec.1.00e-03',
+    #        ]
+
     dirs = [
-            'run_model1.full.0.01eV-500-1.0eV.30-20-60.1.00e-03',
-            'run_model1.full.1.0eV-200-1.6eV.30-20-80.1.00e-04',
-            'run_model1.full.1.6eV-200-2.0eV.30-20-80.1.00e-03',
-            'run_model1.full.2.0eV-150-2.5eV.30-20-100.dbi_prec.1.00e-03',
-            'run_model1.full.2.5eV-150-3.0eV.30-20-100.dbi_prec.1.00e-03',
-            'run_model1.full.3.0eV-100-3.5eV.35-25-120.dbi_prec.1.00e-03',
-            'run_model1.full.3.5eV-100-4.0eV.35-25-120.dbi_prec.1.00e-03',
-            'run_model1.full.4.0eV-30-4.2929eV.40-30-140.dbi_prec.1.00e-03',
-            'run_model1.full.4.2929eV-70-5.0eV.40-30-140.dbi_prec.1.00e-03',
+            'run_model3.frozen_asym.0.001eV-500-1.0eV.30-1-60.1.00e-03',
+            'run_model3.frozen_asym.1.0eV-400-2.0eV.30-1-80.dbi_prec.1.00e-03',
+            'run_model3.frozen_asym.2.0eV-300-3.0eV.30-1-100.dbi_prec.1.00e-03',
+            'run_model3.frozen_asym.3.0eV-200-4.0eV.35-1-120.dbi_prec.1.00e-03',
+            'run_model3.frozen_asym.4.0eV-100-5.0eV.40-1-140.dbi_prec.1.00e-03',
             ]
 
-    main_dir = '/home/jdvor/projects/CO2/results/model1/full/tmatrices'
+    #main_dir = '/home/jdvor/projects/CO2/results/model1/full/tmatrices'
+    main_dir = '/home/jdvor/projects/CO2/results/model3/frozen_asym/tmatrices'
     tmat_dirs = [os.path.join(main_dir, d) for d in dirs]
 
     energies, elosses, tmats = load_all_tmatrices(tmat_dirs)
@@ -862,7 +871,8 @@ def get_all_integral_cs():
 
     data = energies, elosses, tmats
 
-    main_output_dir = '/home/jdvor/projects/CO2/results/model1/full/integral_cs'
+    #main_output_dir = '/home/jdvor/projects/CO2/results/model1/full/integral_cs'
+    main_output_dir = '/home/jdvor/projects/CO2/results/model3/frozen_asym/integral_cs'
 
     # harmonic final states
     fdtools.create_dir_if_not_exist(main_output_dir)
@@ -875,22 +885,38 @@ def get_all_integral_cs():
 
     ein, eloss, cs = calc_integral_harmonic_cs(data, settings)
 
-    # anharmonic final states
-    fdtools.create_dir_if_not_exist(main_output_dir)
-    output_dir = os.path.join(main_output_dir, 'anharmonic_cs')
-    fdtools.create_dir_if_not_exist(output_dir)
+   # # anharmonic final states
+   # fdtools.create_dir_if_not_exist(main_output_dir)
+   # output_dir = os.path.join(main_output_dir, 'anharmonic_cs')
+   # fdtools.create_dir_if_not_exist(output_dir)
 
-    settings = {}
-    settings['coef_dir'] = './anharmonic_states_coefs'
-    settings['output_dir'] = output_dir
-    settings['save_cs'] = True
+   # settings = {}
+   # settings['coef_dir'] = './anharmonic_states_coefs'
+   # settings['output_dir'] = output_dir
+   # settings['save_cs'] = True
 
-    ein, eloss, cs = calc_integral_anharmonic_cs(data, settings)
+   # ein, eloss, cs = calc_integral_anharmonic_cs(data, settings)
 
-    for key in cs.keys():
-        print('KEY = ', key)
-        print(cs[key]['total'].keys())
-        print()
+   # for key in cs.keys():
+   #     print('KEY = ', key)
+   #     print(cs[key]['total'].keys())
+   #     print()
+
+
+def get_cross_sections(settings):
+
+    main_tmat_dir = settings['main_tmat_dir']
+    tmat_dirs = settings['tmat_dirs']
+    output_dir = settings['output_dir']
+    calc_int_harm_cs = settings['calc_int_harm_cs']
+
+    tdirs = [os.path.join(main_tmat_dir, d) for d in tmat_dirs]
+
+    # read all tmatrix files and return tmatrices and elosses for all energies
+    energies, elosses, tmats = load_all_tmatrices(tdirs)
+    vib_states = tmats.keys()
+
+    # calculate integral harmonic cross sections
 
 
 def get_anharmonic_integral_cs(main_output_dir, save_cs=False):
