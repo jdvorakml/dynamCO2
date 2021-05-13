@@ -15,6 +15,7 @@
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=1G
 #SBATCH --time=00:05:00
+#SBATCH --hint=nomultithread
 
 # set no limits for STACK size
 ulimit -s unlimited
