@@ -971,19 +971,69 @@ def interact_plot():
     plt.show()
 
 
+def plot_vib():
+
+    s1 = np.linspace(-0.4, 0.4, 500)
+    s2 = np.linspace(-0.4, 0.4, 500)
+ 
+    def vib_fn(ns, nb, s, rho):
+ 
+        fsv = np.vectorize(libwf.wf.lho_basis_fn)
+        fbv = np.vectorize(libwf.wf.lho2d_basis_fn_radial)
+        return fsv(ns, s, 1.0).real * fbv(nb, 0, rho, 1.0).real
+ 
+    
+    x, y = np.meshgrid(s2, s1)
+    ss = y / X0_SYM
+    rhos = x / X0_BEND
+ 
+    #f1 = vib_fn(0, 2, ss, rhos)
+    #f2 = vib_fn(1, 0, ss, rhos)
+
+    #z = -0.68 * f1 + 0.73 * f2
+    #z = 0.73 * f1 + 0.68 * f2
+ 
+    z = vib_fn(0, 0, ss, rhos) 
+ 
+    # figure itself
+    fig = plt.figure()
+    ax = fig.add_subplot(111)
+ 
+    ax.set_xlabel('Bending coordinate')
+    ax.set_ylabel('Symmetric stretch coordinate')
+ 
+    #cm = colorcet.cm["linear_worb_100_25_c53"]
+    cm = colorcet.cm["coolwarm"]
+    normalize = matplotlib.colors.Normalize(vmin=-1.0, vmax=1.0)
+    #im = ax.pcolormesh(s1_values_interp, s2_values_interp, z_norm, 
+    #        norm=normalize, cmap=cm, rasterized=True)
+ 
+    zmax = np.amax(np.abs(z))
+
+    im = ax.pcolormesh(s2, -s1, z / zmax, 
+            norm=normalize, cmap=cm, rasterized=True)
+    cbar = fig.colorbar(im)
+    #cbar.set_label('| function ' + dlabel + ' ' + sym + '|^2')
+ 
+    plt.show()
+
+
+
 
 def main():
+
+    #plot_vib()
 
     #sym_stretch_1d()
     #cs_overlaps_1d()
     interact_plot()
 
-    sym = 's'
-    d = 0
-    xs = 0.36
-    xt = -0.81
-    xr = 0.74
-    phi = 3.2
+    #sym = 's'
+    #d = 0
+    #xs = 0.36
+    #xt = -0.81
+    #xr = 0.74
+    #phi = 3.2
 
     #psi = WaveFunction()
     #psi.load_coefs_from_file('./wf.ei2.0000eV.sym_sp.dt')
