@@ -1069,7 +1069,7 @@ module wf_tools
         end if
 
         print '(A, G0.6, A)', 'load_wf_from_file: Loading wave function from &
-                &file "', filename, '"'
+                &file "', trim(filename), '"'
         print '(A, G0.6, A)', '                    with ele_in = ', &
             ele_in * phys_h0, ' eV'
         

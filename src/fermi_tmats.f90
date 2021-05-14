@@ -405,19 +405,19 @@ module fermi_tmats
                 ele_in = emin + (ie - 1) * (emax - emin) / (ne - 1)
             end if
 
-            ! load scattering wave function from file
-            call load_scattering_wf(trim(config%wf_dir), ele_in, psi, skip_ein)
-            if (skip_ein) then
-                write(*, '(A, F0.6, A)') 'Skipping initial electron energy ', &
-                    & ele_in * phys_h0, ' eV'
-                cycle
-            end if
-
             write(*,*)
             write(*, '(A)') repeat('-', 79)
             write(*, '(A, F0.4, A)') 'Initial electron energy = ', &
                 & ele_in * phys_h0, ' eV'
             write(*, '(A)') repeat('-', 79)
+
+            ! load scattering wave function from file
+            call load_scattering_wf(trim(config%wf_dir), ele_in, psi, skip_ein)
+            if (skip_ein) then
+                write(*, '(A, F0.6, A)') 'Skipping initial electron energy ', &
+                    & ele_in * phys_h0, ' eV, no wf file'
+                cycle
+            end if
 
             ! extract Pi_u(+), Sigma_g^+, Pi_u(-), and Sigma_u^+ parts from 
             ! the full wave function
