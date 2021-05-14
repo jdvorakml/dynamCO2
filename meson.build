@@ -6,6 +6,7 @@ project('dynamCO2', 'fortran')
 # name of executable
 projectexe = 'dynamCO2_exe'
 libname = 'dynamCO2'
+fermi_tmats_exe = 'fermi_tmats_exe'
 
 # compiler flags for debug and release builds
 debug_flags = []
@@ -84,6 +85,7 @@ test_src_dir = join_paths(meson.current_source_dir(), 'unit_tests')
 
 # main fortran file
 main = [join_paths(src_dir, 'main.f90')]
+main_fermi_tmats = [join_paths(src_dir, 'main_fermi_tmats.f90')]
 
 # fortran modules
 fsrcs = [
@@ -174,6 +176,18 @@ executable(projectexe,
         link_args: link_flags,
         dependencies: my_depend,
         )
+
+# make executable for fermi tmats
+executable(fermi_tmats_exe, 
+        sources : main_fermi_tmats,
+        link_with: mylib,
+        install: true,
+        install_dir: bin_dir,
+        fortran_args: extra_flags,
+        link_args: link_flags,
+        dependencies: my_depend,
+        )
+
 
 # install fortran *.mod files to inc_dir
 # *.mod files are in directory where shared library mylib

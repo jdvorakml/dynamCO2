@@ -20,17 +20,14 @@ module calc
 
     ! parse command line arguments
     ! 1) argument = --get_config
-    !   default configuration is save to file "config.dt" and the program ends
+    !   default configuration is save to file "default_config.dt" and
+    !   the program ends
     ! 2) no argument
     !  use default config path, i.e. config.dt (wrt the run directory)
     ! 3) some argument (other than --get_config) 
     !  path to configuration file
 
     ! in cases 2) & 3), load configuration
-    ! output dirs:
-    ! try to find python script create_dirs.py in the run dir
-    ! if exists, then run it to create dirs, else expect that
-    !  dirs exist
     subroutine init_run(config)
         type(TConfig), intent(out) :: config
         character(200) :: config_path, c

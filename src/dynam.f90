@@ -388,9 +388,9 @@ module dynam
 
         ! how many final vib states are accessible?
         ! max number of quanta that leads to ele_out > 0
-        ns_max = int(ele_in / OMG_SYM)
-        nt_max = int(ele_in / OMG_ASYM)
-        nb_max = int(ele_in / OMG_BEND)
+        ns_max = int(ele_in / omg_sym)
+        nt_max = int(ele_in / omg_asym)
+        nb_max = int(ele_in / omg_bend)
         
         ns_max = min(ns_max, ns - 1)
         nt_max = min(nt_max, nt - 1)

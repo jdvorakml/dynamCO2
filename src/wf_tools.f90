@@ -740,6 +740,37 @@ module wf_tools
 
     end function psi_sym_product
 
+    ! dot product of two vib vectors 
+    ! <vib1|vib2> = \sum_i vib1_i^* * vib2_i = vib1^T* vib2, where ^* is 
+    !  complex conjugate and ^T* is Hermitian conjugate
+    complex(rp) function vib_dot_product(vib1, vib2)
+        complex(rp), intent(in) :: vib1(0:,0:,0:,-2:)
+        complex(rp), intent(in) :: vib2(0:,0:,0:,-2:)
+        complex(rp) :: suma
+        integer :: ns, nt, nb, is, it, ib, lb, j
+
+        ns = size(vib1, 1)
+        nt = size(vib1, 2)
+        nb = size(vib1, 3)
+
+        suma = (0.0_rp, 0.0_rp)
+
+        do ib = 0, nb - 1
+            j = lval(ib)
+            do lb = -j, j, 2
+                do it = 0, nt - 1
+                    do is = 0, ns - 1
+                        suma = suma + conjg(vib1(is,it,ib,lb)) & 
+                            & * vib2(is,it,ib,lb)
+                    end do
+                end do
+            end do
+        end do
+    
+        vib_dot_product = suma
+
+    end function vib_dot_product
+
     ! return norms for symmetry components of wave function psi
     ! syms - symmetries that are contained in psi
     ! psi = psi_p+ + psi_s + psi_pz
@@ -1022,6 +1053,21 @@ module wf_tools
             read(id, *) c
         end do
 
+        if (ns /= size(psi, 1)) then
+            print '(A)', 'load_wf_from_file: Disagreement in ns size! STOP'
+            stop
+        end if
+
+        if (nt /= size(psi, 2)) then
+            print '(A)', 'load_wf_from_file: Disagreement in nt size! STOP'
+            stop
+        end if
+
+        if (nb /= size(psi, 3)) then
+            print '(A)', 'load_wf_from_file: Disagreement in nb size! STOP'
+            stop
+        end if
+
         print '(A, G0.6, A)', 'load_wf_from_file: Loading wave function from &
                 &file "', filename, '"'
         print '(A, G0.6, A)', '                    with ele_in = ', &
@@ -1041,6 +1087,7 @@ module wf_tools
                 end do
             end do
         end do
+        close(id)
 
     end subroutine load_wf_from_file
     ! #########################################################################
