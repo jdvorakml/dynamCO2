@@ -11,6 +11,7 @@ module fermi_tmats
     use model_params
     use vde
     use wf_tools
+    use omp_lib
     implicit none
 
     integer, private :: ns_max = 40, nb_max = 80, npolyads = 8
@@ -253,14 +254,22 @@ module fermi_tmats
     end subroutine load_polyad_coefs_from_file
 
     
-    subroutine load_scattering_wf(dirname, ele_in, psi, skip)
+    subroutine load_scattering_wf(dirname, ele_in, psi, skip, print_unit_id)
         character(len=*), intent(in) :: dirname
         real(rp), intent(inout) :: ele_in
         complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
         logical, intent(out) :: skip
+        integer, optional, intent(in) :: print_unit_id
         character(len=:), allocatable :: filename
         character(20) :: echar
+        integer :: id
         logical :: fexist 
+
+        if (present(print_unit_id)) then
+            id = print_unit_id
+        else
+            id = stdout_unit
+        end if
 
         allocate(character(len=1) :: filename)
         psi = (0.0_rp, 0.0_rp)
@@ -280,7 +289,7 @@ module fermi_tmats
         inquire(file=filename, exist=fexist)
         if (fexist) then
             skip = .false.
-            call load_wf_from_file(filename, ele_in, psi)
+            call load_wf_from_file(filename, ele_in, psi, id)
         else
             skip = .true.
         end if
@@ -295,32 +304,47 @@ module fermi_tmats
         type(TAllParams) :: all_params
         type(TModel) :: model_params
         type(TVdeParams) :: vde_params
-        complex(rp), allocatable :: psi(:,:,:,:,:)
-        complex(rp), allocatable :: psi_pp(:,:,:,:,:)
-        complex(rp), allocatable :: psi_s(:,:,:,:,:)
-        complex(rp), allocatable :: psi_pm(:,:,:,:,:)
-        complex(rp), allocatable :: psi_pz(:,:,:,:,:)
-        complex(rp), allocatable :: scatt_vib(:,:,:,:)
-        complex(rp), allocatable :: final_vib(:,:,:,:)
-        complex(rp) :: tmat(4, 4)
-        real(rp) :: emin, emax, ele_in, omg_sym, omg_bend, omg_asym, &
-            & ele_out, evf, elapsed_time
-        integer :: i, nhstates, nfstates, ie, ne, ns, nt, nb, ip, tid, ivf, j
-        character(200) :: path, filename, echar
-        character(30) :: cvf, vf_label
-        character(2) :: e_syms(4), sym_out
-        logical :: skip_ein
+        real(rp) :: emin, emax, ele_in, elapsed_time
+        integer :: i, ne, ns, nt, nb, nfstates, nhstates, &
+            & nthreads, thread_id, j, id
+        character(200) :: logfile, cthread
 
         elapsed_time = tick()
         
+        ne = config%ele_in_n
+        emin = config%ele_in_min / phys_h0
+        emax = config%ele_in_max / phys_h0
+
+        ns = config%ns
+        nt = config%nt
+        nb = config%nb
+        call precalc_sqrt_for_lho_ops(max(ns, nt, nb) + 10)
+
+        write(*, *)
+        write(*, '(A)') repeat('=', 79)
+        write(*, '(A, G0.6, A)') 'Calculating T-matrices to final ', &
+            & 'Fermi-coupled vibrational states'
+        write(*, '(A)') repeat('=', 79)
+        print '(A,G0.6,A)', '  minimal electron energy = ', emin * phys_h0, &
+            & ' eV'
+        print '(A,G0.6,A)', '  maximum electron energy = ', emax * phys_h0, & 
+            & ' eV'
+        print '(A, I0)', '  number of electron energies = ', ne
+        print *
+        print '(2A)', 'model = ', trim(config%model_name)
+        print '(2A)', 'model variant = ', trim(config%model_variant)
+        print *
+        write(*, '(A, I0)') 'ns = ', ns
+        write(*, '(A, I0)') 'nt = ', nt
+        write(*, '(A, I0)') 'nb = ', nb
+        print *
+        print '(2A)', 'output directory = ', trim(config%output_dir)
+
+
         ! load model parameters
         call load_model_parameters_from_config(config%model_name, &
             & all_params, path=config%model_dir_path)
         call all_params%get_params(trim(config%model_variant), model_params) 
-
-        omg_sym = model_params%omg_sym
-        omg_bend = model_params%omg_bend
-        omg_asym = model_params%omg_asym
         vde_params = model_params%vde_params
 
         ! load fermi states energies and coefs from files
@@ -353,34 +377,117 @@ module fermi_tmats
 
         end do
 
-        ne = config%ele_in_n
-        emin = config%ele_in_min / phys_h0
-        emax = config%ele_in_max / phys_h0
+        ! parallelization over initial electron energies
+        thread_id = 0
+        nthreads = 1
+        j = 0
+        !$omp parallel default(none) &
+        !$omp & private(i, ele_in, cthread, logfile, id) &
+        !$omp & firstprivate(emin, emax, ne, nthreads, thread_id) &
+        !$omp & shared(config, j, vde_params, polyad_data)
+
+        ! get number of threads
+        !$ nthreads = omp_get_num_threads()
+        ! get thread id
+        !$ thread_id = omp_get_thread_num()
+
+        !$omp single
+        print '(A, I0)', 'NUMBER OF THREADS = ', nthreads
+        print *
+        print '(A)', 'Creating logfiles:'
+        !$omp end single
+
+        ! create logfiles for each thread
+        write(cthread, '(I0)') thread_id
+        logfile = 'ftmats_log_thread' // trim(cthread) // '.txt'
+        !logfile = join_paths(trim(config%calc_dir), logfile)
+        print '(2A)', '  ', trim(logfile)
+
+        open(newunit=id, file=logfile)
+
+        !$omp barrier
+        !$omp single
+        print *
+        !$omp end single
+
+        !$omp do schedule(dynamic, 1)
+        ! loop over initial electron energies
+        do i = 1, ne
+            if (ne == 1) then
+                ele_in = emin
+            else
+                ele_in = emin + (i - 1) * (emax - emin) / (ne - 1)
+            end if
+
+            print '(A, I0, A, I0, A, I0, A, G0.4, A)', 'THREAD ', thread_id, &
+                & ': RUNNING [', i, '/', ne, '] ele_in = ', ele_in * phys_h0,&
+                & ' eV'
+            flush(stdout_unit)
+
+            call calc_fermi_tmatrices_for_one_ein(ele_in, vde_params, &
+                & polyad_data, config, id)
+
+            j = j + 1
+            print '(A, I0, A, I0, A)', 'CALCULATED [', j, '/', ne, ']'
+            flush(stdout_unit)
+
+        end do
+        !$omp end do
+
+        close(id)
+        !$omp end parallel
+
+        ! deallocate
+        do i = 1, npolyads
+            deallocate(polyad_data(i)%energies)
+            deallocate(polyad_data(i)%coef_matrix)
+        end do
+
+        deallocate(polyads)
+        deallocate(polyad_data)
+
+        print *
+        print '(A, G0.6, A)', 'TOTAL ELAPSED TIME = ', tock(elapsed_time), ' s'
+        write(*, '(A)') repeat('#', 79)
+
+
+    end subroutine calc_fermi_tmatrices
+
+
+
+    subroutine calc_fermi_tmatrices_for_one_ein(ele_in, vde_params, &
+            & polyad_data, config, print_unit_id)
+        real(rp), intent(inout) :: ele_in
+        type(TVdeParams), intent(in) :: vde_params
+        type(TPolyadData), intent(in):: polyad_data(:)
+        type(TFermiTmatsConfig), intent(in) :: config
+        integer, optional, intent(in) :: print_unit_id
+        complex(rp), allocatable :: psi(:,:,:,:,:)
+        complex(rp), allocatable :: psi_pp(:,:,:,:,:)
+        complex(rp), allocatable :: psi_s(:,:,:,:,:)
+        complex(rp), allocatable :: psi_pm(:,:,:,:,:)
+        complex(rp), allocatable :: psi_pz(:,:,:,:,:)
+        complex(rp), allocatable :: scatt_vib(:,:,:,:)
+        complex(rp), allocatable :: final_vib(:,:,:,:)
+        complex(rp) :: tmat(4, 4)
+        real(rp) :: ele_out, evf, elapsed_time
+        integer :: i, ns, nt, nb, ip, tid, ivf, j, id
+        character(200) :: path, filename, echar
+        character(30) :: cvf, vf_label
+        character(2) :: e_syms(4), sym_out
+        logical :: skip_ein
+
+        elapsed_time = tick()
+
+        if (present(print_unit_id)) then
+            id = print_unit_id
+        else
+            id = stdout_unit
+        end if
 
         ns = config%ns
         nt = config%nt
         nb = config%nb
-        call precalc_sqrt_for_lho_ops(max(ns, nt, nb) + 10)
-
-        write(*, *)
-        write(*, '(A)') repeat('=', 79)
-        write(*, '(A, G0.6, A)') 'Calculating T-matrices to final ', &
-            & 'Fermi-coupled vibrational states'
-        write(*, '(A)') repeat('=', 79)
-        print '(A,G0.6,A)', '  minimal electron energy = ', emin * phys_h0, &
-            & ' eV'
-        print '(A,G0.6,A)', '  maximum electron energy = ', emax * phys_h0, & 
-            & ' eV'
-        print '(A, I0)', '  number of electron energies = ', ne
-        print *
-        print '(2A)', 'model = ', trim(config%model_name)
-        print '(2A)', 'model variant = ', trim(config%model_variant)
-        print *
-        write(*, '(A, I0)') 'ns = ', ns
-        write(*, '(A, I0)') 'nt = ', nt
-        write(*, '(A, I0)') 'nb = ', nb
-        print *
-        print '(2A)', 'output directory = ', trim(config%output_dir)
 
         ! wfs
         allocate(psi(0:ns-1, 0:nt-1, 0:nb-1, -2:2, 1:3))
@@ -397,169 +504,154 @@ module fermi_tmats
         e_syms(3) = 'p-'
         e_syms(4) = 'pz'
 
-        ! loop over initial electron energies
-        do ie = 1, ne
-            if (ne == 1) then
-                ele_in = emin
-            else
-                ele_in = emin + (ie - 1) * (emax - emin) / (ne - 1)
-            end if
+        write(id,*)
+        write(id, '(A)') repeat('-', 79)
+        write(id, '(A, F0.4, A)') 'Initial electron energy = ', &
+            & ele_in * phys_h0, ' eV'
+        write(id, '(A)') repeat('-', 79)
 
-            write(*,*)
-            write(*, '(A)') repeat('-', 79)
-            write(*, '(A, F0.4, A)') 'Initial electron energy = ', &
-                & ele_in * phys_h0, ' eV'
-            write(*, '(A)') repeat('-', 79)
+        ! load scattering wave function from file
+        call load_scattering_wf(trim(config%wf_dir), ele_in, psi, skip_ein, &
+            & id)
+        if (skip_ein) then
+            write(id, '(A, F0.6, A)') 'Skipping initial electron energy ', &
+                & ele_in * phys_h0, ' eV, no wf file'
+            return
+        end if
 
-            ! load scattering wave function from file
-            call load_scattering_wf(trim(config%wf_dir), ele_in, psi, skip_ein)
-            if (skip_ein) then
-                write(*, '(A, F0.6, A)') 'Skipping initial electron energy ', &
-                    & ele_in * phys_h0, ' eV, no wf file'
-                cycle
-            end if
+        ! extract Pi_u(+), Sigma_g^+, Pi_u(-), and Sigma_u^+ parts from 
+        ! the full wave function
+        call extract_sym_part_of_wf('p+', psi, psi_pp)
+        call extract_sym_part_of_wf('s', psi, psi_s)
+        call extract_sym_part_of_wf('p-', psi, psi_pm)
+        call extract_sym_part_of_wf('pz', psi, psi_pz)
 
-            ! extract Pi_u(+), Sigma_g^+, Pi_u(-), and Sigma_u^+ parts from 
-            ! the full wave function
-            call extract_sym_part_of_wf('p+', psi, psi_pp)
-            call extract_sym_part_of_wf('s', psi, psi_s)
-            call extract_sym_part_of_wf('p-', psi, psi_pm)
-            call extract_sym_part_of_wf('pz', psi, psi_pz)
+        ! generate filename which contains ele_in
+        ! convert ele_in to string
+        write(echar, '(F0.4)') ele_in * phys_h0
+        ! if ele_in < 1.0, leading zero is omitted with format F0.6, 
+        ! e.g. ele_in = 0.536, then echar = '.536'
+        ! add missing 0 
+        if (echar(1:1) == '.') echar = '0' // trim(echar)
+        if (echar(1:2) == '+.') echar = '+0.' // trim(echar(3:))
+        if (echar(1:2) == '-.') echar = '-0.' // trim(echar(3:))
 
-            ! generate filename which contains ele_in
-            ! convert ele_in to string
-            write(echar, '(F0.4)') ele_in * phys_h0
-            ! if ele_in < 1.0, leading zero is omitted with format F0.6, 
-            ! e.g. ele_in = 0.536, then echar = '.536'
-            ! add missing 0 
-            if (echar(1:1) == '.') echar = '0' // trim(echar)
-            if (echar(1:2) == '+.') echar = '+0.' // trim(echar(3:))
-            if (echar(1:2) == '-.') echar = '-0.' // trim(echar(3:))
+        filename = 'fermi_tmat.ei' // trim(echar) // &
+            & 'eV.dt'
 
-            filename = 'fermi_tmat.ei' // trim(echar) // &
-                & 'eV.dt'
+        path = join_paths(config%output_dir, filename)
+        open(newunit=tid, file=trim(path))
 
-            path = join_paths(config%output_dir, filename)
-            open(newunit=tid, file=trim(path))
+        write(id, '(3A)') 'Saving Tmatrix to file "', trim(path), '"'
 
-            write(*, '(3A)') 'Saving Tmatrix to file "', trim(path), '"'
+        write(tid, '(A)') '# T-matrix  of &
+            &vibrational excitation of CO2'
+        write(tid, '(A)') '# T-matrix T(ef, lf, mf, vf <-- ei, li, mi, vi) is&
+            & 4x4 matrix'
+        write(tid, '(A)') '#   - columns - partial wave of incoming electron - &
+            &p+, s, p-, pz'
+        write(tid, '(A)') '#   - rows - partial wave of outgoing electron - &
+            &p+, s, p-, pz'
+        write(tid, '(A)') '# initial vibrational state = ground state'
+        write(tid, '(2A)') '# final vibrational states - Fermi-coupled ', &
+            & 'polyad states'
+        write(tid, '(A)') '# initial electron energy (in atomic units):'
+        write(tid, '(E24.16)') ele_in
+        write(tid, '(A)') '# basis size ns, nt, nb, lb_max, nd:'
+        write(tid, '(5(I0,X))') ns, nt, nb, 2, 3
+        write(tid, '(A)') '# data format:'
+        write(tid, '(A)') '# final vibrational state'
+        write(tid, '(A)') '# electron energy loss = ei - ef = Ef - Ei&
+            & (in atomic units)'
+        write(tid, '(A)') '# T_p+<-p+  T_p+<-s  T_p+<-p-  T_p+<-pz'
+        write(tid, '(A)') '# T_s<-p+   T_s<-s   T_s<-p-   T_s<-pz'
+        write(tid, '(A)') '# T_p-<-p+  T_p-<-s  T_p-<-p-  T_p-<-pz'
+        write(tid, '(A)') '# T_pz<-p+  T_pz<-s  T_pz<-p-  T_pz<-pz'
+        write(tid, '(A)') '# '
 
-            write(tid, '(A)') '# T-matrix  of &
-                &vibrational excitation of CO2'
-            write(tid, '(A)') '# T-matrix T(ef, lf, mf, vf <-- ei, li, mi, vi) is&
-                & 4x4 matrix'
-            write(tid, '(A)') '#   - columns - partial wave of incoming electron - &
-                &p+, s, p-, pz'
-            write(tid, '(A)') '#   - rows - partial wave of outgoing electron - &
-                &p+, s, p-, pz'
-            write(tid, '(A)') '# initial vibrational state = ground state'
-            write(tid, '(2A)') '# final vibrational states - Fermi-coupled ', &
-                & 'polyad states'
-            write(tid, '(A)') '# initial electron energy (in atomic units):'
-            write(tid, '(E24.16)') ele_in
-            write(tid, '(A)') '# basis size ns, nt, nb, lb_max, nd:'
-            write(tid, '(5(I0,X))') ns, nt, nb, 2, 3
-            write(tid, '(A)') '# data format:'
-            write(tid, '(A)') '# final vibrational state'
-            write(tid, '(A)') '# electron energy loss = ei - ef = Ef - Ei&
-                & (in atomic units)'
-            write(tid, '(A)') '# T_p+<-p+  T_p+<-s  T_p+<-p-  T_p+<-pz'
-            write(tid, '(A)') '# T_s<-p+   T_s<-s   T_s<-p-   T_s<-pz'
-            write(tid, '(A)') '# T_p-<-p+  T_p-<-s  T_p-<-p-  T_p-<-pz'
-            write(tid, '(A)') '# T_pz<-p+  T_pz<-s  T_pz<-p-  T_pz<-pz'
-            write(tid, '(A)') '# '
+        ! loop over Fermi polyads
+        do ip = 1, npolyads
 
-            ! loop over Fermi polyads
-            do ip = 1, npolyads
+            write(id,*)
+            write(id, '(2A)') 'Fermi polyad = ', &
+                & trim(polyad_data(ip)%polyad%vsym)
+            flush(id)
 
-                write(*,*)
-                write(*, '(2A)') 'Fermi polyad = ', trim(polyads(ip)%vsym)
-                flush(stdout_unit)
+            ! loop over states in Fermi polyad
+            do ivf = 1, size(polyad_data(ip)%energies)
 
-                ! loop over states in Fermi polyad
-                do ivf = 1, size(polyad_data(ip)%energies)
+                write(cvf, '(I0)') ivf
+                vf_label = 'FR ' // trim(cvf) // ' ' // &
+                    & trim(polyad_data(ip)%polyad%vsym)
+                
+                ! energy of final Fermi state
+                evf = polyad_data(ip)%energies(ivf)
 
-                    write(cvf, '(I0)') ivf
-                    vf_label = 'FR ' // trim(cvf) // ' ' // &
-                        & trim(polyads(ip)%vsym)
+                ele_out = ele_in - evf
+                if (ele_out < 0.0_rp) exit
+
+                write(id, '(2A)') '  ', vf_label
+
+                call get_anharmonic_vib_wf(polyad_data(ip)%polyad, &
+                    & polyad_data(ip)%coef_matrix(:,ivf), final_vib)
+
+                ! cycle over outgoing electron symmetries
+                ! <vf|Vde^T*|psi>
+                ! incoming symmetries - columns - index j
+                ! outgoing symmetries - rows - index i
+                do i = 1, 4
+                    sym_out = e_syms(i)
                     
-                    ! energy of final Fermi state
-                    evf = polyad_data(ip)%energies(ivf)
+                    ! unrolled cycle over incoming electron symmetries
+                    ! incoming electron = p+
+                    j = 1
+                    call vde_out_one_e_sym(ele_out, sym_out, psi_pp, &
+                        scatt_vib, vde_params)
+                    tmat(i,j) = vib_dot_product(final_vib, scatt_vib)
 
-                    ele_out = ele_in - evf
-                    if (ele_out < 0.0_rp) exit
+                    ! incoming electron = s
+                    j = 2
+                    call vde_out_one_e_sym(ele_out, sym_out, psi_s, &
+                        scatt_vib, vde_params)
+                    tmat(i,j) = vib_dot_product(final_vib, scatt_vib)
 
-                    write(*, '(2A)') '  ', vf_label
+                    ! incoming electron = p-
+                    j = 3
+                    call vde_out_one_e_sym(ele_out, sym_out, psi_pm, &
+                        scatt_vib, vde_params)
+                    tmat(i,j) = vib_dot_product(final_vib, scatt_vib)
 
-                    call get_anharmonic_vib_wf(polyads(ip), &
-                        & polyad_data(ip)%coef_matrix(:,ivf), final_vib)
-
-                    ! cycle over outgoing electron symmetries
-                    ! <vf|Vde^T*|psi>
-                    ! incoming symmetries - columns - index j
-                    ! outgoing symmetries - rows - index i
-                    do i = 1, 4
-                        sym_out = e_syms(i)
-                        
-                        ! unrolled cycle over incoming electron symmetries
-                        ! incoming electron = p+
-                        j = 1
-                        call vde_out_one_e_sym(ele_out, sym_out, psi_pp, &
-                            scatt_vib, vde_params)
-                        tmat(i,j) = vib_dot_product(final_vib, scatt_vib)
-
-                        ! incoming electron = s
-                        j = 2
-                        call vde_out_one_e_sym(ele_out, sym_out, psi_s, &
-                            scatt_vib, vde_params)
-                        tmat(i,j) = vib_dot_product(final_vib, scatt_vib)
-
-                        ! incoming electron = p-
-                        j = 3
-                        call vde_out_one_e_sym(ele_out, sym_out, psi_pm, &
-                            scatt_vib, vde_params)
-                        tmat(i,j) = vib_dot_product(final_vib, scatt_vib)
-
-                        ! incoming electron = pz
-                        j = 4
-                        call vde_out_one_e_sym(ele_out, sym_out, psi_pz, &
-                            scatt_vib, vde_params)
-                        tmat(i,j) = vib_dot_product(final_vib, scatt_vib)
-                    end do
-
-                    write(tid, *)
-                    write(tid, '(A)') vf_label
-                    write(tid, '(E24.16)') evf
-                    do i = 1, 4
-                        do j = 1, 4
-                            write(tid, '(2E18.10, 4X)', advance='no') &
-                                & tmat(i,j)
-                        end do
-                        write(tid, *)
-                    end do
-
+                    ! incoming electron = pz
+                    j = 4
+                    call vde_out_one_e_sym(ele_out, sym_out, psi_pz, &
+                        scatt_vib, vde_params)
+                    tmat(i,j) = vib_dot_product(final_vib, scatt_vib)
                 end do
+
+                write(tid, *)
+                write(tid, '(A)') vf_label
+                write(tid, '(E24.16)') evf
+                do i = 1, 4
+                    do j = 1, 4
+                        write(tid, '(2E18.10, 4X)', advance='no') &
+                            & tmat(i,j)
+                    end do
+                    write(tid, *)
+                end do
+
             end do
-            close(tid)
         end do
-
+        close(tid)
         
-        ! deallocate
-        do i = 1, npolyads
-            deallocate(polyad_data(i)%energies)
-            deallocate(polyad_data(i)%coef_matrix)
-        end do
-
-        deallocate(polyads)
-        deallocate(polyad_data)
         deallocate(psi)
         deallocate(psi_pp, psi_s, psi_pm, psi_pz, scatt_vib, final_vib)
 
         print *
-        print '(A, G0.6, A)', 'TOTAL ELAPSED TIME = ', tock(elapsed_time), ' s'
-        write(*, '(A)') repeat('#', 79)
+        write(id, '(A, G0.6, A)') 'ELAPSED TIME = ', tock(elapsed_time), ' s'
+        write(id, '(A)') repeat('#', 79)
 
 
-    end subroutine calc_fermi_tmatrices
+    end subroutine calc_fermi_tmatrices_for_one_ein
+
 
 end module fermi_tmats

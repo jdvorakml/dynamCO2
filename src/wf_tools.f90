@@ -1034,13 +1034,20 @@ module wf_tools
     end subroutine save_wf_to_file
 
     ! load wave function coefficients from file 
-    subroutine load_wf_from_file(filename, ele_in, psi)
+    subroutine load_wf_from_file(filename, ele_in, psi, print_unit_id)
         character(*), intent(in) :: filename
         real(rp), intent(out) :: ele_in
         complex(rp), intent(out) :: psi(0:,0:,0:,-2:,:)
+        integer, optional, intent(in) :: print_unit_id
         real(rp) :: hlp1, hlp2
-        integer :: ns, nt, nb, lb_max, nd, id, is, it, ib, lb, d, j
+        integer :: ns, nt, nb, lb_max, nd, id, is, it, ib, lb, d, j, oid
         character(500) :: c
+
+        if (present(print_unit_id)) then
+            oid = print_unit_id
+        else
+            oid = stdout_unit
+        end if
 
         open(newunit=id, file=filename)
         read(id, *) c
@@ -1068,9 +1075,9 @@ module wf_tools
             stop
         end if
 
-        print '(A, G0.6, A)', 'load_wf_from_file: Loading wave function from &
-                &file "', trim(filename), '"'
-        print '(A, G0.6, A)', '                    with ele_in = ', &
+        write(oid, '(A, G0.6, A)') 'load_wf_from_file: Loading wave function',&
+            & ' from file "', trim(filename), '"'
+        write(oid, '(A, G0.6, A)') '                    with ele_in = ', &
             ele_in * phys_h0, ' eV'
         
         psi = (0.0_rp, 0.0_rp)
