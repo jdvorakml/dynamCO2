@@ -474,6 +474,7 @@ module fermi_tmats
 
                 write(*,*)
                 write(*, '(2A)') 'Fermi polyad = ', trim(polyads(ip)%vsym)
+                flush()
 
                 ! loop over states in Fermi polyad
                 do ivf = 1, size(polyad_data(ip)%energies)
