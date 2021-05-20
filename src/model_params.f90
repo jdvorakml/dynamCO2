@@ -179,7 +179,7 @@ module model_params
     subroutine load_model_parameters_from_config(model_name, all_params, path)
         character(len=*), intent(in) :: model_name
         type(TAllParams), intent(out) :: all_params
-        character(len=max_line_length), optional, intent(in) :: path
+        character(len=*), optional, intent(in) :: path
         type(TPoly) :: ep2bA, ep2bB, ep4bA, ep4bB
         type(TVdeTerm) :: vpp2bA, vpp2bB
         character(:), allocatable :: dirname, filename

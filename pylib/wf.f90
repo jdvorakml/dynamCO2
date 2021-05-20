@@ -14,17 +14,6 @@ module wf
 
     contains
 
- !   subroutine neco(pole, n1, n2, r)
- !       integer, intent(in) :: n1, n2
- !       complex(8), intent(in) :: pole(0:n1-1, 0:n2-1)
- !       complex(8), intent(out) :: r
-
- !       print *, 'Suma pole = ', sum(pole)
-
- !       r = sum(pole)
-
- !   end subroutine neco
-
     real(8) function factorial(n)
         integer, intent(in) :: n
         real(8) :: s
@@ -312,13 +301,13 @@ module wf
     ! Psi(xs,xt,r,phi) = \sum_ns\sum_nt\sum_nb\sum_lb coef(ns,nt,nb,lb) * 
     !  * psi_ns(xs) * psi_nt(xt) * psi_nblb(r,phi)
     complex(8) function vib_fn_expansion_x_repr(coefs, ns, nt, nb, & 
-            & xs, xt, r, phi, s0, t0, r0)
+            & xs, xt, r, phi, s0, t0, r0, cutoff)
         integer, intent(in) :: ns, nt, nb
         complex(8), intent(in) :: coefs(0:ns-1,0:nt-1,0:nb-1,-2:2)
         real(8), intent(in) :: xs, xt, r, phi
-        real(8), optional, intent(in) :: s0, t0, r0
+        real(8), optional, intent(in) :: s0, t0, r0, cutoff
         complex(8) :: f, c
-        real(8) :: s00, t00, r00
+        real(8) :: s00, t00, r00, eps
         integer :: is, it, ib, lb, j
 
         if (present(s0)) then
@@ -338,6 +327,13 @@ module wf
         else
             r00 = 1.0d0
         end if
+
+        if (present(cutoff)) then
+            eps = cutoff
+        else
+            eps = 0.0d0
+        end if
+
        
         f = 0.0d0
         do ib = 0, nb - 1
@@ -347,8 +343,9 @@ module wf
                     do is = 0, ns - 1
                         !print *, is, it, ib, lb!, coefs(is, it, ib, lb)
                         c = coefs(is, it, ib, lb)
+                        if (abs(c) < eps) cycle
                         f = f + c * vib_basis_fn_x_repr(is, it, ib, lb, xs, &
-                            & xt, r, phi, s00, t00, r00)
+                        & xt, r, phi, s00, t00, r00)
                     end do
                 end do
             end do
@@ -357,6 +354,128 @@ module wf
         vib_fn_expansion_x_repr = f
 
     end function vib_fn_expansion_x_repr
+
+    complex(8) function vib_fn_expansion_x_repr2(coefs, xs, xt, r, phi, &
+            & ntlim, ns, nt, nb, s0, t0, r0, cutoff)
+        integer, intent(in) :: ns, nt, nb, ntlim
+        complex(8), intent(in) :: coefs(0:ns-1,0:nt-1,0:nb-1,-2:2)
+        real(8), intent(in) :: xs, xt, r, phi
+        real(8), optional, intent(in) :: s0, t0, r0, cutoff
+        complex(8) :: f, c
+        real(8) :: s00, t00, r00, eps
+        integer :: is, it, ib, lb, j
+
+        if (present(s0)) then
+            s00 = s0
+        else
+            s00 = 1.0d0
+        end if
+
+        if (present(t0)) then
+            t00 = t0
+        else
+            t00 = 1.0d0
+        end if
+
+        if (present(r0)) then
+            r00 = r0
+        else
+            r00 = 1.0d0
+        end if
+
+        if (present(cutoff)) then
+            eps = cutoff
+        else
+            eps = 0.0d0
+        end if
+
+       
+        f = 0.0d0
+        do ib = 0, nb - 1
+            j = lval(ib)
+            do lb = -j, j, 2
+                do it = 0, ntlim - 1
+                    do is = 0, ns - 1
+                        !print *, is, it, ib, lb!, coefs(is, it, ib, lb)
+                        c = coefs(is, it, ib, lb)
+                        if (abs(c) < eps) cycle
+                        f = f + c * vib_basis_fn_x_repr(is, it, ib, lb, xs, &
+                        & xt, r, phi, s00, t00, r00)
+                    end do
+                end do
+            end do
+        end do
+
+        vib_fn_expansion_x_repr2 = f
+
+    end function vib_fn_expansion_x_repr2
+
+
+
+
+    complex(8) function sym_bend_rad_vib_fn_expansion_x_repr(coefs, ns, nb, & 
+            & xs, r, cutoff)
+        integer, intent(in) :: ns, nb
+        complex(8), intent(in) :: coefs(0:ns-1,0:nb-1,-2:2)
+        real(8), intent(in) :: xs, r
+        real(8), optional, intent(in) :: cutoff
+        complex(8) :: f, c
+        real(8) :: s0, r0, eps
+        integer :: is, ib, lb, j
+
+        s0 = 1.0d0
+        r0 = 1.0d0
+
+        if (present(cutoff)) then
+            eps = cutoff
+        else
+            eps = 0.0d0
+        end if
+
+        f = 0.0d0
+        do ib = 0, nb - 1
+            j = lval(ib)
+            do lb = -j, j, 2
+                do is = 0, ns - 1
+                    c = coefs(is, ib, lb)
+                    if (abs(c) < eps) cycle
+                    f = f + c * lho_basis_fn(ns, xs, s0) * &
+                        & lho2d_basis_fn_radial(nb, lb, r, r0)
+                end do
+            end do
+        end do
+
+        sym_bend_rad_vib_fn_expansion_x_repr = f
+
+    end function sym_bend_rad_vib_fn_expansion_x_repr
+
+
+    function eval_vib_fn_x_repr_on_sym_bend_grid(xs1, xs2, nxs, &
+            & r1, r2, nr, coefs, xt, phi, ns, nt, nb, s0, t0, r0, cutoff) &
+            & result(z)
+        real(8), intent(in) :: xs1, xs2, r1, r2
+        integer, intent(in) :: nxs, nr, ns, nt, nb
+        complex(8), intent(in) :: coefs(0:ns-1,0:nt-1,0:nb-1,-2:2)
+        real(8), intent(in) :: xt, phi
+        complex(8) :: z(0:nr-1, 0:nxs-1)
+        real(8), optional, intent(in) :: s0, t0, r0, cutoff
+        real(8) :: xs, r
+        integer :: ixs, ir
+
+        z = (0.0d0, 0.0d0)
+        do ixs = 0, nxs - 1
+            xs = xs1 + ixs * (xs2 - xs1) / (nxs - 1)
+            do ir = 0, nr - 1
+                r = r1 + ir * (r2 - r1) / (nr - 1)
+                z(ir,ixs) = vib_fn_expansion_x_repr(coefs, ns, nt, nb, & 
+            & xs, xt, r, phi, s0, t0, r0, cutoff)
+
+            end do
+        end do
+
+
+    end function eval_vib_fn_x_repr_on_sym_bend_grid
+
 
     ! load wave function basis size from file 
     subroutine load_wf_basis_size_from_file(filename, ns, nt, nb)

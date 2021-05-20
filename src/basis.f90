@@ -769,13 +769,19 @@ module basis
     ! Psi(xs,xt,r,phi) = \sum_ns\sum_nt\sum_nb\sum_lb coef(ns,nt,nb,lb) * 
     !  * psi_ns(xs) * psi_nt(xt) * psi_nblb(r,phi)
     complex(rp) function vib_fn_expansion_x_repr(coefs, xs, xt, r, phi, &
-            & s0, t0, r0)
+            & s0, t0, r0, cutoff)
         complex(rp), intent(in) :: coefs(0:,0:,0:,-2:)
         real(rp), intent(in) :: xs, xt, r, phi
-        real(rp), optional, intent(in) :: s0, t0, r0
+        real(rp), optional, intent(in) :: s0, t0, r0, cutoff
         complex(rp) :: f, c
-        real(rp) :: s00, t00, r00
+        real(rp) :: s00, t00, r00, eps
         integer :: ns, nb, nt, is, it, ib, lb, j
+
+        if (present(cutoff)) then
+            eps = cutoff
+        else
+            eps = 0.0d0
+        end if
 
         ns = size(coefs, 1)
         nt = size(coefs, 2)
@@ -807,6 +813,7 @@ module basis
                     do is = 0, ns - 1
                         !print *, is, it, ib, lb!, coefs(is, it, ib, lb)
                         c = coefs(is, it, ib, lb)
+                        if (abs(c) < eps) cycle
                         f = f + c * vib_basis_fn_x_repr(is, it, ib, lb, xs, &
                             & xt, r, phi, s00, t00, r00)
                     end do
@@ -817,5 +824,64 @@ module basis
         vib_fn_expansion_x_repr = f
 
     end function vib_fn_expansion_x_repr
+
+    complex(rp) function vib_fn_expansion_x_repr2(coefs, xs, xt, r, phi, &
+            & ntlim, s0, t0, r0, cutoff)
+        complex(rp), intent(in) :: coefs(0:,0:,0:,-2:)
+        real(rp), intent(in) :: xs, xt, r, phi
+        integer, intent(in) :: ntlim
+        real(rp), optional, intent(in) :: s0, t0, r0, cutoff
+        complex(rp) :: f, c
+        real(rp) :: s00, t00, r00, eps
+        integer :: ns, nb, nt, is, it, ib, lb, j
+
+        if (present(cutoff)) then
+            eps = cutoff
+        else
+            eps = 0.0d0
+        end if
+
+        ns = size(coefs, 1)
+        nt = size(coefs, 2)
+        nb = size(coefs, 3)
+
+        if (present(s0)) then
+            s00 = s0
+        else
+            s00 = 1.0_rp
+        end if
+
+        if (present(t0)) then
+            t00 = t0
+        else
+            t00 = 1.0_rp
+        end if
+
+        if (present(r0)) then
+            r00 = r0
+        else
+            r00 = 1.0_rp
+        end if
+       
+        f = (0.0_rp, 0.0_rp)
+        do ib = 0, nb - 1
+            j = lval(ib)
+            do lb = -j, j, 2
+                do it = 0, ntlim - 1
+                    do is = 0, ns - 1
+                        !print *, is, it, ib, lb!, coefs(is, it, ib, lb)
+                        c = coefs(is, it, ib, lb)
+                        if (abs(c) < eps) cycle
+                        f = f + c * vib_basis_fn_x_repr(is, it, ib, lb, xs, &
+                            & xt, r, phi, s00, t00, r00)
+                    end do
+                end do
+            end do
+        end do
+
+        vib_fn_expansion_x_repr2 = f
+
+    end function vib_fn_expansion_x_repr2
+
 
 end module basis
