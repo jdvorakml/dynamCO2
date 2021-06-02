@@ -11,20 +11,26 @@ module test_plot_wf
         class(unit_test_type), intent(inout) :: test
         real(rp) :: s1_min, s1_max, s2_min, s2_max
         integer :: ns1, ns2
-        character(300) :: wf_file, output_dir
+        character(300) :: wf_file, output_dir, model, variant
 
-        s1_min = -0.0_rp  
-        s1_max = 0.1_rp  
-        ns1 = 200
-        s2_min = 0.0_rp  
-        s2_max = 0.8_rp  
-        ns2 = 200
+        model = 'model3'
+        variant = 'full'
+
+        s1_min = 0.0_rp !-1.0_rp  
+        s1_max = 1.0_rp  
+        ns1 = 1
+        s2_min = -2.4_rp !-0.05_rp  
+        s2_max = 2.4_rp  
+        ns2 = 1000
 
         wf_file = '/home/jdvor/projects/CO2/results/model3/full/wf/wf.ei3.5025eV.sym_all.dt'
-        output_dir = '/home/jdvor/projects/CO2/postprocessing/scripts/raw_wfs'
+        output_dir = '/home/jdvor/projects/CO2/postprocessing/scripts/data/psi_d_components/sym_grid'
 
-        call calc_vdePsi_on_sym_bend_grid(s1_min, s1_max, ns1, s2_min, s2_max, &
-            & ns2, wf_file, output_dir)
+        !call calc_vdePsi_on_sym_bend_grid(s1_min, s1_max, ns1, s2_min, s2_max, &
+        !    & ns2, wf_file, output_dir)
+
+        call calc_Psi_d_components_on_sym_bend_grid(model, variant, &
+            & s1_min, s1_max, ns1, s2_min, s2_max, ns2, wf_file, output_dir)
 
 
     end subroutine test_calc

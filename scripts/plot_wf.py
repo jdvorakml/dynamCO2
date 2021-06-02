@@ -1026,7 +1026,7 @@ def main():
 
     #sym_stretch_1d()
     #cs_overlaps_1d()
-    interact_plot()
+    #interact_plot()
 
     #sym = 's'
     #d = 0
@@ -1048,10 +1048,10 @@ def main():
 
     #test_psi_sym()
 
-    #fig_dir = fdtools.create_dir_if_not_exist('figs')
+    fig_dir = fdtools.create_dir_if_not_exist('figs')
     #get_sym_bend_figs('./psi_in.ei1.0000eV_all.dt', fig_dir)
     #get_sym_bend_figs('./psi_in.ei2.0000eV_all.dt', fig_dir)
-    #get_sym_bend_figs('./wf.ei3.0000eV.sym_sp.dt', fig_dir)
+    get_sym_bend_figs('../../../results/model3/full/wf/wf.ei3.5025eV.sym_all.dt', fig_dir)
 
     #get_sym_asym_figs('./wf.ei1.0000eV.sym_all.dt', fig_dir)
     #get_sym_asym_figs('./wf.ei2.0000eV.sym_all.dt', fig_dir)
