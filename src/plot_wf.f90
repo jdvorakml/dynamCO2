@@ -180,6 +180,8 @@ module plot_wf
 
         call load_wf_from_file(wf_file, ele_in, psi)
 
+        print *, 'ele_in = ', ele_in, ele_in * phys_h0
+
         ! electron symmetries
         e_syms(1) = 'p+'
         e_syms(2) = 's'
@@ -209,6 +211,9 @@ module plot_wf
                 call eval_vib_fn_x_repr_on_sym_bend_grid(xs1, xs2, ns1, &
                     & r1, r2, ns2, vib, z, cutoff) 
                 call save_wf_evaluated_on_sym_bend_grid(z, filename_re, filename_im)
+
+                psi2 = (0.0_rp, 0.0_rp)
+                vib = (0.0_rp, 0.0_rp)
 
             end do
         end do
@@ -350,9 +355,11 @@ module plot_wf
         complex(rp), intent(out) :: z(0:nxs-1, 0:nr-1)
         real(rp), optional, intent(in) :: cutoff
         real(rp) :: xs, r, xt, phi, s0, t0, r0
-        integer :: ixs, ir, ntlim
+        integer :: ixs, ir, nslim, ntlim, nblim
 
-        ntlim = 5
+        nslim = size(coefs, 1)
+        ntlim = size(coefs, 2) !5
+        nblim = size(coefs, 3)
         xt = 0.0_rp
         phi = 0.0_rp
         s0 = 1.0_rp
@@ -372,8 +379,8 @@ module plot_wf
                 else
                     xs = xs1 + ixs * (xs2 - xs1) / (nxs - 1)
                 end if
-                z(ixs,ir) = vib_fn_expansion_x_repr2(coefs, xs, xt, r, phi, &
-                    & ntlim, s0, t0, r0, cutoff)
+                z(ixs,ir) = vib_fn_expansion_x_repr3(coefs, xs, xt, r, phi, &
+                    & nslim, ntlim, nblim, s0, t0, r0, cutoff)
             end do
         end do
 

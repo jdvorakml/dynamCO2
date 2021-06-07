@@ -16,15 +16,16 @@ module test_plot_wf
         model = 'model3'
         variant = 'full'
 
-        s1_min = 0.0_rp !-1.0_rp  
+        s1_min = -1.0_rp !-1.0_rp  
         s1_max = 1.0_rp  
-        ns1 = 1
-        s2_min = -2.4_rp !-0.05_rp  
+        ns1 = 1000
+        s2_min = 0.0_rp !-0.05_rp  
         s2_max = 2.4_rp  
-        ns2 = 1000
+        ns2 = 1
 
         wf_file = '/home/jdvor/projects/CO2/results/model3/full/wf/wf.ei3.5025eV.sym_all.dt'
-        output_dir = '/home/jdvor/projects/CO2/postprocessing/scripts/data/psi_d_components/sym_grid'
+        !output_dir = '/home/jdvor/projects/CO2/postprocessing/scripts/data/psi_d_components/sym_grid'
+        output_dir = '/home/jdvor/projects/CO2/postprocessing/scripts/tmp3'
 
         !call calc_vdePsi_on_sym_bend_grid(s1_min, s1_max, ns1, s2_min, s2_max, &
         !    & ns2, wf_file, output_dir)

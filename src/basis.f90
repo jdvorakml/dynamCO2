@@ -883,5 +883,82 @@ module basis
 
     end function vib_fn_expansion_x_repr2
 
+    complex(rp) function vib_fn_expansion_x_repr3(coefs, xs, xt, r, phi, &
+            & nslim, ntlim, nblim, s0, t0, r0, cutoff)
+        complex(rp), intent(in) :: coefs(0:,0:,0:,-2:)
+        real(rp), intent(in) :: xs, xt, r, phi
+        integer, optional, intent(in) :: nslim, ntlim, nblim
+        real(rp), optional, intent(in) :: s0, t0, r0, cutoff
+        complex(rp) :: f, c
+        real(rp) :: s00, t00, r00, eps
+        integer :: ns, nb, nt, is, it, ib, lb, j, nslimit, ntlimit, nblimit
+
+        if (present(cutoff)) then
+            eps = cutoff
+        else
+            eps = 0.0d0
+        end if
+
+        ns = size(coefs, 1)
+        nt = size(coefs, 2)
+        nb = size(coefs, 3)
+
+        if (present(nslim)) then
+            nslimit = nslim
+        else
+            nslimit = ns
+        end if
+
+        if (present(ntlim)) then
+            ntlimit = ntlim
+        else
+            ntlimit = nt
+        end if
+
+        if (present(nblim)) then
+            nblimit = nblim
+        else
+            nblimit = nb
+        end if
+
+        if (present(s0)) then
+            s00 = s0
+        else
+            s00 = 1.0_rp
+        end if
+
+        if (present(t0)) then
+            t00 = t0
+        else
+            t00 = 1.0_rp
+        end if
+
+        if (present(r0)) then
+            r00 = r0
+        else
+            r00 = 1.0_rp
+        end if
+       
+        f = (0.0_rp, 0.0_rp)
+        do ib = 0, nblimit - 1
+            j = lval(ib)
+            do lb = -j, j, 2
+                do it = 0, ntlimit - 1
+                    do is = 0, nslimit - 1
+                        !print *, is, it, ib, lb!, coefs(is, it, ib, lb)
+                        c = coefs(is, it, ib, lb)
+                        if (abs(c) < eps) cycle
+                        f = f + c * vib_basis_fn_x_repr(is, it, ib, lb, xs, &
+                            & xt, r, phi, s00, t00, r00)
+                    end do
+                end do
+            end do
+        end do
+
+        vib_fn_expansion_x_repr3 = f
+
+    end function vib_fn_expansion_x_repr3
+
+
 
 end module basis
