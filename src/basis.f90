@@ -960,5 +960,80 @@ module basis
     end function vib_fn_expansion_x_repr3
 
 
+    complex(rp) function vib_basis_fn_x_repr_simplified(ns, nb, lb, xs, r, &
+            & s0, r0)
+        integer, intent(in) :: ns, nb, lb
+        real(rp), intent(in) :: xs, r
+        real(rp), optional, intent(in) :: s0, r0
+        real(rp) :: s00, r00
+        complex(rp) :: f
+
+        if (present(s0)) then
+            s00 = s0
+        else
+            s00 = 1.0_rp
+        end if
+
+        if (present(r0)) then
+            r00 = r0
+        else
+            r00 = 1.0_rp
+        end if
+
+        f = (1.0_rp, 0.0_rp)
+        f = f * lho_basis_fn(ns, xs, s00)
+        f = f * lho2d_basis_fn_radial(nb, lb, r, r00)
+
+        vib_basis_fn_x_repr_simplified = f
+
+    end function vib_basis_fn_x_repr_simplified
+
+
+    complex(rp) function vib_fn_expansion_x_repr_simplified(coefs, xs, r, lb, &
+            & s0, r0, cutoff)
+        complex(rp), intent(in) :: coefs(0:,0:)
+        real(rp), intent(in) :: xs, r 
+        integer, intent(in) :: lb
+        real(rp), optional, intent(in) :: s0, r0, cutoff
+        complex(rp) :: f, c
+        real(rp) :: s00, r00, eps
+        integer :: ns, nb, is, ib
+
+        if (present(cutoff)) then
+            eps = cutoff
+        else
+            eps = 0.0d0
+        end if
+
+        ns = size(coefs, 1)
+        nb = size(coefs, 2)
+
+        if (present(s0)) then
+            s00 = s0
+        else
+            s00 = 1.0_rp
+        end if
+
+        if (present(r0)) then
+            r00 = r0
+        else
+            r00 = 1.0_rp
+        end if
+       
+        f = (0.0_rp, 0.0_rp)
+        do ib = 0, nb - 1
+            do is = 0, ns - 1
+                !print *, is, it, ib, lb!, coefs(is, it, ib, lb)
+                c = coefs(is, ib)
+                if (abs(c) < eps) cycle
+                f = f + c * vib_basis_fn_x_repr_simplified(is, ib, lb, xs, &
+                    & r, s00, r00)
+            end do
+        end do
+
+        vib_fn_expansion_x_repr_simplified = f
+
+    end function vib_fn_expansion_x_repr_simplified
+
 
 end module basis
