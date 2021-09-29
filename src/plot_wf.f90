@@ -1,6 +1,7 @@
 module plot_wf
 
     use envir
+    use general, only: integrate_trap2D_cmplx
     use basis
     use lho_operators, only: precalc_sqrt_for_lho_ops
     use vde
@@ -180,6 +181,8 @@ module plot_wf
 
         call load_wf_from_file(wf_file, ele_in, psi)
 
+        print *, 'ele_in = ', ele_in, ele_in * phys_h0
+
         ! electron symmetries
         e_syms(1) = 'p+'
         e_syms(2) = 's'
@@ -209,6 +212,9 @@ module plot_wf
                 call eval_vib_fn_x_repr_on_sym_bend_grid(xs1, xs2, ns1, &
                     & r1, r2, ns2, vib, z, cutoff) 
                 call save_wf_evaluated_on_sym_bend_grid(z, filename_re, filename_im)
+
+                psi2 = (0.0_rp, 0.0_rp)
+                vib = (0.0_rp, 0.0_rp)
 
             end do
         end do
@@ -312,8 +318,6 @@ module plot_wf
     end subroutine get_filenames_for_PsiIn_d_components_on_sym_grid
 
 
-
-
     subroutine save_wf_evaluated_on_sym_bend_grid(z, filename_re, filename_im)
         complex(rp), intent(in) :: z(:,:)
         character(len=*), intent(in) :: filename_re, filename_im
@@ -350,9 +354,11 @@ module plot_wf
         complex(rp), intent(out) :: z(0:nxs-1, 0:nr-1)
         real(rp), optional, intent(in) :: cutoff
         real(rp) :: xs, r, xt, phi, s0, t0, r0
-        integer :: ixs, ir, ntlim
+        integer :: ixs, ir, nslim, ntlim, nblim
 
-        ntlim = 5
+        nslim = size(coefs, 1)
+        ntlim = size(coefs, 2) !5
+        nblim = size(coefs, 3)
         xt = 0.0_rp
         phi = 0.0_rp
         s0 = 1.0_rp
@@ -372,12 +378,227 @@ module plot_wf
                 else
                     xs = xs1 + ixs * (xs2 - xs1) / (nxs - 1)
                 end if
-                z(ixs,ir) = vib_fn_expansion_x_repr2(coefs, xs, xt, r, phi, &
-                    & ntlim, s0, t0, r0, cutoff)
+                z(ixs,ir) = vib_fn_expansion_x_repr3(coefs, xs, xt, r, phi, &
+                    & nslim, ntlim, nblim, s0, t0, r0, cutoff)
             end do
         end do
 
     end subroutine eval_vib_fn_x_repr_on_sym_bend_grid
+
+
+    subroutine calc_cs_for_one_polyad_from_trimmed_wf(s1_min, s1_max, ns1, &
+            & s2_min, s2_max, ns2, wf_file)
+        real(rp), intent(in) :: s1_min, s1_max, s2_min, s2_max
+        integer, intent(in) :: ns1, ns2
+        character(len=*), intent(in) :: wf_file
+        character(len=300) :: model, variant, cfile
+        type(TAllParams) :: all_params
+        type(TModel) :: model_params
+        type(TVdeParams) :: vde_params
+        complex(rp), allocatable :: psi(:,:,:,:,:)
+        complex(rp), allocatable :: psi_pp(:,:,:,:,:)
+        complex(rp), allocatable :: vib(:,:,:,:)
+        complex(rp), allocatable :: psi_vib(:,:), fermi_vib(:,:)
+        complex(rp), allocatable :: psi_z(:,:), fermi_z(:,:)
+        complex(rp) :: tmat
+        real(rp), allocatable :: coefs(:,:), eloss(:)
+        integer, allocatable :: nss(:), nbs(:)
+        real(rp) :: ele_in, ele_out, xs1, xs2, r1, r2, cutoff, hs1, hs2, cs, &
+            & energy_loss
+        integer :: ns, nt, nb, np, lb, it, i, id
+
+        cutoff = 1.0e-14
+
+        ! for XIII polyad of Pi_u symmetry
+        energy_loss = 2.755834 / phys_h0
+        np = 13
+        lb = 1
+        it = 0
+
+        ! load fermi polyad coefs
+        allocate(coefs(np, np), eloss(np), fermi_vib(np+1, 2*(np+1)))
+        allocate(nss(np), nbs(np))
+        coefs = 0.0_rp
+        eloss = 0.0_rp
+        fermi_vib = (0.0_rp, 0.0_rp)
+
+        cfile = '/home/jdvor/projects/CO2/results/figs/vib_wf/not_sorted/vib_states_Pi_u_nt0/polyad_XIII.dt'
+        call load_expansion_coefs_for_one_Pi_u_polyad(cfile, np, nss, nbs,&
+            & lb, coefs, eloss)
+        print *, 'Fermi polyad coefs loaded...'
+
+        model = 'model3'
+        variant = 'full'
+        ! load model parameters
+        call load_model_parameters_from_config(trim(model), all_params, & 
+            & path='/home/jdvor/projects/CO2/dynamics/dynamCO2/models')
+        call all_params%get_params(trim(variant), model_params) 
+        vde_params = model_params%vde_params
+
+        ! grid
+        hs1 = (s1_max - s1_min) / (ns1 - 1)
+        hs2 = (s2_max - s2_min) / (ns2 - 1)
+
+        xs1 = s1_min / all_params%x0_sym
+        xs2 = s1_max / all_params%x0_sym
+        r1 = s2_min / all_params%x0_bend
+        r2 = s2_max / all_params%x0_bend
+
+        allocate(psi_z(0:ns1-1, 0:ns2-1))
+        allocate(fermi_z(0:ns1-1, 0:ns2-1))
+        psi_z = (0.0_rp, 0.0_rp)
+        fermi_z = (0.0_rp, 0.0_rp)
+
+        ! load wf
+        call load_wf_basis_size_from_file(wf_file, ns, nt, nb)
+        call precalc_sqrt_for_lho_ops(max(ns, nb, nt) + 10)
+        print *, 'ns = ', ns
+        print *, 'nt = ', nt
+        print *, 'nb = ', nb
+
+        allocate(psi(0:ns-1, 0:nt-1, 0:nb-1, -2:2, 1:3))
+        allocate(psi_pp, mold=psi)
+        allocate(vib(0:ns-1, 0:nt-1, 0:nb-1, -2:2))
+        allocate(psi_vib(0:ns-1, 0:nb-1))
+
+        psi = (0.0_rp, 0.0_rp)
+        psi_pp = (0.0_rp, 0.0_rp)
+
+        call load_wf_from_file(wf_file, ele_in, psi)
+        ele_out = ele_in - energy_loss
+
+        call extract_sym_part_of_wf('p+', psi, psi_pp)
+        call vde_out_one_e_sym(ele_out, 's', psi_pp, vib, vde_params)
+
+        psi_vib(0:ns-1,0:nb-1) = vib(0:ns-1,it,0:nb-1,lb)
+
+        ! eval wf * r on grid
+        call eval_vib_fn_x_repr_on_sym_bend_grid_simplified(lb, xs1, xs2, ns1, &
+            & r1, r2, ns2, psi_vib, psi_z, cutoff=cutoff, multiply_by_r=.true.) 
+
+
+        open(newunit=id, file='cs.dt')
+        write(id, '(A, F0.4)') '# s1_min = ', s1_min
+        write(id, '(A, F0.4)') '# s1_max = ', s1_max
+        write(id, '(A, I0)') '# ns1 = ', ns1
+        write(id, '(A, F0.4)') '# s2_min = ', s2_min
+        write(id, '(A, F0.4)') '# s2_max = ', s2_max
+        write(id, '(A, I0)') '# ns2 = ', ns2
+        do i = 1, np
+            ! get final Fermi state
+            call get_fermi_vib_wf_Pi_u(i, np, coefs, nss, nbs, fermi_vib)
+            ! eval it on grid
+            call eval_vib_fn_x_repr_on_sym_bend_grid_simplified(lb, xs1, xs2, ns1, &
+                & r1, r2, ns2, fermi_vib, fermi_z, cutoff=cutoff) 
+            
+            tmat = integrate_trap2D_cmplx(fermi_z * psi_z, hs1, hs2) / &
+                & all_params%x0_sym / all_params%x0_bend
+            print *, 'state i = ', i, 'tmat = ', tmat
+            !print *, 'T = ', vib(nss(i), it, nbs(i), lb)
+            cs = 2.0_rp * 2.0_rp * pi**3 / ele_in * phys_a0**2 * abs(tmat)**2
+            print *, 'cs = ', cs
+            print *
+            write(id, *) eloss(i), cs !abs(tmat), abs(vib(nss(i), it, nbs(i), lb))
+
+        end do
+        close(id)
+
+    end subroutine calc_cs_for_one_polyad_from_trimmed_wf
+
+    
+    subroutine eval_vib_fn_x_repr_on_sym_bend_grid_simplified(lb, xs1, xs2, nxs, &
+            & r1, r2, nr, coefs, z, cutoff, multiply_by_r) 
+        integer :: lb
+        real(rp), intent(in) :: xs1, xs2, r1, r2
+        integer, intent(in) :: nxs, nr
+        complex(rp), intent(in) :: coefs(0:,0:)
+        complex(rp), intent(out) :: z(0:nxs-1, 0:nr-1)
+        real(rp), optional, intent(in) :: cutoff
+        logical, optional, intent(in) :: multiply_by_r
+        real(rp) :: xs, r, s0, r0
+        integer :: ixs, ir
+        logical :: mult_by_r
+
+        if (present(multiply_by_r)) then
+            mult_by_r = multiply_by_r
+        else
+            mult_by_r = .false.
+        end if
+
+        s0 = 1.0_rp
+        r0 = 1.0_rp
+
+        z = (0.0_rp, 0.0_rp)
+        do ir = 0, nr - 1
+            if (nr == 1) then
+                r = r1
+            else
+                r = r1 + ir * (r2 - r1) / (nr - 1)
+            end if
+            do ixs = 0, nxs - 1
+                if (nxs == 1) then
+                    xs = xs1
+                else
+                    xs = xs1 + ixs * (xs2 - xs1) / (nxs - 1)
+                end if
+                if (mult_by_r) then
+                    z(ixs,ir) = r * vib_fn_expansion_x_repr_simplified(coefs, xs, r, &
+                        & lb, s0, r0, cutoff)
+                else
+                    z(ixs,ir) = vib_fn_expansion_x_repr_simplified(coefs, xs, r, &
+                        & lb, s0, r0, cutoff)
+                end if
+            end do
+        end do
+
+    end subroutine eval_vib_fn_x_repr_on_sym_bend_grid_simplified
+
+
+    subroutine load_expansion_coefs_for_one_Pi_u_polyad(filename, np, nss, nbs,&
+            & lb, coefs, eloss)
+        character(len=*), intent(in) :: filename
+        integer, intent(in) :: np
+        integer, intent(out) :: nss(np), nbs(np), lb
+        real(rp), intent(out) :: coefs(np, np), eloss(np)
+        integer :: id, i
+        character(len=300) :: c
+
+        eloss = 0.0_rp
+        coefs = 0.0_rp
+        nss = 0
+        nbs = 0
+        lb = 1
+
+        open(newunit=id, file=filename)
+        read(id, *) c
+        do i = 1, np
+            read(id, *) c
+            read(id, *) eloss(i)
+            read(id, *) coefs(:,i)
+            nss(i) = i - 1
+            nbs(i) = 2 * np + 1 - 2 * i
+        end do
+        close(id)
+
+    end subroutine load_expansion_coefs_for_one_Pi_u_polyad
+
+
+    subroutine get_fermi_vib_wf_Pi_u(ip, np, coefs, nss, nbs, vib)
+        integer, intent(in) :: ip, np, nss(np), nbs(np)
+        real(rp), intent(in) :: coefs(np, np)
+        complex(rp), intent(out) :: vib(0:,0:) ! nt = 0
+        integer :: i
+
+        vib = (0.0_rp, 0.0_rp)
+        do i = 1, np
+            !print *, nss(i), nbs(i), coefs(i,ip)
+            vib(nss(i), nbs(i)) = vib(nss(i), nbs(i)) + coefs(i,ip)
+        end do
+        !print *, 'ns = ', nss(ip), 'nb = ', nbs(ip)
+        !vib(nss(ip), nbs(ip)) = 1.0_rp
+
+    
+    end subroutine get_fermi_vib_wf_Pi_u
 
 
 
