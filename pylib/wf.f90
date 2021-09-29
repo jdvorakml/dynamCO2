@@ -11,6 +11,9 @@ module wf
     !complex(8), parameter :: imag_i = 1.0d0 ! imaginary unit
     real(8), parameter :: pi = 3.1415926535897932d0
     real(8), parameter :: phys_h0 = 27.2113961d0
+    real(8), save, allocatable :: stored_bfns_g(:,:)
+    real(8), save, allocatable :: stored_bfns_b(:,:,:)
+    real(8), save, allocatable :: stored_bfns_u(:,:)
 
     contains
 
@@ -475,6 +478,86 @@ module wf
 
 
     end function eval_vib_fn_x_repr_on_sym_bend_grid
+
+
+    ! precalculate basis functions and store them
+    subroutine precalc_basis_functions(svals, tvals, rhovals, phi, ns, nt, nb)
+        real(8), intent(in) :: svals(:), rhovals(:), tvals(:), phi
+        integer, intent(in) :: ns, nb, nt
+        integer :: i, j, k, lb
+
+        if (allocated(stored_bfns_g)) deallocate(stored_bfns_g)
+        if (allocated(stored_bfns_b)) deallocate(stored_bfns_b)
+        if (allocated(stored_bfns_u)) deallocate(stored_bfns_u)
+
+        allocate(stored_bfns_g(0:ns-1, size(svals)))
+        allocate(stored_bfns_b(0:nb-1, -2:2, size(rhovals)))
+        allocate(stored_bfns_u(0:nt-1, size(tvals)))
+
+        do i = 1, size(svals)
+            do j = 0, ns - 1
+                stored_bfns_g(j, i) = lho_basis_fn(j, svals(i), 1.0d0)
+            end do
+        end do
+
+        do i = 1, size(rhovals)    
+            do k = 0, nb - 1
+                j = 2 - mod(i,2)
+                do lb = -j, j, 2
+                    stored_bfns_b(k, lb, i) = lho2d_basis_fn(k, lb, rhovals(i), phi, 1.0d0)
+                end do
+            end do
+        end do
+
+        do i = 1, size(tvals)
+            do j = 0, nt - 1
+                stored_bfns_u(j, i) = lho_basis_fn(j, tvals(i), 1.0d0)
+            end do
+        end do
+
+    end subroutine precalc_basis_functions
+
+
+    ! calculate vib wf for s = svals(ixs), t = tvals(ixt), rho = rhovals(ir)
+    complex(8) function vib_fn_expansion_x_repr_precalc_bf(coefs, ns, nt, nb, & 
+            & ixs, ixt, ir, cutoff)
+        integer, intent(in) :: ns, nt, nb, ixs, ixt, ir
+        complex(8), intent(in) :: coefs(0:ns-1,0:nt-1,0:nb-1,-2:2)
+        real(8), optional, intent(in) :: cutoff
+        complex(8) :: f, c, bf
+        real(8) :: s00, t00, r00, eps
+        integer :: is, it, ib, lb, j
+
+        if (present(cutoff)) then
+            eps = cutoff
+        else
+            eps = 0.0d0
+        end if
+
+       
+        f = 0.0d0
+        do ib = 0, nb - 1
+            j = lval(ib)
+            do lb = -j, j, 2
+                do it = 0, nt - 1
+                    do is = 0, ns - 1
+                        !print *, is, it, ib, lb!, coefs(is, it, ib, lb)
+                        c = coefs(is, it, ib, lb)
+                        if (abs(c) < eps) cycle
+
+                        bf = stored_bfns_g(is, ixs)
+                        bf = bf * stored_bfns_u(it, ixt)
+                        bf = bf * stored_bfns_b(ib, lb, ir)
+                        f = f + c * bf
+                    end do
+                end do
+            end do
+        end do
+
+        vib_fn_expansion_x_repr_precalc_bf = f
+
+    end function vib_fn_expansion_x_repr_precalc_bf
+
 
 
     ! load wave function basis size from file 
