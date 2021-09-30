@@ -56,40 +56,15 @@ module test_plot_wf
 
     subroutine test_t(test)
         class(unit_test_type), intent(inout) :: test
-        character(300) :: coefs_file, wf_file
-        integer :: np, lb, i, j, ns1, ns2
-        integer, allocatable :: nss(:), nbs(:)
-        real(rp), allocatable :: coefs(:,:), eloss(:)
-        complex(rp) :: vib(0:19, 0:39)
+        character(300) :: wf_file
+        integer :: ns1, ns2
         real(rp) :: s1_min, s1_max, s2_min, s2_max
 
-
-      !  coefs_file = '/home/jdvor/projects/CO2/results/figs/vib_wf/not_sorted/vib_states_Pi_u_nt0/polyad_XIII.dt'
-    
-      !  np = 13
-      !  allocate(nss(np), nbs(np), coefs(np,np), eloss(np))
-
-      !  call load_expansion_coefs_for_one_Pi_u_polyad(coefs_file, np, nss, nbs, lb, coefs, eloss)
-
-      !  write(*,'(*(A1,I0,A1,I0,A1))') ('(', nss(i), ',', nbs(i), ')', i = 1, np)
-      !  print *
-      !  do i = 1, np
-      !      print *, i
-      !      print *, 'eloss = ', eloss(i)
-      !      print *, (coefs(j,i), j = 1, np)
-      !      print *
-      !  end do
-
-      !  call get_fermi_vib_wf_Pi_u(7, np, coefs, nss, nbs, vib)
-
-      !  print *
-      !  print *
-
-        s1_min = -0.9_rp
-        s1_max = 0.9_rp  
+        s1_min = -0.6_rp
+        s1_max = 0.4_rp  
         ns1 = 200
-        s2_min = 0.3_rp
-        s2_max = 1.0_rp  
+        s2_min = 0.0_rp
+        s2_max = 0.3_rp  
         ns2 = 200
 
         wf_file = '/home/jdvor/projects/CO2/results/model3/full/wf/wf.ei3.7990eV.sym_all.dt'

@@ -49,7 +49,7 @@ module hamiltonian
     public :: THamiltonian
 
     ! -------------------------------------------------------------------------
-    ! F(E) operator class
+    ! H operator class
     ! -------------------------------------------------------------------------
     type :: THamiltonian
         ! output unit id

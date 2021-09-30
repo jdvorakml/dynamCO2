@@ -12,7 +12,7 @@ module wf
     real(8), parameter :: pi = 3.1415926535897932d0
     real(8), parameter :: phys_h0 = 27.2113961d0
     real(8), save, allocatable :: stored_bfns_g(:,:)
-    real(8), save, allocatable :: stored_bfns_b(:,:,:)
+    complex(8), save, allocatable :: stored_bfns_b(:,:,:)
     real(8), save, allocatable :: stored_bfns_u(:,:)
 
     contains
@@ -494,24 +494,47 @@ module wf
         allocate(stored_bfns_b(0:nb-1, -2:2, size(rhovals)))
         allocate(stored_bfns_u(0:nt-1, size(tvals)))
 
+        stored_bfns_g = 0.0d0
+        stored_bfns_b = (0.0d0, 0.0d0)
+        stored_bfns_u = 0.0d0
+
         do i = 1, size(svals)
             do j = 0, ns - 1
                 stored_bfns_g(j, i) = lho_basis_fn(j, svals(i), 1.0d0)
+                !print *, stored_bfns_g(j, i)
             end do
         end do
 
         do i = 1, size(rhovals)    
-            do k = 0, nb - 1
-                j = 2 - mod(i,2)
+            k = 0
+            lb = 0
+            stored_bfns_b(k, lb, i) = lho2d_basis_fn(k, lb, rhovals(i), phi, 1.0d0)
+            !print *, stored_bfns_b(k, lb, i)
+
+
+            do k = 1, nb - 1
+                j = 2 - mod(k,2)
                 do lb = -j, j, 2
                     stored_bfns_b(k, lb, i) = lho2d_basis_fn(k, lb, rhovals(i), phi, 1.0d0)
+                    !print *, stored_bfns_b(k, lb, i) 
                 end do
             end do
         end do
 
+        !do i = 1, size(rhovals)    
+        !    do k = 0, nb - 1
+        !        j = 2 - mod(k,2)
+        !        do lb = -j, j, 2
+        !            print *, k, lb, i, stored_bfns_b(k, lb, i) 
+        !        end do
+        !    end do
+        !end do
+
+
         do i = 1, size(tvals)
             do j = 0, nt - 1
                 stored_bfns_u(j, i) = lho_basis_fn(j, tvals(i), 1.0d0)
+                !print *, stored_bfns_u(j, i)
             end do
         end do
 
@@ -519,13 +542,13 @@ module wf
 
 
     ! calculate vib wf for s = svals(ixs), t = tvals(ixt), rho = rhovals(ir)
-    complex(8) function vib_fn_expansion_x_repr_precalc_bf(coefs, ns, nt, nb, & 
-            & ixs, ixt, ir, cutoff)
+    complex(8) function vib_fn_expansion_x_repr_precalc_bf(coefs, ixs, ixt, &
+            & ir, ns, nt, nb, cutoff)
         integer, intent(in) :: ns, nt, nb, ixs, ixt, ir
         complex(8), intent(in) :: coefs(0:ns-1,0:nt-1,0:nb-1,-2:2)
         real(8), optional, intent(in) :: cutoff
         complex(8) :: f, c, bf
-        real(8) :: s00, t00, r00, eps
+        real(8) :: eps
         integer :: is, it, ib, lb, j
 
         if (present(cutoff)) then
@@ -535,20 +558,21 @@ module wf
         end if
 
        
-        f = 0.0d0
+        f = (0.0d0, 0.0d0)
         do ib = 0, nb - 1
             j = lval(ib)
             do lb = -j, j, 2
                 do it = 0, nt - 1
                     do is = 0, ns - 1
-                        !print *, is, it, ib, lb!, coefs(is, it, ib, lb)
                         c = coefs(is, it, ib, lb)
                         if (abs(c) < eps) cycle
 
                         bf = stored_bfns_g(is, ixs)
                         bf = bf * stored_bfns_u(it, ixt)
                         bf = bf * stored_bfns_b(ib, lb, ir)
+
                         f = f + c * bf
+
                     end do
                 end do
             end do

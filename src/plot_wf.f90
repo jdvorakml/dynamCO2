@@ -484,6 +484,7 @@ module plot_wf
         write(id, '(A, F0.4)') '# s2_min = ', s2_min
         write(id, '(A, F0.4)') '# s2_max = ', s2_max
         write(id, '(A, I0)') '# ns2 = ', ns2
+        write(id, '(A)') '# eloss (eV),  integral cs (ang^2)'
         do i = 1, np
             ! get final Fermi state
             call get_fermi_vib_wf_Pi_u(i, np, coefs, nss, nbs, fermi_vib)
