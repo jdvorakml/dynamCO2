@@ -629,8 +629,8 @@ module wf
         print '(A, G0.6, A)', '                    with ele_in = ', &
             ele_in * phys_h0, ' eV'
         
-        !psi = (0.0_rp, 0.0_rp)
-        psi = 0.0d0
+        psi = (0.0_rp, 0.0_rp)
+        !psi = 0.0d0
         do d = 1, 3
             do ib = 0, nb - 1
                 j = lval(ib)
@@ -639,6 +639,7 @@ module wf
                         do is = 0, ns - 1
                             read(id, *) hlp1, hlp2
                             psi(is, it, ib, lb, d) = cmplx(hlp1, hlp2, kind=8)
+                            !print *, psi(is, it, ib, lb, d)
                         end do
                     end do
                 end do
