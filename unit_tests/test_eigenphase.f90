@@ -18,14 +18,15 @@ module test_eigenphase
         integer :: ne, i, id
         type(TAllParams) :: model
 
-        call init_parameters_of_model2(model)
+        !call init_parameters_of_model2(model)
+        call init_parameters_of_model1(model)
 
-        s = -0.6_rp / model%x0_sym
-        rho = 0.2_rp / model%x0_bend
-        t = 0.1_rp / model%x0_asym
+        s = 0.0_rp / model%x0_sym
+        rho = 0.4_rp / model%x0_bend
+        t = 0.0_rp / model%x0_asym
         emin = 0.001_rp / phys_h0
         emax = 6.0_rp / phys_h0
-        ne = 1000
+        ne = 5000
 
         allocate(eigphA(ne), eigphB(ne))
 
@@ -33,7 +34,6 @@ module test_eigenphase
         print *, 'rho = ', rho
         print *, 't = ', t
 
-        call init_parameters_of_model1(model)
         
     !    hd = res_energy_A(s, rho, t, model%hd_params)
 
@@ -112,6 +112,101 @@ module test_eigenphase
         close(13)
 
     end subroutine test_vloc_B
+
+
+    subroutine test_eigph_2(test)
+        class(unit_test_type), intent(inout) :: test
+        complex(rp) :: f(2,2), hlp
+        real(rp) :: s, rho, t, emin, emax, e, hd(2,2)
+        real(rp), allocatable :: eigphA(:), eigphB(:), s2_geoms(:)
+        integer :: ne, i, id, j
+        type(TAllParams) :: model
+        character(100) :: cs2, fname
+       
+
+        !call init_parameters_of_model3(model)
+        call load_model_parameters_from_config('model3', model)
+
+        !call get_model_parameters('model3', 'full', model)
+
+
+        s = 0.0_rp / model%x0_sym
+        !rho = 0.2_rp / model%x0_bend
+        rho = 0.0
+        t = 0.0_rp / model%x0_asym
+
+        allocate(s2_geoms(12))
+        s2_geoms = [0.0_rp, 0.1_rp, 0.2_rp, 0.3_rp, 0.4_rp, 0.45_rp, &
+            & 0.6_rp, 0.8_rp, 1.0_rp, 1.2_rp, 1.4_rp]
+
+        emin = 0.001_rp / phys_h0
+        emax = 6.0_rp / phys_h0
+        ne = 5000
+
+        allocate(eigphA(ne), eigphB(ne))
+
+        print *, 's = ', s
+        print *, 'rho = ', rho
+        print *, 't = ', t
+
+    !    hd = res_energy_A(s, rho, t, model%hd_params)
+
+    !    !e = 0.084_rp
+    !    e = 0.0865_rp
+    !    f = fpot_A(e, s, rho, t, model%vde_params)
+
+    !    print *, hd
+    !    print *
+    !    print *, real(f)
+    !    print *
+    !    print *, -2.0_rp * aimag(f)
+    !    print *
+    !    hlp = eigenphase_A(e, s, rho, t, model%hd_params, &
+    !        & model%vde_params, model%bg_params_A)
+
+
+        do j = 1, size(s2_geoms)
+            rho = s2_geoms(j) / model%x0_bend
+
+            write(cs2, '(F0.2)') s2_geoms(j)
+            print *, j, cs2
+            print *, s, rho, t
+
+            fname = 'eigph_s2_'
+            if (s2_geoms(j) < 1.0_rp) then
+                fname = trim(fname) // '0' // trim(cs2) // '.dt'
+            else
+                fname = trim(fname) // trim(cs2) // '.dt'
+            end if
+
+            open(newunit=id, file=fname)
+
+
+            do i = 1, ne
+                e = emin + (i - 1) * (emax - emin) / (ne - 1)
+                eigphA(i) = eigenphase_A(e, s, rho, t, model%hd_params, &
+                    & model%vde_params, model%bg_params_A)
+                eigphB(i) = eigenphase_B(e, s, rho, t, model%hd_params, &
+                & model%vde_params, model%bg_params_B)
+
+                write(id, *) e * phys_h0, eigphA(i), eigphB(i)
+            end do
+
+            close(id)
+
+        end do
+
+        !call smooth(eigphA)
+
+        !open(newunit=id, file='eigph.dt')
+        !do i = 1, ne
+        !    e = emin + (i - 1) * (emax - emin) / (ne - 1)
+        !    write(id, *) e * phys_h0, eigphA(i), eigphB(i)
+        !end do
+        !close(id)
+
+    end subroutine test_eigph_2
+
 
  
 end module test_eigenphase

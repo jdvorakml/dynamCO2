@@ -934,43 +934,43 @@ module model_params
         n = max(size(ep2bA%coefs), size(ep2bB%coefs))
         allocate(values(n))
         values = 0.0_rp
-        values(1:size(ep2bA%coefs)) = 0.5 * ep2bA%coefs
+        values(1:size(ep2bA%coefs)) = 0.5_rp * ep2bA%coefs
         values(1:size(ep2bB%coefs)) = values(1:size(ep2bB%coefs)) &
-            & + 0.5 * ep2bB%coefs
+            & + 0.5_rp * ep2bB%coefs
         all_params%hd_params%Ep2b = TPoly(values, 'Ep2b')
 
-        ! g = 0.5 * (Ep2bA - Ep2bB)
+        ! g = 0.5_rp * (Ep2bA - Ep2bB)
         values = 0.0_rp
-        values(1:size(ep2bA%coefs)) = 0.5 * ep2bA%coefs
+        values(1:size(ep2bA%coefs)) = 0.5_rp * ep2bA%coefs
         values(1:size(ep2bB%coefs)) = values(1:size(ep2bB%coefs)) &
-            & - 0.5 * ep2bB%coefs
+            & - 0.5_rp * ep2bB%coefs
         all_params%hd_params%g = TPoly(values, 'g')
         deallocate(values)
 
-        ! Ep4b = 0.5 * (Ep4bA + Ep4bB)
+        ! Ep4b = 0.5_rp * (Ep4bA + Ep4bB)
         n = max(size(ep4bA%coefs), size(ep4bB%coefs))
         allocate(values(n))
         values = 0.0_rp
-        values(1:size(ep4bA%coefs)) = 0.5 * ep4bA%coefs
+        values(1:size(ep4bA%coefs)) = 0.5_rp * ep4bA%coefs
         values(1:size(ep4bB%coefs)) = values(1:size(ep4bB%coefs)) &
-            & + 0.5 * ep4bB%coefs
+            & + 0.5_rp * ep4bB%coefs
         all_params%hd_params%Ep4b = TPoly(values, 'Ep4b')
 
-        ! kappa = 0.5 * (Ep4bA - Ep4bB)
+        ! kappa = 0.5_rp * (Ep4bA - Ep4bB)
         values = 0.0_rp
-        values(1:size(ep4bA%coefs)) = 0.5 * ep4bA%coefs
+        values(1:size(ep4bA%coefs)) = 0.5_rp * ep4bA%coefs
         values(1:size(ep4bB%coefs)) = values(1:size(ep4bB%coefs)) &
-            & - 0.5 * ep4bB%coefs
+            & - 0.5_rp * ep4bB%coefs
         all_params%hd_params%kappa = TPoly(values, 'kappa')
         deallocate(values)
 
-        ! vpp2b = 0.5 * (vpp2bA + vpp2bB)
-        all_params%vde_params%vpp2b = TVdeTerm2(0.5 * vpp2bA%a%coefs, alpp, &
-            & vpp2bA%b, 0.5 * vpp2bB%a%coefs, alpp, vpp2bB%b, 'vpp2b')
+        ! vpp2b = 0.5_rp * (vpp2bA + vpp2bB)
+        all_params%vde_params%vpp2b = TVdeTerm2(0.5_rp * vpp2bA%a%coefs, alpp, &
+            & vpp2bA%b, 0.5_rp * vpp2bB%a%coefs, alpp, vpp2bB%b, 'vpp2b')
 
-        ! wpp = 0.5 * (vpp2bA - vpp2bB)
-        all_params%vde_params%wpp = TVdeTerm2(0.5 * vpp2bA%a%coefs, alpp, &
-            & vpp2bA%b, -0.5 * vpp2bB%a%coefs, alpp, vpp2bB%b, 'wpp')
+        ! wpp = 0.5_rp * (vpp2bA - vpp2bB)
+        all_params%vde_params%wpp = TVdeTerm2(0.5_rp * vpp2bA%a%coefs, alpp, &
+            & vpp2bA%b, -0.5_rp * vpp2bB%a%coefs, alpp, vpp2bB%b, 'wpp')
 
         all_params%x0_sym = 1.0_rp / sqrt(REDUCED_MASS_1 * all_params%omg_sym)
         all_params%x0_bend = 1.0_rp / sqrt(REDUCED_MASS_2 * all_params%omg_bend)        
