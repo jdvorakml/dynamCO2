@@ -229,6 +229,10 @@ module model_typedef
             call freeze_sym_asym_and_Sigma_state_in_vde_params(self%vde_params, &
                 & model%vde_params)
 
+        else if (trim(variant) == 'frozen_dir_coupl_and_asym') then
+            call freeze_direct_coupling_and_asym(self%hd_params, model%hd_params)
+            call freeze_asym_in_vde_params(self%vde_params, model%vde_params)
+
         else
             STOP 'TModel: Uknown model variant!!! STOP'
         end if
@@ -664,6 +668,30 @@ module model_typedef
         frozen_vde_params%vsz = TVdeTerm([0.0_rp], alpp, 1.0_rp, 'vsz')
 
     end subroutine freeze_sym_asym_and_Sigma_state_in_vde_params
+
+
+    subroutine freeze_direct_coupling_and_asym(hd_params, &
+            & frozen_hd_params)
+        type(THdParams), intent(in) :: hd_params
+        type(THdParams), intent(out) :: frozen_hd_params
+
+        frozen_hd_params%Ep0 = hd_params%Ep0
+        frozen_hd_params%Ep2b = hd_params%Ep2b
+        frozen_hd_params%Ep2u = TPoly([0.0_rp], 'Ep2u')
+        frozen_hd_params%Ep4b = hd_params%Ep4b
+        frozen_hd_params%Es0 = hd_params%Es0
+        frozen_hd_params%Es2b = hd_params%Es2b
+        frozen_hd_params%Es2u = TPoly([0.0_rp], 'Es2u')
+        frozen_hd_params%Es4b = hd_params%Es4b
+        frozen_hd_params%Es4u = TPoly([0.0_rp], 'Es4u')
+        frozen_hd_params%Es4bu = TPoly([0.0_rp], 'Es4bu')
+        frozen_hd_params%Es6b = hd_params%Es6b
+        frozen_hd_params%lbd = TPoly([0.0_rp], 'lbd')
+        frozen_hd_params%g = TPoly([0.0_rp], 'g')
+        frozen_hd_params%kappa = TPoly([0.0_rp], 'kappa')
+
+    end subroutine freeze_direct_coupling_and_asym
+
 
     ! print info about all parameters of hd term of hamiltonian
     subroutine print_hd_params(params, print_unit_id)
