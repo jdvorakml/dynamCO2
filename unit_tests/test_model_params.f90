@@ -11,7 +11,7 @@ module test_model_params
         class(unit_test_type), intent(inout) :: test
         type(TAllParams) :: params, params_old
 
-        call load_model_parameters_from_config('model1', params)
+        call load_model_parameters_from_config('model3', params)
         call params%print
         call print_hd_params(params%hd_params)
 
