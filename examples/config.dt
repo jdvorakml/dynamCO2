@@ -1,0 +1,53 @@
+#======================================================================
+# Configuration file - Vibrational Excitations of CO2
+#======================================================================
+#----------------------------------------------------------------------
+# Grid of initial electron energies
+#----------------------------------------------------------------------
+# minimal initial energy (in eV):
+0.2
+# maximum initial energy (in eV):
+0.8
+# number of initial energies:
+5
+#----------------------------------------------------------------------
+# Model
+#----------------------------------------------------------------------
+# path to directory with model parameters:
+../models
+# model name:
+model3
+# model variant:
+full
+# Basis
+# number of symmetric stretch basis functions (ns):
+10
+# number of asymmetric stretch basis functions (nt):
+6
+# number of bending basis functions (nb):
+20
+# reduce basis by omitting high mixed states (T or F):
+F
+# symmetry of the incoming electron (p+, s, p-, pz, p, sp, all):
+all
+#----------------------------------------------------------------------
+# Iterations
+#----------------------------------------------------------------------
+# iterative method (cocg, cocr, bicg, bicgstab):
+cocg
+# use DirectBendInverse preconditioning (T or F):
+F
+# tolerance:
+0.10000000E-5
+# maximum number of iterations:
+100000
+# print info about iterations (T or F):
+T
+#----------------------------------------------------------------------
+# Files and directories
+#----------------------------------------------------------------------
+# save wave function (T or F):
+F
+# directory where run directory is created by python script:
+results
+#######################################################################

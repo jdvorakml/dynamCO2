@@ -6,3 +6,5 @@ bin/
 include/
 lib/
 __pycache__/
+examples/tmatrix/
+log_thread*.txt
