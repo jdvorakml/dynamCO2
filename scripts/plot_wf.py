@@ -18,7 +18,6 @@ import matplotlib.widgets as wg
 
 import libwf
 import fdtools
-import interact_legend_multi
 
 phys_h0 = 27.2113961
 phys_a0 = 0.52917706
@@ -916,12 +915,6 @@ def interact_plot():
     plt_line, = bx.plot((energy, energy), (0.0, 1.0), 'k', dashes=[4,2], 
             label=r'$\epsilon$')
     leg_b = bx.legend(frameon=False, loc='upper left')
-
-    # interactive legend
-    int_legend = interact_legend_multi.InteractiveLegend()
-    int_legend.add_legends(leg_a)
-    int_legend.add_legends(leg_b)
-    int_legend.init_legends()
 
     # -------------------------------------------------------------------------
     # sliders
