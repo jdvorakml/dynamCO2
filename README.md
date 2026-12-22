@@ -34,6 +34,9 @@ some of them are slow or need data that are not included. The Python scripts in
 `scripts` were used for postprocessing and contain paths specific to the
 original runs.
 
+The Python codes for fitting the model parameters and for most of the
+postprocessing are not included.
+
 ## License
 
 [MIT](LICENSE)
